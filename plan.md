@@ -96,7 +96,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.3 Supabase project
 
-- [ ] pending
+- [x] pending
 - Depends: 0.2. Human: yes
 - Requirements: one Free Supabase project. Email confirm **disabled** for development.
 - Do (human): create the project. Put URL and anon key in `.env.local`. Add `.env*` to `.gitignore` except `.env.example`.
@@ -109,7 +109,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.4 Client libraries
 
-- [ ] pending
+- [x] pending
 - Depends: 0.3. Human: no (needs env values present)
 - Requirements: `supabase-js`, TanStack Query, Zod.
 - Do: add `src/lib/supabase.ts`. Wrap the app in QueryClientProvider. Read env at runtime and fail clearly if missing.
