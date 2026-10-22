@@ -1,0 +1,24 @@
+{
+  "type": "workspace_readwrite",
+  "readBoundary": "workspace",
+  "enableSharedBuildCache": true,
+  "networkPolicy": {
+    "default": "deny",
+    "allow": [
+      "registry.npmjs.org",
+      "registry.yarnpkg.com",
+      "nodejs.org",
+      "github.com",
+      "*.githubusercontent.com",
+      "expo.dev",
+      "*.expo.dev",
+      "exp.host",
+      "*.exp.host",
+      "*.supabase.co",
+      "api.supabase.com",
+      "api.esv.org",
+      "www.esv.org",
+      "api.resend.com"
+    ]
+  }
+}

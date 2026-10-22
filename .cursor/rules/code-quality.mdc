@@ -1,0 +1,21 @@
+---
+description: SOLID, readable code, light comments, self-review, and unit tests
+alwaysApply: true
+---
+
+# Code quality
+
+- Follow SOLID. One reason to change per module. Depend on abstractions at feature boundaries (validation, data access, age/role rules), not on screens or Supabase calls sprinkled through UI.
+- Keep code human-readable and easy to follow top to bottom. Prefer clear names over cleverness. Small functions with one job.
+- Comment only when the why is not obvious. Do not narrate what the next line does.
+- Before you stop, review your own diff: remove unused code, needless wrappers, and duplication. Extract a shared helper only when two call sites need the same behavior.
+- Major functionality must be unit-testable and must ship with unit tests in the same step. Put rules (age, roles, anchors, visibility, verse limits) in `src/lib` or `src/features/*/model`, not inside components. From step 0.5 on, `npm test` covers new logic.
+
+```ts
+// ❌ BAD — rule trapped in UI, no test, comment noise
+// Check if teen then hide the button
+if (new Date().getFullYear() - new Date(profile.birthdate).getFullYear() < 18) {
+
+// ✅ GOOD — named rule, testable
+if (isTeen(profile.birthdate)) {
+```

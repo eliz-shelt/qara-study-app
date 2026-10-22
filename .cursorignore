@@ -1,0 +1,12 @@
+# Keep secrets out of Agent, Tab, and @ mentions.
+# The terminal can still read these files; gitignore is the commit boundary.
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision

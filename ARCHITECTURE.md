@@ -1,0 +1,291 @@
+# Qara architecture
+
+This document records the implementation stack and system shape for Qara. Product behavior lives in [`spec.md`](spec.md). This file answers how the product is built, not what the product does.
+
+Qara is a student project. The stack favors one TypeScript codebase, free-tier services, and agentic development on macOS.
+
+## 1. Goals
+
+The architecture must:
+
+- Ship the same product on iPhone, Android, and web.
+- Enforce study membership, private questions, and anonymous reactions in the database, not only in the UI.
+- Fetch ESV text through a server so the API key and cache limits stay off the device.
+- Store short voice memos for adult users.
+- Send email invites to people who do not yet have an account.
+- Stay on free tiers for development, evaluation, and small-group use.
+
+The architecture does not need App Store or Play Store distribution to meet project evaluation. Web plus Expo Go, or a locally installed development build, is enough.
+
+## 2. Recommended stack
+
+| Layer | Choice |
+| --- | --- |
+| App | Expo SDK, Expo Router, TypeScript |
+| UI | React Native primitives and NativeWind |
+| Client data | TanStack Query and `supabase-js` |
+| Validation | Zod |
+| Backend | Supabase (Auth, Postgres, Storage, Edge Functions) |
+| Bible text | Official ESV API, called only from an Edge Function |
+| Email | Resend, called only from an Edge Function |
+| Deep links | Expo Linking, with the same paths on web |
+| Web host | Vercel or EAS Hosting |
+| Local builds | macOS (MacBook or Mac Mini) |
+
+Do not add a second app framework, a custom Node host, or a document database unless a later constraint forces it.
+
+## 3. Why this stack
+
+The spec requires one product model on three platforms. Expo provides that from a single TypeScript tree, which matches both a first mobile project and agentic implementation.
+
+The domain is relational: studies, memberships, roles, sessions, passages, text anchors, threads, and reaction counts. Postgres expresses those relationships directly. Supabase Row Level Security (RLS) enforces who can read private questions, draft sessions, and voice files.
+
+Voice memos, invite email, and ESV licensing all need a small server. Supabase Edge Functions provide that without a separate application host.
+
+Rejected starting points:
+
+| Option | Reason |
+| --- | --- |
+| Swift, Kotlin, and a separate web app | Three codebases for one product model |
+| Flutter | Weaker web target; Dart is a poorer fit for agentic TypeScript work |
+| Next.js and Capacitor | Web-first shell; passage highlighting, voice, and native deep links are harder |
+| Firebase / Firestore | Poor fit for relational permissions and facilitation aggregates |
+| Convex | Still requires assembling email, files, and the same permission model |
+| Custom Node and Postgres | More operations work with no gain for P0/P1 |
+
+## 4. System overview
+
+```text
+iPhone, Android, and web  (one Expo app)
+        |
+        |  supabase-js
+        v
+Supabase project
+  - Auth          email and password
+  - Postgres      product data and RLS
+  - Storage       voice memos
+  - Edge Functions
+        |-- ESV API   passage text
+        |-- Resend    invite email
+```
+
+The client never holds the ESV API key or the Resend API key. The client talks to Supabase with the user's session. Edge Functions use the service role only for the narrow jobs that need it (sending mail, fetching Scripture, writing a bounded verse cache).
+
+## 5. Client
+
+### 5.1 One app, three platforms
+
+Expo Router owns navigation on iOS, Android, and web. Routes follow the product objects:
+
+- `/` signed-out landing and sign-in
+- `/sign-up` account creation and app Social Contract
+- `/join/[code]` invite claim (web page and app deep link)
+- `/studies` studies the user belongs to
+- `/studies/[studyId]` study home
+- `/studies/[studyId]/sessions/[sessionId]` passage reading and interaction
+- `/studies/[studyId]/sessions/[sessionId]/facilitate` leaders only
+- `/practices` reserved for P2
+
+Layout may adapt to screen size. Information architecture stays the same.
+
+### 5.2 Platform strategy
+
+Develop against Expo Go and the web app first. Add a development build when a native module is no longer in Expo Go.
+
+Use the MacBook or Mac Mini for the iOS Simulator and Android Emulator. Windows is optional.
+
+Do not treat store listing as part of P0/P1. Apple Developer ($99/year) and Google Play ($25 one-time) are later costs only if public store distribution is required.
+
+### 5.3 UI and state
+
+Use React Native primitives so screens share one layout language. NativeWind supplies styling that agents already know from Tailwind.
+
+TanStack Query caches server state (membership, sessions, comments, summaries). Invalidate on mutations. Do not introduce a second global store until a concrete client-only state problem appears.
+
+Validate forms and mutation payloads with Zod. Share those schemas with Edge Function inputs where the same shape crosses the boundary.
+
+### 5.4 Voice memos
+
+Adults record and play comments, questions, and replies with Expo audio APIs. Teens never see the recorder. The client checks the profile age flag; Storage RLS is the backstop.
+
+Upload audio to Supabase Storage under the interaction id. Playback streams from a signed or RLS-allowed object URL. Images stay out of scope.
+
+### 5.5 Deep links and invites
+
+The web origin and the app handle the same paths. `/join/:code` is the invite surface:
+
+1. Open the link.
+2. If the user has no account, complete sign-up, then claim the invite.
+3. If a Study Social Contract exists, require acknowledgement before membership.
+4. Land in the study.
+
+On a device without the app, the web page remains usable and can point to install instructions. After install, the same URL can open the app.
+
+Universal Links and Android App Links can wait until a hosted web origin exists. A custom scheme plus the web fallback is enough for early development.
+
+## 6. Backend
+
+### 6.1 Auth and profiles
+
+Supabase Auth stores email and password. A `profiles` row, created on first sign-up, stores:
+
+- Unique display name
+- Enough age data to distinguish teen (13–17) from adult (18+)
+- App Social Contract acceptance timestamp
+
+Auth alone does not grant study access. Membership rows do.
+
+A teen may belong to studies as a member. RLS and application checks must refuse teen study creation and teen leader grants.
+
+### 6.2 Database
+
+Postgres is the source of truth. Expected core tables (names may change during implementation, relationships must not):
+
+| Area | Tables |
+| --- | --- |
+| Identity | `profiles` |
+| Groups | `studies`, `study_members`, `invites` |
+| Sessions | `sessions`, `passages`, `resources` |
+| Scripture cache | `verse_cache` (bounded; see §7) |
+| Interaction | `comments`, `questions`, `replies`, `reactions` |
+| Safety | `reports`, social-contract acknowledgements |
+
+Rules that the schema must make cheap to enforce:
+
+- A user may belong to many studies and be a leader in only some of them.
+- Draft sessions are visible only to that study's leaders.
+- Published sessions stay open; there is no archive or close flag in P0/P1.
+- Comments and questions store an anchor: start/end verse plus character offsets inside those verses.
+- Reactions store whole verse ids only. One type per user per verse.
+- Public questions cannot become private after others can see them.
+- Account deletion anonymizes attributed public content and deletes personal practice data.
+
+Prefer SQL views or security-definer functions for the facilitation summary over client-side aggregation. The summary includes comment/question density, reaction-type totals, public and private question lists, and members with or without attributed posts. It never includes reaction identity.
+
+### 6.3 Row Level Security
+
+RLS is mandatory on every user-facing table. The UI must not be the only gate.
+
+Minimum policies:
+
+| Data | Who can read | Who can write |
+| --- | --- | --- |
+| Study content | Current members | Leaders for authoring; members for their own interactions |
+| Draft sessions | Leaders of that study | Leaders of that study |
+| Public comments and questions | Current members | Author; leaders may delete violating content |
+| Private questions | Asker and that study's leaders | Asker; leaders may reply or delete |
+| Reaction rows | No identity-revealing select | Author upserts their own row |
+| Reaction totals | Members, as aggregates only | System-derived |
+| Voice objects | Current members of that study | Author |
+| Personal practices (P2) | Owning user | Owning user |
+
+Reaction identity must not leak through queries, exports, facilitation views, or UI timing copy such as "you and 3 others." Expose counts by verse and type only.
+
+### 6.4 Storage
+
+Use one private bucket for voice memos. Object paths include study, session, and interaction ids so policies can match membership.
+
+Do not store ESV text in Storage. Verse HTML or plain text belongs in the bounded database cache, if cached at all.
+
+### 6.5 Edge Functions
+
+Keep functions few and narrow:
+
+| Function | Job |
+| --- | --- |
+| `fetch-passage` | Call the ESV API, enforce verse limits, upsert the session cache, return structured verses |
+| `send-invite` | Create or reuse an invite row and send the join link through Resend |
+| `facilitation-summary` | Optional; use only if a SQL view is not enough |
+
+Functions that talk to ESV or Resend run on the server. Rate-limit them. Never return provider API keys to the client.
+
+## 7. ESV text
+
+Crossway's ESV API is the only Scripture source for this project. The app stays unpaid while it relies on the non-commercial API terms.
+
+Implementation constraints:
+
+- Register an API key and store it only in Supabase function secrets.
+- Request at most one session's passages per call, well under 500 verses and under half a book.
+- Cache only the verses that belong to published or draft sessions in this app. Do not store a full Bible. Do not cache more than 500 verses or half of any book.
+- Show the required Crossway copyright notice and an esv.org link on every screen that displays Scripture.
+- Treat license verification as a release requirement. Re-read the current terms before shipping.
+
+If the product later charges money, advertising, or donations, stop using the non-commercial API path and obtain a different license.
+
+## 8. Email
+
+P1 requires an email invite to an address that may not have an account. Resend sends that mail from the `send-invite` function.
+
+The message contains the join link, not study content. The link must not make the study world-readable.
+
+Supabase Auth still sends its own auth mail (confirm and reset). Leave that on Supabase until custom SMTP is necessary. Resend branding on Auth mail is a polish item, not a P0 need.
+
+## 9. Cost and free-tier limits
+
+The intended operating cost during the course is $0.
+
+| Service | Free-tier note |
+| --- | --- |
+| Expo SDK and Expo Go | Free |
+| EAS Build | Optional; 15 iOS and 15 Android cloud builds per month. Local builds on a Mac avoid this. |
+| Supabase Free | Auth, 500 MB database, 1 GB file storage, 50k monthly Auth users. One project is enough. Pauses after about a week of inactivity. |
+| ESV API | Free for qualifying non-commercial use, with query and cache caps |
+| Resend | Free tier covers invite volume for small studies |
+| Vercel or EAS Hosting | Free tier for the evaluation web app |
+| GitHub | Free for the repository |
+
+Before a demo, wake the Supabase project if it has been idle. Do not create a second Supabase project unless the first is expendable; Free allows two active projects.
+
+## 10. Security and privacy baseline
+
+- Email and password only for this project. No social login in P0/P1.
+- Unique display names are a database unique constraint.
+- Invites grant a chance to join, not anonymous read access to sessions.
+- Private question bodies never appear in notifications or in member-visible lists.
+- Users are 13+. Leaders are 18+. This project has no extra parental-consent flow.
+- Account deletion follows `spec.md` §5.2 and §11.1.
+
+Automated content filtering is out of scope. Members can report public items; leaders can delete violating content.
+
+## 11. Out of scope for this architecture
+
+Leave these out of the first implementation unless the spec priority changes:
+
+- Push notifications (P3)
+- Additional Bible translations (P3)
+- Leader-only session resources (P3)
+- Study templates (P3)
+- App localization
+- Knowledge quizzes, scores, streaks-as-grades, or leaderboards
+- Images in comments, questions, or resources
+- Session close or archive
+- Research-study administration
+
+P2 personal practices reuse the same Expo app and Supabase project. They need new tables and routes, not a new vendor.
+
+## 12. Implementation order
+
+The full development cycle, including when to scaffold versus when to build UI, lives in [`IMPLEMENTATION.md`](IMPLEMENTATION.md). Agents execute the checkbox steps in [`plan.md`](plan.md).
+
+Short version:
+
+1. Expo app, Auth, profiles, and the app Social Contract gate on web and Expo Go.
+2. Studies, membership, and invite code plus link. Add email invite immediately after the link works.
+3. Session authoring and ESV passage fetch, including attribution on the passage screen.
+4. Comments, questions, replies, and verse reactions, with automated or manual RLS checks.
+5. Voice memos and the teen recording restriction.
+6. Facilitation summary.
+7. Deep-link polish and a public web deploy for evaluation.
+
+Do not start store submission, extra translations, or P2 content until that loop works on web and at least one mobile client.
+
+## 13. Open architecture questions
+
+These do not block starting implementation. Resolve them when the matching feature is built.
+
+1. Exact profile age field: full birthdate versus adult/teen boolean collected at sign-up. Birthdate is easier to re-check later.
+2. Invite link origin: production web hostname, which then becomes the Universal Link domain.
+3. Facilitation summary as a SQL view versus an Edge Function if aggregates become expensive.
+4. Audio format and maximum duration for voice memos. Choose when implementing recording.
+5. Whether Expo web deploys to Vercel or EAS Hosting. Either is acceptable; pick one when the first public evaluation URL is needed.
