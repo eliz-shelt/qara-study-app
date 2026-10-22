@@ -137,7 +137,7 @@ Use one local password for all three. Do not commit it.
 
 ### 1.1 Route stubs
 
-- [ ] pending
+- [x] pending
 - Depends: 0.5. Human: no
 - Requirements: routes from `ARCHITECTURE.md` §5.1. Stub body may say "Coming soon."
 - Do: add `/`, `/sign-up`, `/join/[code]`, `/studies`, `/studies/[studyId]`, `/studies/[studyId]/sessions/[sessionId]`, `/studies/[studyId]/sessions/[sessionId]/facilitate`, `/practices`.
