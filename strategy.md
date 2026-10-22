@@ -48,6 +48,7 @@ Keep **one Agent chat on one step**. Do not run a second Cloud Agent on the same
 Read the diff before you accept the checkbox.
 
 - The change matches that step's **Requirements** and nothing extra.
+- UI is not locked to one screen size, orientation, or zoom level. No hardcoded widths, heights, or font pixel sizes.
 - No `.env`, keys, or service-role values landed in the repo.
 - Docs listed in `plan.md` standing rules are still there.
 - You can reproduce **Verify** without opening the Supabase dashboard and editing rows by hand.

@@ -1,0 +1,27 @@
+---
+description: UI must adapt to screen, orientation, and zoom; no hardcoded layout
+alwaysApply: true
+---
+
+# Responsive UI
+
+Every screen must work on phone, tablet, and web, in portrait and landscape, and when the user zooms or enlarges text. Do not hardcode a layout to one size or orientation.
+
+- Fill the available space with flex and tokens (`rem` / theme spacing). Do not set fixed `width`, `height`, or `fontSize` in px for layout or type.
+- Allow both orientations. Do not set `orientation` to `portrait` or `landscape` in `app.json` unless a step names that lock.
+- Respect safe areas (notch, home indicator, status bar). Do not hide content under system UI.
+- Keep `Text` font-scalable. Labels and buttons must still fit when text is larger.
+- Use NativeWind breakpoints or `useWindowDimensions` when a layout must change by screen type. Do not ship a phone-only arrangement on tablet or desktop.
+- Information architecture stays the same across sizes. Only the layout changes.
+
+```tsx
+// ❌ BAD
+<View style={{ width: 390, height: 844 }}>
+  <Text style={{ fontSize: 32 }}>Qara</Text>
+</View>
+
+// ✅ GOOD
+<View className="flex-1 px-lg">
+  <Text className="text-display">Qara</Text>
+</View>
+```

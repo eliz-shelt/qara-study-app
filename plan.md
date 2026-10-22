@@ -23,6 +23,7 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 - ESV and Resend keys live only in Supabase function secrets.
 - UI is not a security boundary. RLS must enforce membership, private questions, drafts, and reaction anonymity.
 - Prefer web + Expo Go for every Verify until a step says otherwise.
+- UI must adapt to screen type, orientation, and zoom. Do not hardcode widths, heights, font pixel sizes, or a portrait/landscape lock.
 - Extract a shared component only when a second screen needs the same UI.
 - Follow SOLID. Keep code readable and easy to follow. Comment only when the why is not obvious.
 - Before marking a step done, review the diff: drop needless complexity and duplication.
@@ -83,7 +84,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.2 NativeWind tokens
 
-- [ ] pending
+- [x] pending
 - Depends: 0.1. Human: no
 - Requirements: NativeWind per current Expo docs. Tokens for color, type, spacing. One `Button` primitive.
 - Do: configure NativeWind for native + web. Style the placeholder with tokens and `Button`.

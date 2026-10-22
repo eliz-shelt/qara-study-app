@@ -86,7 +86,7 @@ Expo Router owns navigation on iOS, Android, and web. Routes follow the product 
 - `/studies/[studyId]/sessions/[sessionId]/facilitate` leaders only
 - `/practices` reserved for P2
 
-Layout may adapt to screen size. Information architecture stays the same.
+Layout must adapt to screen size, orientation, and zoom. Information architecture stays the same.
 
 ### 5.2 Platform strategy
 
