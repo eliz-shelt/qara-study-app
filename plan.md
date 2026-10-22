@@ -19,6 +19,7 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 - Do not add libraries unless the step names them.
 - Do not start P2, P3, store submission, social login, push notifications, or extra Bible translations.
 - Do not put secrets in git. Client env may include only the Supabase URL and anon key.
+- Keep Node, npm, and JS CLIs in `.tools` and this repo's `node_modules`. Do not install them on the machine when the project env can hold them. Source `.tools/activate.sh` before npm or Expo commands.
 - ESV and Resend keys live only in Supabase function secrets.
 - UI is not a security boundary. RLS must enforce membership, private questions, drafts, and reaction anonymity.
 - Prefer web + Expo Go for every Verify until a step says otherwise.

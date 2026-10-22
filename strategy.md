@@ -75,6 +75,18 @@ Upcoming keys you will hold: Supabase anon (client), Supabase service role (you 
 
 If this folder syncs with iCloud Drive, keep `.env.local` out of Documents or turn off sync for this project.
 
+## Local tools
+
+This repo has a project env, like a Python venv.
+
+| Need | Do this |
+| --- | --- |
+| First time on a machine | `.tools/setup-node.sh` |
+| Each new terminal | `source .tools/activate.sh` |
+| App packages | `npm install` in this repo (`node_modules/`) |
+
+Do not install Node, npm, or Expo on the machine (Homebrew, nvm, `npm install -g`) when `.tools` can hold them. Agents follow the same rule.
+
 ## Where you work
 
 **Primary: MacBook, local Cursor Agent.** That is where Expo Go, the iOS Simulator, and later voice recording work.

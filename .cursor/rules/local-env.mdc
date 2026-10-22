@@ -1,0 +1,22 @@
+---
+description: Keep runtimes and JS tools in the project env, not on the machine
+alwaysApply: true
+---
+
+# Project-local environment
+
+Treat `.tools` plus this repo's `node_modules` as the virtualenv. If a runtime or JS tool can live there, put it there. Do not install it on the machine.
+
+- Node and npm live in `.tools/node`. Create them with `.tools/setup-node.sh`. Use them with `source .tools/activate.sh`.
+- App and CLI packages (`expo`, `tsc`, and the rest) install into this repo's `node_modules`. Do not `npm install -g`.
+- If a later step needs another runtime or CLI, extend `.tools` (setup + activate). Do not add Homebrew, nvm, `~/.local`, or a global install when `.tools` can hold it.
+- A new terminal does not inherit activate. Source `.tools/activate.sh` again, or call `.tools/node/bin/npx` directly.
+
+```text
+❌ BAD: brew install node
+❌ BAD: npm install -g expo-cli
+❌ BAD: curl install script | bash  # into $HOME
+
+✅ GOOD: .tools/setup-node.sh && source .tools/activate.sh
+✅ GOOD: npx expo start --web
+```
