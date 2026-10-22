@@ -1,0 +1,34 @@
+---
+description: Handle errors in every method; do not swallow failures
+alwaysApply: true
+---
+
+# Error handling
+
+- Every method that can fail must handle that failure. Validate inputs, catch or propagate errors, and return or surface a clear result.
+- Do not swallow errors with empty `catch` blocks, ignored promises, or silent `undefined`.
+- Prefer typed results or named errors at feature boundaries. UI shows a useful message; it is not the only guard.
+
+```ts
+// ❌ BAD
+async function loadStudy(id: string) {
+  const { data } = await supabase.from("studies").select("*").eq("id", id);
+  return data[0];
+}
+
+// ✅ GOOD
+async function loadStudy(id: string): Promise<Study> {
+  const { data, error } = await supabase
+    .from("studies")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    throw new Error("Could not load the study. Try again.");
+  }
+  if (!data) {
+    throw new Error("Study not found.");
+  }
+  return data;
+}
+```

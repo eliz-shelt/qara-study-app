@@ -26,6 +26,8 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 - UI must adapt to screen type, orientation, and zoom. Do not hardcode widths, heights, font pixel sizes, or a portrait/landscape lock.
 - Extract a shared component only when a second screen needs the same UI.
 - Follow SOLID. Keep code readable and easy to follow. Comment only when the why is not obvious.
+- Handle errors in every method that can fail. Do not swallow failures.
+- Normalize every database table. If normalizing would add undue complexity, stop and ask permission with an explanation. Do not invent or migrate a schema until Elizabeth approves it.
 - Before marking a step done, review the diff: drop needless complexity and duplication.
 - Major functionality must be unit-testable and must include unit tests in the same step (from 0.5 on). Put domain rules in `src/lib` or feature model modules, not inside screens.
 - Checkboxes in this file are the source of progress. Keep them accurate.
@@ -121,7 +123,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.5 Unit test runner
 
-- [ ] pending
+- [x] pending
 - Depends: 0.4. Human: no
 - Requirements: Jest (or Expo's default test runner) and one test for `src/lib/age.ts`.
 - Do: add `isTeen`, `isAdult`, `isOldEnoughToJoin` (13+). Cover 12, 13, 17, 18.

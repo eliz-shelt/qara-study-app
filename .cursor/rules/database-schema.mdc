@@ -1,0 +1,18 @@
+---
+description: Normalize tables; get schema approval before migrating
+alwaysApply: true
+---
+
+# Database schemas
+
+- Consult Elizabeth for every new or changed table schema. Propose the schema, then stop. Do not write migrations, SQL tests, or table-backed UI until she approves.
+- Normalize tables (separate entities, no repeating groups, keys reference one thing). Do not denormalize for convenience.
+- If normalizing a table would add undue complexity, do not invent a shortcut. Stop and ask permission, with a short explanation of the extra tables or joins and why you think the table can stay denormalized.
+
+```text
+❌ BAD: add supabase/migrations/... after inventing columns
+✅ GOOD: draft the schema in chat, wait for approval, then migrate
+
+❌ BAD: copy study name onto every session row without asking
+✅ GOOD: session.study_id → studies.id; ask before storing a redundant name
+```

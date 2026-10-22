@@ -9,6 +9,7 @@ alwaysApply: true
 - Follow that step's Do / Do not / Verify exactly. If Verify fails, fix or stop. Do not mark the step done.
 - After Verify passes, self-review the diff (quality rule), change that step to `- [x]`, and stop for human review.
 - If a step is marked **Human**, stop and ask. Do not invent credentials, API keys, or hosted projects.
+- If a step creates or changes database tables, propose the schema and stop. Do not migrate until Elizabeth approves.
 - Do not start P2, P3, store submission, social login, or extra Bible translations.
 - Do not skip git hooks or force-push.
 
