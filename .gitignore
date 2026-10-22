@@ -9,6 +9,9 @@
 *.jks
 *.mobileprovision
 
+# Project-local Node runtime (like a Python venv)
+.tools/node/
+
 # Dependencies
 node_modules/
 

@@ -70,7 +70,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.1 Expo app
 
-- [ ] pending
+- [x] pending
 - Depends: none. Human: no
 - Requirements: TypeScript, Expo Router. Repo root. Existing markdown stays.
 - Do: initialize Expo in this repo without wiping docs. App name `qara`. Add a single signed-out placeholder screen.
