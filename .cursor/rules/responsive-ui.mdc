@@ -1,6 +1,7 @@
 ---
 description: UI must adapt to screen, orientation, and zoom; no hardcoded layout
-alwaysApply: true
+globs: app/**/*.tsx,src/**/*.tsx,app.json,global.css,tailwind.config.js
+alwaysApply: false
 ---
 
 # Responsive UI

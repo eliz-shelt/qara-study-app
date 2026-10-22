@@ -1,0 +1,31 @@
+---
+description: Examples of handling Supabase and method failures
+globs: **/*.ts,**/*.tsx
+alwaysApply: false
+---
+
+# Error handling examples
+
+```ts
+// ❌ BAD
+async function loadStudy(id: string) {
+  const { data } = await supabase.from("studies").select("*").eq("id", id);
+  return data[0];
+}
+
+// ✅ GOOD
+async function loadStudy(id: string): Promise<Study> {
+  const { data, error } = await supabase
+    .from("studies")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    throw new Error("Could not load the study. Try again.");
+  }
+  if (!data) {
+    throw new Error("Study not found.");
+  }
+  return data;
+}
+```
