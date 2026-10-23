@@ -147,7 +147,7 @@ Use one local password for all three. Do not commit it.
 
 ### 1.2 Session gate
 
-- [ ] pending
+- [x] pending
 - Depends: 1.1, 0.4. Human: no
 - Requirements: no session → `/` or `/sign-up` or `/join/[code]` only. Session → `/studies` (even if empty).
 - Do: subscribe to Supabase Auth. Redirect on session change.

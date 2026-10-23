@@ -5,6 +5,7 @@ import { Stack } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { SessionGate } from "../src/features/auth/session-gate";
 import { supabaseEnvError } from "../src/lib/supabase";
 
 /**
@@ -26,7 +27,9 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <SessionGate>
+        <Stack screenOptions={{ headerShown: false }} />
+      </SessionGate>
     </QueryClientProvider>
   );
 }
