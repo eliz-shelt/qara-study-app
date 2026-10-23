@@ -3,9 +3,12 @@
 # Puts this repo's Node and npm on PATH for the current shell only.
 
 if [ -n "${ZSH_VERSION:-}" ]; then
-  _qara_tools_dir="$(CDPATH= cd -- "$(dirname "${(%):-%N}")" && pwd)"
+  # Avoid cd: user shells often alias it (zoxide) or hook it (chpwd).
+  _qara_source_file="${(%):-%x}"
+  _qara_tools_dir="${_qara_source_file:A:h}"
+  unset _qara_source_file
 elif [ -n "${BASH_VERSION:-}" ]; then
-  _qara_tools_dir="$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  _qara_tools_dir="$(CDPATH= builtin cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 else
   echo "Source this file from bash or zsh." >&2
   return 1 2>/dev/null || exit 1

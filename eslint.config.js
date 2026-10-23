@@ -17,6 +17,7 @@ module.exports = defineConfig([
       "scripts/**/*.cjs",
       ".expo/**",
       "expo-env.d.ts",
+      "src/lib/database.types.ts",
       "nativewind-env.d.ts",
       "babel.config.js",
       "metro.config.js",

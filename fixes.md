@@ -220,7 +220,7 @@ Stop the current step and report if:
 
 ### 9 Supabase CLI and migration workflow
 
-- [ ]
+- [~]
 - Fixes: S6, C2. Depends: 8. Human: yes (login and link). Model: Claude Sonnet 5.5.
 - Libraries: `supabase` (CLI, devDependency).
 - Requirements:
