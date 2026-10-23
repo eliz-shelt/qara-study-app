@@ -130,7 +130,7 @@ Stop the current step and report if:
 
 ### 4 Lint and format
 
-- [~]
+- [x]
 - Fixes: T1, N1. Depends: 3. Human: no. Model: Composer 2.5.
 - Libraries: `eslint`, `eslint-config-expo`, `typescript-eslint`, `eslint-plugin-jsdoc`, `eslint-plugin-check-file`, `prettier`, `eslint-config-prettier`.
 - Requirements:
@@ -155,7 +155,7 @@ Stop the current step and report if:
 
 ### 5 Secret scan and sandbox trim
 
-- [ ]
+- [~]
 - Fixes: T2. Depends: 4. Human: no. Model: Composer 2.5.
 - Libraries: `secretlint`, `@secretlint/secretlint-rule-preset-recommend`.
 - Requirements:

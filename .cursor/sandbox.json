@@ -15,10 +15,7 @@
       "exp.host",
       "*.exp.host",
       "*.supabase.co",
-      "api.supabase.com",
-      "api.esv.org",
-      "www.esv.org",
-      "api.resend.com"
+      "api.supabase.com"
     ]
   }
 }
