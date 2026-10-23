@@ -11,6 +11,23 @@ alwaysApply: true
 - Before you stop, review your own diff: remove unused code, needless wrappers, and duplication. Extract a shared helper only when two call sites need the same behavior.
 - Major functionality must be unit-testable and must ship with unit tests in the same step. Put rules (age, roles, anchors, visibility, verse limits) in `src/lib` or `src/features/*/model`, not inside components. From step 0.5 on, `npm test` covers new logic.
 
+## Naming
+
+Decision: [`docs/decisions/001-naming-convention.md`](../../docs/decisions/001-naming-convention.md).
+
+- **camelCase** — functions, methods, variables (`isTeen`, `readRequiredParam`).
+- **PascalCase** — React components, classes, types, interfaces (`Button`, `SessionGateState`).
+- **UPPER_CASE** — module-level constants and env vars (`EXPO_PUBLIC_SUPABASE_URL`).
+- **kebab-case** — files and directories (`session-gate.ts`, `src/features/auth/`).
+
+```ts
+// ❌ BAD — function name reads like a component; file would not match kebab-case
+function IsTeen(birthdate: string) { ... }
+
+// ✅ GOOD — camelCase rule helper in a kebab-case module
+function isTeen(birthdate: string) { ... }
+```
+
 ```ts
 // ❌ BAD — rule trapped in UI, no test, comment noise
 // Check if teen then hide the button

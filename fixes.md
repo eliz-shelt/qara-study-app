@@ -111,7 +111,7 @@ Stop the current step and report if:
 
 ### 3 Decision log and naming convention
 
-- [ ]
+- [~]
 - Fixes: P2. Depends: 2. Human: decision. Model: Composer 2.5.
 - Problem: Elizabeth's Cursor user rule says functions use PascalCase. The `code-quality.mdc` example (`isTeen`) and all existing code (`isTeen`, `readRequiredParam`, `sessionGateRedirect`) use camelCase. Agents receive both rules.
 - Options:
