@@ -10,6 +10,13 @@ const supabaseEnvSchema = z.object({
 });
 
 /**
+ * Narrows an env value to string, or undefined when missing or not a string.
+ */
+function envString(raw: unknown): string | undefined {
+  return typeof raw === "string" ? raw : undefined;
+}
+
+/**
  * Result of reading public Supabase env at runtime.
  */
 export type SupabaseEnvResult =
@@ -21,8 +28,8 @@ export type SupabaseEnvResult =
  */
 export function readSupabaseEnv(): SupabaseEnvResult {
   const parsed = supabaseEnvSchema.safeParse({
-    url: process.env.EXPO_PUBLIC_SUPABASE_URL,
-    anonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+    url: envString(process.env.EXPO_PUBLIC_SUPABASE_URL),
+    anonKey: envString(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY),
   });
 
   if (!parsed.success) {
