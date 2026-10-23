@@ -170,7 +170,7 @@ Stop the current step and report if:
 
 ### 6 Git hooks and CI
 
-- [~]
+- [x]
 - Fixes: T1, T2. Depends: 5. Human: yes (confirm the CI run). Model: Composer 2.5.
 - Libraries: `lefthook`.
 - Requirements:
@@ -185,8 +185,9 @@ Stop the current step and report if:
 
 ### 7 Cursor stop hook (optional)
 
-- [ ]
+- [x] skipped
 - Fixes: T1, P3. Depends: 6. Human: decision (keep or skip). Model: Composer 2.5.
+- Decision: skip the stop hook. Elizabeth invokes **`/verify`** at the end of a step before commit; see `strategy.md` Default loop step 6 and `.cursor/skills/verify/SKILL.md`.
 - Requirements: when an agent turn ends, `npm run check` runs and failures are reported back to the agent. The hook sources `.tools/activate.sh`.
 - Do: read the `create-hook` skill, then add `.cursor/hooks.json` and a script under `.cursor/hooks/`.
 - Verify: introduce a deliberate type error, end an agent turn, and confirm the hook reports it. Revert the error.

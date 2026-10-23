@@ -23,9 +23,11 @@ One sitting is one step. While `fixes.md` has a step that is not `- [x]` and its
 3. If it says **Human: no**, start a local Cursor Agent on the MacBook with the prompt below.
 4. Watch Auto-review prompts. Deny anything that prints env files, skips git hooks, force-pushes, or writes a privileged key into the repo.
 5. When the agent stops, run that step's **Verify** yourself on web and, once the app exists, Expo Go. Do not take the agent's word for a UI path.
-6. If Verify fails, tell the agent the failure and only that step. If Verify passes, confirm the agent set `- [~]` (awaiting your review).
-7. Commit that step when you are happy. Change `- [~]` to `- [x]` in the same commit. One step, one commit is enough. You commit; or you read the diff and then let the agent commit.
-8. Stop. Do not "just start the next one" in the same chat unless you still have attention to review it.
+6. Before you commit or mark the step done, run the automated gate (same as CI and pre-commit). From the repo, in Agent chat or the Cursor CLI, invoke **`/verify`**. That runs `npm run check` (lint, format, typecheck, tests, secret scan) and reports results. Fix failures or send them back to the agent. The skill is project-only (`.cursor/skills/verify/`); run the CLI from this repo root.
+
+7. If Verify fails, tell the agent the failure and only that step. If Verify passes, confirm the agent set `- [~]` (awaiting your review).
+8. Commit that step when you are happy. Change `- [~]` to `- [x]` in the same commit. One step, one commit is enough. You commit; or you read the diff and then let the agent commit.
+9. Stop. Do not "just start the next one" in the same chat unless you still have attention to review it.
 
 You are the gate. A checked box without your Verify is not progress.
 
