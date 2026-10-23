@@ -13,13 +13,13 @@ Elizabeth's Cursor user rule listed PascalCase for functions. The repo already u
 
 Option 1. The codebase and TypeScript/React norms stay the source of truth for functions and variables.
 
-| Kind | Convention | Example |
-| --- | --- | --- |
-| Function, method, variable | camelCase | `isTeen`, `sessionGateRedirect` |
-| React component, class | PascalCase | `Button`, `SessionGate` |
-| Type, interface | PascalCase | `SessionGateState` |
-| Module constant, env var | UPPER_CASE | `MAX_VERSE_COUNT`, `EXPO_PUBLIC_SUPABASE_URL` |
-| File, directory | kebab-case | `session-gate.ts`, `use-auth-session.ts` |
+| Kind                       | Convention | Example                                       |
+| -------------------------- | ---------- | --------------------------------------------- |
+| Function, method, variable | camelCase  | `isTeen`, `sessionGateRedirect`               |
+| React component, class     | PascalCase | `Button`, `SessionGate`                       |
+| Type, interface            | PascalCase | `SessionGateState`                            |
+| Module constant, env var   | UPPER_CASE | `MAX_VERSE_COUNT`, `EXPO_PUBLIC_SUPABASE_URL` |
+| File, directory            | kebab-case | `session-gate.ts`, `use-auth-session.ts`      |
 
 Elizabeth updates her Cursor user rule to match; agents cannot edit user rules.
 

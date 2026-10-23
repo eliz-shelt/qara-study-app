@@ -36,7 +36,9 @@ export function SessionGate({ children }: SessionGateProps) {
   if (auth.status === "loading") {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background px-lg">
-        <Text className="text-display text-foreground text-center">Loading</Text>
+        <Text className="text-display text-foreground text-center">
+          Loading
+        </Text>
       </SafeAreaView>
     );
   }

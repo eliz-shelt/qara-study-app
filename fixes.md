@@ -33,42 +33,42 @@ Step numbers here are plain integers (`step 7`). `plan.md` steps keep their deci
 
 ## Models
 
-| Model | Use for |
-| --- | --- |
-| Claude Opus 5.5 | Schema, RLS, privacy, and Edge Function authorization |
-| Claude Sonnet 5.5 | App code, plan and documentation rewrites, spikes |
-| Composer 2.5 | Tooling, config, and mechanical edits |
+| Model             | Use for                                               |
+| ----------------- | ----------------------------------------------------- |
+| Claude Opus 5.5   | Schema, RLS, privacy, and Edge Function authorization |
+| Claude Sonnet 5.5 | App code, plan and documentation rewrites, spikes     |
+| Composer 2.5      | Tooling, config, and mechanical edits                 |
 
 ## Finding map
 
-| Finding | Summary | Steps |
-| --- | --- | --- |
-| S1 | Join by direct insert; removed members rejoin | 11, 14 |
-| S2 | Teen can edit own birthdate | 11, 12 |
-| S3 | Display names vs private birthdates | 12 |
-| S4 | Non-atomic sign-up; gate ignores profile | 12, 25 |
-| S5 | Reaction counts view leaks or undercounts | 11, 19 |
-| S6 | RLS tests untrustworthy; no migration path | 8, 9, 10 |
-| S7 | No native session persistence | 21, 24 |
-| S8 | Native text selection has no ranges | 28 |
-| S9 | Invite design conflicts; email cannot deliver | 14, 15 |
-| S10 | Edge Function authorization unspecified | 11, 16 |
-| S11 | Query cache survives sign-out | 26 |
-| S12 | Email confirmation never re-enabled | 15 |
-| T1 | No lint, hooks, or CI | 4, 6, 7 |
-| T2 | No secret scan; sandbox too broad | 5, 6 |
-| D1 | Verse identity tied to cache rows | 17 |
-| D2 | Polymorphic replies and reports | 11, 18 |
-| D3 | Deletion semantics decided too late | 11, 20 |
-| D4 | Age rule in two places and time zones | 13 |
-| D5 | RLS recursion and per-row cost | 11, 14 |
-| C1 | Session gate defects | 25 |
-| C2 | Nullable, untyped client; no data-access home | 9, 23 |
-| N1 | Small code nits | 4, 27 |
-| P1 | Unnamed libraries vs "no libraries" rule | 21 |
-| P2 | Docs disagree | 2, 3, 22 |
-| P3 | Checkbox set before human review | 1, 2, 7 |
-| P4 | Riskiest unknowns scheduled last | 21, 29, 30 |
+| Finding | Summary                                       | Steps      |
+| ------- | --------------------------------------------- | ---------- |
+| S1      | Join by direct insert; removed members rejoin | 11, 14     |
+| S2      | Teen can edit own birthdate                   | 11, 12     |
+| S3      | Display names vs private birthdates           | 12         |
+| S4      | Non-atomic sign-up; gate ignores profile      | 12, 25     |
+| S5      | Reaction counts view leaks or undercounts     | 11, 19     |
+| S6      | RLS tests untrustworthy; no migration path    | 8, 9, 10   |
+| S7      | No native session persistence                 | 21, 24     |
+| S8      | Native text selection has no ranges           | 28         |
+| S9      | Invite design conflicts; email cannot deliver | 14, 15     |
+| S10     | Edge Function authorization unspecified       | 11, 16     |
+| S11     | Query cache survives sign-out                 | 26         |
+| S12     | Email confirmation never re-enabled           | 15         |
+| T1      | No lint, hooks, or CI                         | 4, 6, 7    |
+| T2      | No secret scan; sandbox too broad             | 5, 6       |
+| D1      | Verse identity tied to cache rows             | 17         |
+| D2      | Polymorphic replies and reports               | 11, 18     |
+| D3      | Deletion semantics decided too late           | 11, 20     |
+| D4      | Age rule in two places and time zones         | 13         |
+| D5      | RLS recursion and per-row cost                | 11, 14     |
+| C1      | Session gate defects                          | 25         |
+| C2      | Nullable, untyped client; no data-access home | 9, 23      |
+| N1      | Small code nits                               | 4, 27      |
+| P1      | Unnamed libraries vs "no libraries" rule      | 21         |
+| P2      | Docs disagree                                 | 2, 3, 22   |
+| P3      | Checkbox set before human review              | 1, 2, 7    |
+| P4      | Riskiest unknowns scheduled last              | 21, 29, 30 |
 
 ## Halt conditions
 
@@ -111,7 +111,7 @@ Stop the current step and report if:
 
 ### 3 Decision log and naming convention
 
-- [~]
+- [x]
 - Fixes: P2. Depends: 2. Human: decision. Model: Composer 2.5.
 - Problem: Elizabeth's Cursor user rule says functions use PascalCase. The `code-quality.mdc` example (`isTeen`) and all existing code (`isTeen`, `readRequiredParam`, `sessionGateRedirect`) use camelCase. Agents receive both rules.
 - Options:
@@ -130,7 +130,7 @@ Stop the current step and report if:
 
 ### 4 Lint and format
 
-- [ ]
+- [~]
 - Fixes: T1, N1. Depends: 3. Human: no. Model: Composer 2.5.
 - Libraries: `eslint`, `eslint-config-expo`, `typescript-eslint`, `eslint-plugin-jsdoc`, `eslint-plugin-check-file`, `prettier`, `eslint-config-prettier`.
 - Requirements:

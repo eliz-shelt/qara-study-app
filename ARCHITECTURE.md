@@ -19,18 +19,18 @@ The architecture does not need App Store or Play Store distribution to meet proj
 
 ## 2. Recommended stack
 
-| Layer | Choice |
-| --- | --- |
-| App | Expo SDK, Expo Router, TypeScript |
-| UI | React Native primitives and NativeWind |
-| Client data | TanStack Query and `supabase-js` |
-| Validation | Zod |
-| Backend | Supabase (Auth, Postgres, Storage, Edge Functions) |
-| Bible text | Official ESV API, called only from an Edge Function |
-| Email | Resend, called only from an Edge Function |
-| Deep links | Expo Linking, with the same paths on web |
-| Web host | Vercel or EAS Hosting |
-| Local builds | macOS (MacBook or Mac Mini) |
+| Layer        | Choice                                              |
+| ------------ | --------------------------------------------------- |
+| App          | Expo SDK, Expo Router, TypeScript                   |
+| UI           | React Native primitives and NativeWind              |
+| Client data  | TanStack Query and `supabase-js`                    |
+| Validation   | Zod                                                 |
+| Backend      | Supabase (Auth, Postgres, Storage, Edge Functions)  |
+| Bible text   | Official ESV API, called only from an Edge Function |
+| Email        | Resend, called only from an Edge Function           |
+| Deep links   | Expo Linking, with the same paths on web            |
+| Web host     | Vercel or EAS Hosting                               |
+| Local builds | macOS (MacBook or Mac Mini)                         |
 
 Do not add a second app framework, a custom Node host, or a document database unless a later constraint forces it.
 
@@ -44,14 +44,14 @@ Voice memos, invite email, and ESV licensing all need a small server. Supabase E
 
 Rejected starting points:
 
-| Option | Reason |
-| --- | --- |
-| Swift, Kotlin, and a separate web app | Three codebases for one product model |
-| Flutter | Weaker web target; Dart is a poorer fit for agentic TypeScript work |
-| Next.js and Capacitor | Web-first shell; passage highlighting, voice, and native deep links are harder |
-| Firebase / Firestore | Poor fit for relational permissions and facilitation aggregates |
-| Convex | Still requires assembling email, files, and the same permission model |
-| Custom Node and Postgres | More operations work with no gain for P0/P1 |
+| Option                                | Reason                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| Swift, Kotlin, and a separate web app | Three codebases for one product model                                          |
+| Flutter                               | Weaker web target; Dart is a poorer fit for agentic TypeScript work            |
+| Next.js and Capacitor                 | Web-first shell; passage highlighting, voice, and native deep links are harder |
+| Firebase / Firestore                  | Poor fit for relational permissions and facilitation aggregates                |
+| Convex                                | Still requires assembling email, files, and the same permission model          |
+| Custom Node and Postgres              | More operations work with no gain for P0/P1                                    |
 
 ## 4. System overview
 
@@ -141,14 +141,14 @@ A teen may belong to studies as a member. RLS and application checks must refuse
 
 Postgres is the source of truth. Expected core tables (names may change during implementation, relationships must not):
 
-| Area | Tables |
-| --- | --- |
-| Identity | `profiles` |
-| Groups | `studies`, `study_members`, `invites` |
-| Sessions | `sessions`, `passages`, `resources` |
-| Scripture cache | `verse_cache` (bounded; see §7) |
-| Interaction | `comments`, `questions`, `replies`, `reactions` |
-| Safety | `reports`, social-contract acknowledgements |
+| Area            | Tables                                          |
+| --------------- | ----------------------------------------------- |
+| Identity        | `profiles`                                      |
+| Groups          | `studies`, `study_members`, `invites`           |
+| Sessions        | `sessions`, `passages`, `resources`             |
+| Scripture cache | `verse_cache` (bounded; see §7)                 |
+| Interaction     | `comments`, `questions`, `replies`, `reactions` |
+| Safety          | `reports`, social-contract acknowledgements     |
 
 Rules that the schema must make cheap to enforce:
 
@@ -168,16 +168,16 @@ RLS is mandatory on every user-facing table. The UI must not be the only gate.
 
 Minimum policies:
 
-| Data | Who can read | Who can write |
-| --- | --- | --- |
-| Study content | Current members | Leaders for authoring; members for their own interactions |
-| Draft sessions | Leaders of that study | Leaders of that study |
-| Public comments and questions | Current members | Author; leaders may delete violating content |
-| Private questions | Asker and that study's leaders | Asker; leaders may reply or delete |
-| Reaction rows | No identity-revealing select | Author upserts their own row |
-| Reaction totals | Members, as aggregates only | System-derived |
-| Voice objects | Current members of that study | Author |
-| Personal practices (P2) | Owning user | Owning user |
+| Data                          | Who can read                   | Who can write                                             |
+| ----------------------------- | ------------------------------ | --------------------------------------------------------- |
+| Study content                 | Current members                | Leaders for authoring; members for their own interactions |
+| Draft sessions                | Leaders of that study          | Leaders of that study                                     |
+| Public comments and questions | Current members                | Author; leaders may delete violating content              |
+| Private questions             | Asker and that study's leaders | Asker; leaders may reply or delete                        |
+| Reaction rows                 | No identity-revealing select   | Author upserts their own row                              |
+| Reaction totals               | Members, as aggregates only    | System-derived                                            |
+| Voice objects                 | Current members of that study  | Author                                                    |
+| Personal practices (P2)       | Owning user                    | Owning user                                               |
 
 Reaction identity must not leak through queries, exports, facilitation views, or UI timing copy such as "you and 3 others." Expose counts by verse and type only.
 
@@ -191,11 +191,11 @@ Do not store ESV text in Storage. Verse HTML or plain text belongs in the bounde
 
 Keep functions few and narrow:
 
-| Function | Job |
-| --- | --- |
-| `fetch-passage` | Call the ESV API, enforce verse limits, upsert the session cache, return structured verses |
-| `send-invite` | Create or reuse an invite row and send the join link through Resend |
-| `facilitation-summary` | Optional; use only if a SQL view is not enough |
+| Function               | Job                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| `fetch-passage`        | Call the ESV API, enforce verse limits, upsert the session cache, return structured verses |
+| `send-invite`          | Create or reuse an invite row and send the join link through Resend                        |
+| `facilitation-summary` | Optional; use only if a SQL view is not enough                                             |
 
 Functions that talk to ESV or Resend run on the server. Rate-limit them. Never return provider API keys to the client.
 
@@ -225,15 +225,15 @@ Supabase Auth still sends its own auth mail (confirm and reset). Leave that on S
 
 The intended operating cost during the course is $0.
 
-| Service | Free-tier note |
-| --- | --- |
-| Expo SDK and Expo Go | Free |
-| EAS Build | Optional; 15 iOS and 15 Android cloud builds per month. Local builds on a Mac avoid this. |
-| Supabase Free | Auth, 500 MB database, 1 GB file storage, 50k monthly Auth users. One project is enough. Pauses after about a week of inactivity. |
-| ESV API | Free for qualifying non-commercial use, with query and cache caps |
-| Resend | Free tier covers invite volume for small studies |
-| Vercel or EAS Hosting | Free tier for the evaluation web app |
-| GitHub | Free for the repository |
+| Service               | Free-tier note                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Expo SDK and Expo Go  | Free                                                                                                                              |
+| EAS Build             | Optional; 15 iOS and 15 Android cloud builds per month. Local builds on a Mac avoid this.                                         |
+| Supabase Free         | Auth, 500 MB database, 1 GB file storage, 50k monthly Auth users. One project is enough. Pauses after about a week of inactivity. |
+| ESV API               | Free for qualifying non-commercial use, with query and cache caps                                                                 |
+| Resend                | Free tier covers invite volume for small studies                                                                                  |
+| Vercel or EAS Hosting | Free tier for the evaluation web app                                                                                              |
+| GitHub                | Free for the repository                                                                                                           |
 
 Before a demo, wake the Supabase project if it has been idle. Do not create a second Supabase project unless the first is expendable; Free allows two active projects.
 

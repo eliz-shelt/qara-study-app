@@ -17,18 +17,18 @@ A vertical slice for a feature looks like this:
 
 That is the normal cycle for this app, repeated per feature. Visual polish comes after the acceptance loop in `spec.md` §13 works, not before.
 
-| Kind of work | When |
-| --- | --- |
-| Repo, Expo app, Supabase project, env, design tokens | Once, at the start (Phase 0) |
-| Empty routes and a screen inventory | Once, right after scaffolding (Phase 1) |
-| Database tables and RLS | At the start of each feature, not all up front |
-| Edge Functions and third-party APIs | When that feature needs them |
-| Feature UI | In the same phase as that feature's data |
-| Shared components (buttons, forms, verse list) | Extract when a second screen needs the same thing |
-| Visual polish | After P0/P1 behavior works |
-| Web deploy for evaluation | A preview after Auth; a real evaluation URL after Phase 8 |
-| App Store / Play Store | Not part of the course cycle unless a later requirement appears |
-| P2 practices and P3 extras | Only after the §13 loop works |
+| Kind of work                                         | When                                                            |
+| ---------------------------------------------------- | --------------------------------------------------------------- |
+| Repo, Expo app, Supabase project, env, design tokens | Once, at the start (Phase 0)                                    |
+| Empty routes and a screen inventory                  | Once, right after scaffolding (Phase 1)                         |
+| Database tables and RLS                              | At the start of each feature, not all up front                  |
+| Edge Functions and third-party APIs                  | When that feature needs them                                    |
+| Feature UI                                           | In the same phase as that feature's data                        |
+| Shared components (buttons, forms, verse list)       | Extract when a second screen needs the same thing               |
+| Visual polish                                        | After P0/P1 behavior works                                      |
+| Web deploy for evaluation                            | A preview after Auth; a real evaluation URL after Phase 8       |
+| App Store / Play Store                               | Not part of the course cycle unless a later requirement appears |
+| P2 practices and P3 extras                           | Only after the §13 loop works                                   |
 
 ## Phases
 

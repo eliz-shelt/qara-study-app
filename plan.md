@@ -34,15 +34,15 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 
 ## Locked decisions
 
-| Topic | Decision |
-| --- | --- |
-| Age | Store `birthdate`. Teen = 13–17 today. Adult = 18+ today. Under 13 rejected. |
-| Auth | Email + password only. Unique `display_name`. |
-| Invite code | 8-character `A-Z2-9` (no `O`, `0`, `I`, `1`). |
-| Session status | `draft` \| `published`. No archive. |
-| Reactions | `love` `sad` `angry` `confused` `curious`. One type per user per verse. Counts only. |
-| Voice | Adults only. Teens text only. No images. |
-| Scripture | ESV API via Edge Function. Attribution on every Scripture screen. |
+| Topic          | Decision                                                                             |
+| -------------- | ------------------------------------------------------------------------------------ |
+| Age            | Store `birthdate`. Teen = 13–17 today. Adult = 18+ today. Under 13 rejected.         |
+| Auth           | Email + password only. Unique `display_name`.                                        |
+| Invite code    | 8-character `A-Z2-9` (no `O`, `0`, `I`, `1`).                                        |
+| Session status | `draft` \| `published`. No archive.                                                  |
+| Reactions      | `love` `sad` `angry` `confused` `curious`. One type per user per verse. Counts only. |
+| Voice          | Adults only. Teens text only. No images.                                             |
+| Scripture      | ESV API via Edge Function. Attribution on every Scripture screen.                    |
 
 ## Layout
 
@@ -60,11 +60,11 @@ supabase/tests/           SQL RLS checks
 
 Create these during Phase 2. Reuse them in later Verifies.
 
-| Account | Role |
-| --- | --- |
+| Account                    | Role                   |
+| -------------------------- | ---------------------- |
 | `adult.leader@example.com` | Adult, creates studies |
-| `adult.member@example.com` | Adult, member only |
-| `teen.member@example.com` | Teen, member only |
+| `adult.member@example.com` | Adult, member only     |
+| `teen.member@example.com`  | Teen, member only      |
 
 Use one local password for all three. Do not commit it.
 

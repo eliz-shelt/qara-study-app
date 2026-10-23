@@ -87,23 +87,23 @@ The product is a smartphone app for iPhone and Android, with a web version for e
 
 ## 4. Terms
 
-| Term | Meaning |
-| --- | --- |
-| **User** | Anyone with an account. Must be 13 or older. |
-| **Adult** | A user who is 18 or older. Only adults can be leaders. |
-| **Teen** | A user aged 13–17. Teens may be members only. |
-| **Study** | A persistent group that meets around Bible study. Corresponds to one real-world Bible study group. |
-| **Leader** | An adult member who can author sessions, invite or remove members, and see private questions and facilitation summaries for that study. The study creator is a leader. |
-| **Member** | A user who belongs to a study. Leaders are also members for the purpose of reading and interacting with the text. |
-| **Session** | One planned unit of study: one or more Bible passages plus optional resources. May include an informational meeting date. Once published, it remains available for reading and interaction. |
-| **Passage** | A contiguous Bible reference (book, chapter, verse range) included in a session. |
-| **Resource** | Leader-provided supporting material for a session, such as a reflective prompt, discussion question, note, or link. Member-visible unless later marked leader-only (P3). |
-| **Comment** | An attributed response attached to a subset of the session text. Visible to all members of the study. |
-| **Question** | An attributed inquiry attached to a subset of the session text. Public to the study, or private to the asker and the study’s leaders. |
-| **Reaction** | An anonymous, predefined emotional response attached to one or more whole verses. |
-| **App Social Contract** | Fixed global community rules accepted at account creation: respect, kindness, and fair treatment. |
-| **Study Social Contract** | Optional group norms for one study, written by a leader. If present, a joining user must acknowledge it before becoming a member. |
-| **Anchor** | The portion of Scripture a comment, question, or reaction is attached to. |
+| Term                      | Meaning                                                                                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **User**                  | Anyone with an account. Must be 13 or older.                                                                                                                                                |
+| **Adult**                 | A user who is 18 or older. Only adults can be leaders.                                                                                                                                      |
+| **Teen**                  | A user aged 13–17. Teens may be members only.                                                                                                                                               |
+| **Study**                 | A persistent group that meets around Bible study. Corresponds to one real-world Bible study group.                                                                                          |
+| **Leader**                | An adult member who can author sessions, invite or remove members, and see private questions and facilitation summaries for that study. The study creator is a leader.                      |
+| **Member**                | A user who belongs to a study. Leaders are also members for the purpose of reading and interacting with the text.                                                                           |
+| **Session**               | One planned unit of study: one or more Bible passages plus optional resources. May include an informational meeting date. Once published, it remains available for reading and interaction. |
+| **Passage**               | A contiguous Bible reference (book, chapter, verse range) included in a session.                                                                                                            |
+| **Resource**              | Leader-provided supporting material for a session, such as a reflective prompt, discussion question, note, or link. Member-visible unless later marked leader-only (P3).                    |
+| **Comment**               | An attributed response attached to a subset of the session text. Visible to all members of the study.                                                                                       |
+| **Question**              | An attributed inquiry attached to a subset of the session text. Public to the study, or private to the asker and the study’s leaders.                                                       |
+| **Reaction**              | An anonymous, predefined emotional response attached to one or more whole verses.                                                                                                           |
+| **App Social Contract**   | Fixed global community rules accepted at account creation: respect, kindness, and fair treatment.                                                                                           |
+| **Study Social Contract** | Optional group norms for one study, written by a leader. If present, a joining user must acknowledge it before becoming a member.                                                           |
+| **Anchor**                | The portion of Scripture a comment, question, or reaction is attached to.                                                                                                                   |
 
 ## 5. People, roles, and permissions
 

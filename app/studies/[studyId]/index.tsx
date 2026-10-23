@@ -12,10 +12,7 @@ export default function StudyScreen() {
 
   if (!studyId.ok) {
     return (
-      <ComingSoonScreen
-        title="Study"
-        message="This page is missing a study."
-      />
+      <ComingSoonScreen title="Study" message="This page is missing a study." />
     );
   }
 

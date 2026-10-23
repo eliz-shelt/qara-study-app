@@ -4,13 +4,13 @@ Your playbook. Agents follow [`plan.md`](plan.md). You decide when they start, y
 
 ## Which file to open
 
-| Question | File |
-| --- | --- |
-| What should the product do? | [`spec.md`](spec.md) |
-| What stack and permissions? | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Question                         | File                                     |
+| -------------------------------- | ---------------------------------------- |
+| What should the product do?      | [`spec.md`](spec.md)                     |
+| What stack and permissions?      | [`ARCHITECTURE.md`](ARCHITECTURE.md)     |
 | Why this order (scaffold vs UI)? | [`IMPLEMENTATION.md`](IMPLEMENTATION.md) |
-| What is the next exact step? | [`plan.md`](plan.md) |
-| What do I do at the keyboard? | This file |
+| What is the next exact step?     | [`plan.md`](plan.md)                     |
+| What do I do at the keyboard?    | This file                                |
 
 Do not invent a new sequence. If you are unsure what is next, open `plan.md` and find the first `- [ ]`.
 
@@ -61,14 +61,14 @@ You do not need to polish UI until Phase 8. Working and permission-correct beats
 
 These steps are marked **Human** in `plan.md`. The agent may prepare files. You click, create, or paste secrets.
 
-| Step | What you do |
-| --- | --- |
-| 0.3 | Create one free Supabase project. Disable email confirm for development. Put the URL and anon key in `.env.local` (copy from `.env.example`). Never commit `.env.local`. |
-| 2.4 | Register the three fixture users in the app: adult leader, adult member, teen. Keep the password out of git. |
-| 3.5 | Create a Resend account. Put the API key in Supabase function secrets, not in the app. |
-| 4.2 | Register an ESV API key at api.esv.org. Put it in Supabase function secrets only. |
-| 8.2 | Click the full `spec.md` §13 loop on web and once on a phone or simulator. |
-| 8.3 | Deploy the web app (Vercel or EAS Hosting) and keep the URL. |
+| Step | What you do                                                                                                                                                              |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0.3  | Create one free Supabase project. Disable email confirm for development. Put the URL and anon key in `.env.local` (copy from `.env.example`). Never commit `.env.local`. |
+| 2.4  | Register the three fixture users in the app: adult leader, adult member, teen. Keep the password out of git.                                                             |
+| 3.5  | Create a Resend account. Put the API key in Supabase function secrets, not in the app.                                                                                   |
+| 4.2  | Register an ESV API key at api.esv.org. Put it in Supabase function secrets only.                                                                                        |
+| 8.2  | Click the full `spec.md` §13 loop on web and once on a phone or simulator.                                                                                               |
+| 8.3  | Deploy the web app (Vercel or EAS Hosting) and keep the URL.                                                                                                             |
 
 Before any of those, the agent can tell you the exact dashboard clicks. It must not invent a key or a second Supabase project.
 
@@ -80,11 +80,11 @@ If this folder syncs with iCloud Drive, keep `.env.local` out of Documents or tu
 
 This repo has a project env, like a Python venv.
 
-| Need | Do this |
-| --- | --- |
-| First time on a machine | `.tools/setup-node.sh` |
-| Each new terminal | `source .tools/activate.sh` |
-| App packages | `npm install` in this repo (`node_modules/`) |
+| Need                    | Do this                                      |
+| ----------------------- | -------------------------------------------- |
+| First time on a machine | `.tools/setup-node.sh`                       |
+| Each new terminal       | `source .tools/activate.sh`                  |
+| App packages            | `npm install` in this repo (`node_modules/`) |
 
 Do not install Node, npm, or Expo on the machine (Homebrew, nvm, `npm install -g`) when `.tools` can hold them. Agents follow the same rule.
 
@@ -102,15 +102,15 @@ Cursor settings you already want: Privacy Mode on, Auto-review (not Run Everythi
 
 ## When you are stuck
 
-| Situation | What you do |
-| --- | --- |
-| Agent did extra work | Revert the extra files. Keep only that step. Rerun Verify. |
-| Verify fails | Paste the failure. "Stay on step X. Do not continue." |
-| Agent wants a key | You create it. You paste it into the Supabase dashboard. You never paste it into chat. |
-| Supabase project is paused | Open the dashboard and wake it before a demo. Free tier sleeps after about a week idle. |
-| Install/network blocked | A host may be missing from `.cursor/sandbox.json`. Add that exact domain; do not set network to allow-all. |
-| You disagree with the spec | Change `spec.md` first, then `plan.md`. Do not let the agent "just make it work." |
-| You want P2 or a store listing | Finish Phase 8 first. Those items are parked on purpose. |
+| Situation                      | What you do                                                                                                |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Agent did extra work           | Revert the extra files. Keep only that step. Rerun Verify.                                                 |
+| Verify fails                   | Paste the failure. "Stay on step X. Do not continue."                                                      |
+| Agent wants a key              | You create it. You paste it into the Supabase dashboard. You never paste it into chat.                     |
+| Supabase project is paused     | Open the dashboard and wake it before a demo. Free tier sleeps after about a week idle.                    |
+| Install/network blocked        | A host may be missing from `.cursor/sandbox.json`. Add that exact domain; do not set network to allow-all. |
+| You disagree with the spec     | Change `spec.md` first, then `plan.md`. Do not let the agent "just make it work."                          |
+| You want P2 or a store listing | Finish Phase 8 first. Those items are parked on purpose.                                                   |
 
 ## Checkpoints (for you, not the agent)
 

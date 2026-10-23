@@ -1,4 +1,4 @@
-import { type Session } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 
 import { supabase } from "../../lib/supabase";
@@ -19,32 +19,43 @@ export type AuthSessionState =
  * Subscribes to Supabase Auth and reports whether a session is present.
  */
 export function useAuthSession(): AuthSessionState {
+  const clientMissing = supabase === null;
   const [session, setSession] = useState<Session | null>(null);
-  const [ready, setReady] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [ready, setReady] = useState(clientMissing);
+  const [message, setMessage] = useState<string | null>(
+    clientMissing ? "Supabase is not configured." : null,
+  );
 
   useEffect(() => {
     if (!supabase) {
-      setMessage("Supabase is not configured.");
-      setReady(true);
       return;
     }
 
     let cancelled = false;
 
-    void supabase.auth.getSession().then(({ data, error }) => {
-      if (cancelled) {
-        return;
-      }
-      if (error) {
+    void supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (cancelled) {
+          return;
+        }
+        if (error) {
+          setMessage("Could not read your session. Try again.");
+          setSession(null);
+          setReady(true);
+          return;
+        }
+        setSession(data.session);
+        setReady(true);
+      })
+      .catch(() => {
+        if (cancelled) {
+          return;
+        }
         setMessage("Could not read your session. Try again.");
         setSession(null);
         setReady(true);
-        return;
-      }
-      setSession(data.session);
-      setReady(true);
-    });
+      });
 
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (cancelled) {

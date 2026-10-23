@@ -14,7 +14,8 @@ export function parseBirthdate(
     throw new Error("Invalid comparison date.");
   }
 
-  const date = birthdate instanceof Date ? copyDate(birthdate) : parseIsoDate(birthdate);
+  const date =
+    birthdate instanceof Date ? copyDate(birthdate) : parseIsoDate(birthdate);
 
   if (Number.isNaN(date.getTime())) {
     throw new Error("Invalid birthdate.");
@@ -74,6 +75,9 @@ export function isOldEnoughToJoin(
   return ageInYears(birthdate, today) >= TEEN_MIN_AGE;
 }
 
+/**
+ * Parses a strict ISO calendar date string into a local Date.
+ */
 function parseIsoDate(value: string): Date {
   if (typeof value !== "string" || value.trim() === "") {
     throw new Error("Birthdate is required.");
@@ -100,10 +104,16 @@ function parseIsoDate(value: string): Date {
   return date;
 }
 
+/**
+ * Returns a new Date with the same instant as the input.
+ */
 function copyDate(value: Date): Date {
   return new Date(value.getTime());
 }
 
+/**
+ * Strips the time portion, keeping the calendar day in local time.
+ */
 function startOfDay(value: Date): Date {
   return new Date(value.getFullYear(), value.getMonth(), value.getDate());
 }
