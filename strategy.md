@@ -16,15 +16,15 @@ Do not invent a new sequence. If you are unsure what is next, open `plan.md` and
 
 ## Default loop
 
-One sitting is one `plan.md` step.
+One sitting is one step. While `fixes.md` has a step that is not `- [x]` and its Gate is met, follow `fixes.md` **Resume** instead of `plan.md`.
 
-1. Open `plan.md`. Read the first unchecked step only.
+1. Open the active file (`fixes.md` or `plan.md`). Read the first `- [ ]` step only.
 2. If it says **Human: yes**, do that work yourself (accounts, keys, clicks). Then come back.
 3. If it says **Human: no**, start a local Cursor Agent on the MacBook with the prompt below.
 4. Watch Auto-review prompts. Deny anything that prints env files, skips git hooks, force-pushes, or writes a privileged key into the repo.
 5. When the agent stops, run that step's **Verify** yourself on web and, once the app exists, Expo Go. Do not take the agent's word for a UI path.
-6. If Verify fails, tell the agent the failure and only that step. If Verify passes, confirm the checkbox is `- [x]`.
-7. Commit that step when you are happy. One step, one commit is enough. You commit; or you read the diff and then let the agent commit.
+6. If Verify fails, tell the agent the failure and only that step. If Verify passes, confirm the agent set `- [~]` (awaiting your review).
+7. Commit that step when you are happy. Change `- [~]` to `- [x]` in the same commit. One step, one commit is enough. You commit; or you read the diff and then let the agent commit.
 8. Stop. Do not "just start the next one" in the same chat unless you still have attention to review it.
 
 You are the gate. A checked box without your Verify is not progress.
@@ -38,7 +38,7 @@ Do the first unchecked step in plan.md.
 Follow that step's Do / Do not / Verify.
 Do not start any later step.
 If the step is Human, stop and tell me what I must do.
-When Verify passes, check the box and stop. Summarize what I should click.
+When Verify passes, set the step to `- [~]` and stop. Summarize what I should click.
 ```
 
 Keep **one Agent chat on one step**. Do not run a second Cloud Agent on the same branch at the same time.

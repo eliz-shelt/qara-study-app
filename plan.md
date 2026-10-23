@@ -5,10 +5,10 @@ Executable build list for agents. Product rules: [`spec.md`](spec.md). Stack: [`
 ## Resume
 
 1. Read this section and **Standing rules**.
-2. Start at the first `- [ ]` step. Ignore later steps.
+2. Start at the first `- [ ]` step. Ignore later steps. `- [~]` means the step awaits Elizabeth's review; do not change it or start later work. `- [ ]` is the step to do.
 3. Do only that step. Do not "while I'm here" extra work.
 4. Run that step's **Verify**. If it fails, fix or stop and report. Do not mark it done.
-5. Change that step's `- [ ]` to `- [x]`.
+5. Change that step's `- [ ]` to `- [~]`. Elizabeth changes `- [~]` to `- [x]` when she commits.
 6. Stop. Summarize what changed and what the human should click or run.
 
 If a step is marked **Human**, stop and ask. Do not invent credentials, API keys, or hosted projects.
@@ -74,7 +74,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.1 Expo app
 
-- [x] pending
+- [x]
 - Depends: none. Human: no
 - Requirements: TypeScript, Expo Router. Repo root. Existing markdown stays.
 - Do: initialize Expo in this repo without wiping docs. App name `qara`. Add a single signed-out placeholder screen.
@@ -86,7 +86,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.2 NativeWind tokens
 
-- [x] pending
+- [x]
 - Depends: 0.1. Human: no
 - Requirements: NativeWind per current Expo docs. Tokens for color, type, spacing. One `Button` primitive.
 - Do: configure NativeWind for native + web. Style the placeholder with tokens and `Button`.
@@ -98,7 +98,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.3 Supabase project
 
-- [x] pending
+- [x]
 - Depends: 0.2. Human: yes
 - Requirements: one Free Supabase project. Email confirm **disabled** for development.
 - Do (human): create the project. Put URL and anon key in `.env.local`. Add `.env*` to `.gitignore` except `.env.example`.
@@ -111,7 +111,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.4 Client libraries
 
-- [x] pending
+- [x]
 - Depends: 0.3. Human: no (needs env values present)
 - Requirements: `supabase-js`, TanStack Query, Zod.
 - Do: add `src/lib/supabase.ts`. Wrap the app in QueryClientProvider. Read env at runtime and fail clearly if missing.
@@ -123,7 +123,7 @@ Use one local password for all three. Do not commit it.
 
 ### 0.5 Unit test runner
 
-- [x] pending
+- [x]
 - Depends: 0.4. Human: no
 - Requirements: Jest (or Expo's default test runner) and one test for `src/lib/age.ts`.
 - Do: add `isTeen`, `isAdult`, `isOldEnoughToJoin` (13+). Cover 12, 13, 17, 18.
@@ -137,7 +137,7 @@ Use one local password for all three. Do not commit it.
 
 ### 1.1 Route stubs
 
-- [x] pending
+- [x]
 - Depends: 0.5. Human: no
 - Requirements: routes from `ARCHITECTURE.md` §5.1. Stub body may say "Coming soon."
 - Do: add `/`, `/sign-up`, `/join/[code]`, `/studies`, `/studies/[studyId]`, `/studies/[studyId]/sessions/[sessionId]`, `/studies/[studyId]/sessions/[sessionId]/facilitate`, `/practices`.
@@ -147,7 +147,7 @@ Use one local password for all three. Do not commit it.
 
 ### 1.2 Session gate
 
-- [x] pending
+- [x]
 - Depends: 1.1, 0.4. Human: no
 - Requirements: no session → `/` or `/sign-up` or `/join/[code]` only. Session → `/studies` (even if empty).
 - Do: subscribe to Supabase Auth. Redirect on session change.
@@ -163,7 +163,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.1 Profiles schema
 
-- [ ] pending
+- [ ]
 - Depends: 1.2. Human: no
 - Requirements: `profiles` (`id` PK = `auth.users.id`, `display_name` unique, `birthdate`, `social_contract_accepted_at`). RLS: user reads/updates own row only. Insert allowed for own `id`.
 - Do: one migration. Enable RLS. Add `supabase/tests/profiles.sql` that proves user A cannot read user B.
@@ -173,7 +173,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.2 Sign-up and Social Contract
 
-- [ ] pending
+- [ ]
 - Depends: 2.1. Human: no
 - Requirements: email, password, unique display name, birthdate, 13+ check, required accept of fixed app Social Contract text from `spec.md` §7.5. No accept → no profile and no usable session.
 - Do: `/sign-up` form. Zod validation. Create Auth user, then profile. Surface unique-name and under-13 errors.
@@ -187,7 +187,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.3 Sign-in and sign-out
 
-- [ ] pending
+- [ ]
 - Depends: 2.2. Human: no
 - Requirements: `/` signs in. Signed-in users can sign out. Session gate from 1.2 must work for real users.
 - Do: sign-in form and a sign-out control on `/studies`.
@@ -197,7 +197,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.4 Fixture accounts
 
-- [ ] pending
+- [ ]
 - Depends: 2.3. Human: yes (create the three users in the UI)
 - Requirements: the three Test users exist with correct adult/teen birthdates.
 - Do (agent): show birthdates to use (teen 15, adults 25+). Do (human): register them.
@@ -210,7 +210,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.1 Studies schema
 
-- [ ] pending
+- [ ]
 - Depends: 2.4. Human: no
 - Requirements: `studies` (name, optional description, optional `social_contract`, `invite_code` unique), `study_members` (`study_id`, `user_id`, `role` `leader` \| `member`). RLS: members read their studies; only adults can insert a study and a leader row for themselves; teens cannot be leaders (constraint + RLS).
 - Do: migration + `supabase/tests/studies.sql` (teen cannot insert study; non-member cannot read).
@@ -220,7 +220,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.2 Create and list studies
 
-- [ ] pending
+- [ ]
 - Depends: 3.1. Human: no
 - Requirements: adult creates a study and becomes leader. Teen UI hides or rejects create. `/studies` lists memberships. `/studies/[studyId]` shows name, description, role.
 - Do: create form and list. Generate `invite_code` server-side or in a security-definer function, not typed by the user.
@@ -233,7 +233,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.3 Join by code and link
 
-- [ ] pending
+- [ ]
 - Depends: 3.2. Human: no
 - Requirements: existing user joins via code entry and via `/join/[code]`. Link does not reveal sessions or members before join. After join, land in the study.
 - Do: `invites` optional if code-on-study is enough; keep `invites` if you need email later (yes — add `invites` now: `study_id`, `code` or email, `created_by`). Join is an insert into `study_members` as `member`.
@@ -247,7 +247,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.4 Study contract and roles
 
-- [ ] pending
+- [ ]
 - Depends: 3.3. Human: no
 - Requirements: if `studies.social_contract` is set, joiner must acknowledge before membership. Existing members are not blocked when it is added later. Creator can grant/revoke leader (adults only), remove a member, member can leave.
 - Do: acknowledgement table or timestamp on `study_members`. Leader tools on study home. RLS for grant/revoke/remove/leave.
@@ -261,7 +261,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.5 Email invite
 
-- [ ] pending
+- [ ]
 - Depends: 3.4. Human: yes (Resend account + API key in Supabase secrets)
 - Requirements: Edge Function `send-invite`. Mail contains join link only. Leader enters an email. Function is allowed only for that study's leaders.
 - Do: function + leader UI. Rate-limit simply (leader + study).
@@ -278,7 +278,7 @@ Use one local password for all three. Do not commit it.
 
 ### 4.1 Sessions schema
 
-- [ ] pending
+- [ ]
 - Depends: 3.5. Human: no
 - Requirements: `sessions` (study_id, title, optional meeting_at, status), `passages` (book, chapter, verse_start, verse_end, sort), `resources` (type `text` \| `link`, body or url), `verse_cache` (passage_id, verse_id, book, chapter, verse, text). RLS: leaders full write on their study; members read **published** only.
 - Do: migration + `supabase/tests/sessions.sql` (member cannot read draft).
@@ -288,7 +288,7 @@ Use one local password for all three. Do not commit it.
 
 ### 4.2 Fetch passage
 
-- [ ] pending
+- [ ]
 - Depends: 4.1. Human: yes (ESV API key in function secrets)
 - Requirements: `fetch-passage` calls api.esv.org. Leaders only. Reject ranges over 500 verses or half a book. Cache only that passage. Never return the API key.
 - Do: Edge Function + Zod input (`book`, `chapter`, `verse_start`, `verse_end`). Structured verses out.
@@ -301,7 +301,7 @@ Use one local password for all three. Do not commit it.
 
 ### 4.3 Author a draft
 
-- [ ] pending
+- [ ]
 - Depends: 4.2. Human: no
 - Requirements: leader creates a draft session, sets title and optional meeting time, adds one or more passages via `fetch-passage`, adds at least one member-visible resource.
 - Do: author UI on the study. Save as `draft`.
@@ -313,7 +313,7 @@ Use one local password for all three. Do not commit it.
 
 ### 4.4 Publish and read
 
-- [ ] pending
+- [ ]
 - Depends: 4.3. Human: no
 - Requirements: publish makes the session visible to members. Reader shows verses in order, resources, meeting time if set, and required ESV copyright plus esv.org link. Published sessions stay open.
 - Do: publish action + `/studies/[studyId]/sessions/[sessionId]` reader. No comments yet.
@@ -330,7 +330,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.1 Comments schema
 
-- [ ] pending
+- [ ]
 - Depends: 4.4. Human: no
 - Requirements: `comments` (session_id, author_id, body, anchor: start/end verse + offsets, created/updated). Members of the study insert; author update/delete; leaders delete. Non-members see nothing.
 - Do: migration + `supabase/tests/comments.sql`.
@@ -340,7 +340,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.2 Comment on a span
 
-- [ ] pending
+- [ ]
 - Depends: 5.1. Human: no
 - Requirements: member selects a subset of displayed text, types a comment, sees it near the anchor with display name.
 - Do: selection + compose + list on the reader. Reuse verse components if they already exist.
@@ -350,7 +350,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.3 Replies
 
-- [ ] pending
+- [ ]
 - Depends: 5.2. Human: no
 - Requirements: `replies` belong to a comment (and later a question). Same membership RLS. Thread stays on the original anchor.
 - Do: schema if not already there + reply UI.
@@ -360,7 +360,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.4 Questions schema
 
-- [ ] pending
+- [ ]
 - Depends: 5.3. Human: no
 - Requirements: `questions` with `visibility` `public` \| `private`. Private: asker + study leaders only. Public: all members. Constraint: cannot update `public` → `private`. Private → public allowed. Replies to private questions follow the same visibility.
 - Do: migration + `supabase/tests/questions.sql` (member cannot select another member's private question; public→private update fails).
@@ -370,7 +370,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.5 Ask questions
 
-- [ ] pending
+- [ ]
 - Depends: 5.4. Human: no
 - Requirements: compose public or private question on a span. Public list visible to members. Private list visible to asker and leaders only. Asker can convert private → public.
 - Do: UI on the reader. Replies on public questions for any member; on private, asker + leaders.
@@ -384,7 +384,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.6 Reactions schema
 
-- [ ] pending
+- [ ]
 - Depends: 5.5. Human: no
 - Requirements: `reactions` (session_id, verse_id, user_id, type). Unique (session, verse, user). RLS: insert/update/delete own row. **No policy that selects other users' rows for clients.** Expose `reaction_counts` view: `session_id, verse_id, type, count` only.
 - Do: migration + tests that a member `select * from reactions` cannot see another user's `user_id`. Counts view works.
@@ -394,7 +394,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.7 React to verses
 
-- [ ] pending
+- [ ]
 - Depends: 5.6. Human: no
 - Requirements: five labeled types with emoticons from `spec.md` §7.4. Whole verses only. One type per user per verse; change or clear allowed. Multi-verse apply sets the same type on each. UI shows counts per type per verse.
 - Do: verse reaction controls bound to the counts view.
@@ -407,7 +407,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.8 Filter and moderate
 
-- [ ] pending
+- [ ]
 - Depends: 5.7. Human: no
 - Requirements: filter verses by interaction type (comments, questions, each reaction). Author edit/delete own comment/question. Leader delete violating items. Member report of public comment/question (`reports` table).
 - Do: filter control, edit/delete, report. No automated filter.
@@ -425,7 +425,7 @@ Use one local password for all three. Do not commit it.
 
 ### 6.1 Storage
 
-- [ ] pending
+- [ ]
 - Depends: 5.8. Human: no
 - Requirements: private bucket `voice`. Path `{study_id}/{session_id}/{interaction_id}.m4a` (or `.webm` on web). Members can read. Author can write. Teens cannot upload (check `profiles.birthdate` in policy or a security-definer function).
 - Do: bucket + policies + `supabase/tests/voice.sql`.
@@ -435,7 +435,7 @@ Use one local password for all three. Do not commit it.
 
 ### 6.2 Record and play
 
-- [ ] pending
+- [ ]
 - Depends: 6.1. Human: no
 - Requirements: adult can attach a short voice memo to a comment, question, or reply, and play it back. Max duration ≤ 90 seconds. Text still allowed.
 - Do: Expo audio on native; web MediaRecorder fallback if needed. Upload after the interaction row exists.
@@ -445,7 +445,7 @@ Use one local password for all three. Do not commit it.
 
 ### 6.3 Teen restriction and mixed replies
 
-- [ ] pending
+- [ ]
 - Depends: 6.2. Human: no
 - Requirements: teen sees no record control. Teen can reply in text to a voice item. Adult can reply with voice to a text item.
 - Do: hide recorder when `isTeen`. Keep RLS as backstop.
@@ -461,7 +461,7 @@ Use one local password for all three. Do not commit it.
 
 ### 7.1 Summary query
 
-- [ ] pending
+- [ ]
 - Depends: 6.3. Human: no
 - Requirements: security-definer function or view, **leaders only**: verses ranked by comments/questions/reactions; reaction type totals; public items by location; private questions separated; members with vs without attributed posts (comments/questions only, never reactions). No `user_id` from `reactions`.
 - Do: SQL + `supabase/tests/facilitation.sql` (member cannot execute; payload has no reaction identity).
@@ -471,7 +471,7 @@ Use one local password for all three. Do not commit it.
 
 ### 7.2 Facilitate screen
 
-- [ ] pending
+- [ ]
 - Depends: 7.1. Human: no
 - Requirements: `/facilitate` visible to leaders, 404 or redirect for members.
 - Do: render the query. Plain language. No "top student."
@@ -486,7 +486,7 @@ Use one local password for all three. Do not commit it.
 
 ### 8.1 Account deletion
 
-- [ ] pending
+- [ ]
 - Depends: 7.2. Human: no
 - Requirements: user can delete account. Attributed public comments/questions remain with a non-identifying placeholder if the author is gone. Private questions no longer appear as an active thread. Personal data and voice files for that user are removed. Reaction rows for that user are deleted (counts drop; no identity).
 - Do: deletion path (Auth user + cleanup). Follow `spec.md` §5.2 and §11.1.
@@ -496,7 +496,7 @@ Use one local password for all three. Do not commit it.
 
 ### 8.2 Acceptance loop
 
-- [ ] pending
+- [ ]
 - Depends: 8.1. Human: yes (run the click-through)
 - Requirements: `spec.md` §13 items 1–10 on web and on one mobile client.
 - Do (agent): write `ACCEPTANCE.md` as a checkbox list copied from §13, with fixture names filled in. Fix any failure. Do not add features.
@@ -506,7 +506,7 @@ Use one local password for all three. Do not commit it.
 
 ### 8.3 Evaluation web host
 
-- [ ] pending
+- [ ]
 - Depends: 8.2. Human: yes (choose Vercel or EAS Hosting and deploy)
 - Requirements: public https URL. `/join/[code]` works on that origin. Env points at the same Supabase project.
 - Do: minimal deploy config. Document the URL in `README.md`.
@@ -516,7 +516,7 @@ Use one local password for all three. Do not commit it.
 
 ### 8.4 Empty and error states
 
-- [ ] pending
+- [ ]
 - Depends: 8.3. Human: no
 - Requirements: usable empty studies list, empty session, failed ESV fetch, failed invite, offline/sign-in error. Teen vs adult copy already correct. No redesign.
 - Do: copy and simple fallbacks only.

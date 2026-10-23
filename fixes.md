@@ -21,7 +21,7 @@ Step numbers here are plain integers (`step 7`). `plan.md` steps keep their deci
 
 ## Standing rules
 
-- Every rule in `.cursor/rules` applies. Until step 2 rewrites `agent-workflow.mdc`, this file overrides its "first unchecked step in `plan.md`" bullet.
+- Every rule in `.cursor/rules` applies. When this file has open steps whose Gate is met, agents follow **Resume** here before `plan.md` (see `agent-workflow.mdc`).
 - Do not start `plan.md` steps.
 - Do not create product tables or product migrations. Phase C changes plan text and decision records only. The only migration this file allows is the test-extension migration in step 10, and Elizabeth must approve it before it is applied.
 - Do not add libraries unless the step names them. If a step needs a library it does not name, stop and ask.
@@ -86,7 +86,7 @@ Stop the current step and report if:
 
 ### 1 Settle plan.md step 1.2
 
-- [ ]
+- [x]
 - Fixes: P3. Depends: none. Human: yes. Model: none.
 - Requirements: the uncommitted step 1.2 work (`src/features/auth/**`, `tests/features/auth/**`, `app/_layout.tsx`, `app/sign-up.tsx`, and the `plan.md` checkbox) is either committed or reopened. Step 25 fixes its known defects; this step does not.
 - Do (human): run `plan.md` 1.2 **Verify** yourself on web. If it passes, commit the diff. If it fails, set `plan.md` 1.2 back to `- [ ]` and discard or stash the work. Commit `fixes.md` separately.
@@ -96,7 +96,7 @@ Stop the current step and report if:
 
 ### 2 Review workflow and checkbox states
 
-- [ ]
+- [x]
 - Fixes: P3, P2. Depends: 1. Human: no. Model: Composer 2.5.
 - Requirements: agents set `- [~]` after Verify passes. Only Elizabeth sets `- [x]`. Agents check `fixes.md` before `plan.md`. Checkbox lines no longer contain the word "pending."
 - Do:

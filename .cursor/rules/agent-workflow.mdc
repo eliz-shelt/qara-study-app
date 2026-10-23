@@ -5,9 +5,9 @@ alwaysApply: true
 
 # Agent workflow
 
-- Do only the first unchecked `- [ ]` step in `plan.md`. Do not start later steps.
+- If `fixes.md` has a step that is not `- [x]` and whose Gate is met, follow the `fixes.md` Resume section. Otherwise, do only the first unchecked `- [ ]` step in `plan.md`.
 - Follow that step's Do / Do not / Verify exactly. If Verify fails, fix or stop. Do not mark the step done.
-- After Verify passes, self-review the diff (quality rule), change that step to `- [x]`, and stop for human review.
+- After Verify passes, self-review the diff (quality rule), change that step to `- [~]`; Elizabeth sets `- [x]` when she commits. Stop for human review.
 - If a step is marked **Human**, stop and ask. Do not invent credentials, API keys, or hosted projects.
 - If a step creates or changes database tables, propose a normalized schema and stop. Do not migrate until Elizabeth approves. If normalizing would add undue complexity, ask permission with an explanation.
 - Do not start P2, P3, store submission, social login, or extra Bible translations.
@@ -15,5 +15,5 @@ alwaysApply: true
 
 ```text
 ❌ BAD: implement Phases 0–2 in one pass
-✅ GOOD: finish 0.1, run its Verify, check the box, stop
+✅ GOOD: finish 0.1, run its Verify, set `- [~]`, stop for Elizabeth's review
 ```
