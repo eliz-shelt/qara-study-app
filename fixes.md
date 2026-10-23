@@ -155,7 +155,7 @@ Stop the current step and report if:
 
 ### 5 Secret scan and sandbox trim
 
-- [~]
+- [x]
 - Fixes: T2. Depends: 4. Human: no. Model: Composer 2.5.
 - Libraries: `secretlint`, `@secretlint/secretlint-rule-preset-recommend`.
 - Requirements:
@@ -170,7 +170,7 @@ Stop the current step and report if:
 
 ### 6 Git hooks and CI
 
-- [ ]
+- [~]
 - Fixes: T1, T2. Depends: 5. Human: yes (confirm the CI run). Model: Composer 2.5.
 - Libraries: `lefthook`.
 - Requirements:

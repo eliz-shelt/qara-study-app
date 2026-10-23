@@ -1,0 +1,14 @@
+pre-commit:
+  commands:
+    check:
+      run: |
+        set -eu
+        root="$(git rev-parse --show-toplevel)"
+        cd "$root"
+        if [ -x "$root/.tools/node/bin/node" ]; then
+          export PATH="$root/.tools/node/bin:$PATH"
+        elif ! command -v node >/dev/null 2>&1; then
+          echo "pre-commit: Node not found. Run .tools/setup-node.sh or add Node to PATH." >&2
+          exit 1
+        fi
+        npm run check

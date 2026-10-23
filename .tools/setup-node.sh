@@ -2,8 +2,20 @@
 # Download a project-local Node.js into .tools/node (not the system).
 set -eu
 
-NODE_VERSION="${NODE_VERSION:-v24.22.1}"
 TOOLS_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$TOOLS_DIR/.." && pwd)"
+NODE_VERSION_FILE="$REPO_ROOT/.node-version"
+
+if [ -z "${NODE_VERSION:-}" ] && [ -f "$NODE_VERSION_FILE" ]; then
+  IFS= read -r NODE_VERSION < "$NODE_VERSION_FILE" || true
+  NODE_VERSION="$(printf '%s' "$NODE_VERSION" | tr -d '[:space:]')"
+fi
+
+NODE_VERSION="${NODE_VERSION:-24.22.1}"
+case "$NODE_VERSION" in
+  v*) ;;
+  *) NODE_VERSION="v${NODE_VERSION}" ;;
+esac
 DEST="$TOOLS_DIR/node"
 
 if [ -x "$DEST/bin/node" ]; then

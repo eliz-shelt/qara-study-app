@@ -13,6 +13,8 @@ module.exports = defineConfig([
     ignores: [
       "node_modules/**",
       ".tools/**",
+      ".tmp/**",
+      "scripts/**/*.cjs",
       ".expo/**",
       "expo-env.d.ts",
       "nativewind-env.d.ts",

@@ -11,6 +11,8 @@
 
 # Project-local Node runtime (like a Python venv)
 .tools/node/
+.tmp/
+
 
 # Dependencies
 node_modules/
