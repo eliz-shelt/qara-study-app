@@ -12,6 +12,14 @@ Treat `.tools` plus this repo's `node_modules` as the virtualenv. If a runtime o
 - If a later step needs another runtime or CLI, extend `.tools` (setup + activate). Do not add Homebrew, nvm, `~/.local`, or a global install when `.tools` can hold it.
 - A new terminal does not inherit activate. Source `.tools/activate.sh` again, or call `.tools/node/bin/npx` directly.
 
+## Exception: container runtime
+
+Colima and the Docker CLI are the one allowed machine install. The Supabase local stack (`supabase start`, `supabase test db`) runs Postgres in containers, and a container runtime cannot live in `.tools`. RLS tests need that stack because the hosted SQL editor runs as `postgres` and bypasses RLS. Decision: [`docs/decisions/002-rls-test-harness.md`](../../docs/decisions/002-rls-test-harness.md).
+
+- Elizabeth installs Colima and the Docker CLI herself. Agents do not install them.
+- Run `colima start` before `npm run db:start` or `npm run test:db`.
+- The Supabase CLI stays a devDependency in `node_modules`.
+
 ```text
 ❌ BAD: brew install node
 ❌ BAD: npm install -g expo-cli

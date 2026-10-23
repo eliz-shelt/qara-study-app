@@ -6,6 +6,12 @@ Executable fix list from the architecture review of Oct 22, 2026. Each step fixe
 
 Step numbers here are plain integers (`step 7`). `plan.md` steps keep their decimal numbers (`plan.md 2.1`).
 
+## School version
+
+This app ships first as a school project: a high-fidelity version of the `spec.md` §13 acceptance loop that is safe and easy to use, but not production-hardened. Steps that protect data (row-level security, age rules, membership, private questions, reaction anonymity) stay in full. Production hardening, process overhead, and engineering beyond §13 are deferred or simplified.
+
+A **School version** line on a step overrides that step's Requirements, Do, and Verify where they conflict. Deferred work is not lost: it moves to the `plan.md` Parked section when step 31 closes this file.
+
 ## Resume
 
 1. Read this section and **Standing rules**.
@@ -30,6 +36,7 @@ Step numbers here are plain integers (`step 7`). `plan.md` steps keep their deci
 - When a step records a decision, write `docs/decisions/NNN-short-title.md` (Context, Options, Decision, Consequences) and update the document that owns that topic in the same step.
 - Each step names a recommended **Model**. Elizabeth chooses the model. Do not switch models yourself.
 - From step 4 on, every Verify starts with `npm run check`.
+- Follow a step's **School version** line when it conflicts with the rest of the step. Do not build deferred work.
 
 ## Models
 
@@ -199,7 +206,7 @@ Stop the current step and report if:
 
 ### 8 Choose the RLS test harness
 
-- [ ]
+- [x]
 - Fixes: S6. Depends: 4. Human: decision. Model: Claude Opus 5.5.
 - Problem: the Supabase SQL editor runs as `postgres`, which bypasses RLS, so a policy test run there proves nothing. `plan.md` also names the wrong command; it is `supabase test db`, not `supabase db test`.
 - Options:
@@ -302,6 +309,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 - Do not: write SQL migrations.
 - Verify: `plan.md` 2.1 and 2.2 contain every requirement above, and no remaining text grants whole-row updates on profiles.
 - Done: profile steps cannot ship the age bypass.
+- School version: defer the `needsProfile` gate state and finish-profile screen. The atomic sign-up trigger means a new user cannot have a session without a profile. Keep every other requirement, including "A failed sign-up leaves no Auth user."
 
 ### 13 Age rule authority and shared test vectors
 
@@ -357,6 +365,10 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 - Do: edit `plan.md`, and make the `IMPLEMENTATION.md` "preview after Auth" line match.
 - Verify: `plan.md` contains the new step, the 3.5 prerequisites, and the Phase 8 checklist.
 - Done: invite email can actually deliver a working link.
+- School version:
+  - Defer re-enabling email confirmation and pointing Supabase Auth SMTP at Resend. The `@example.com` test users cannot receive confirmation email. Keep the ESV terms check and the wake-before-demo item in the Phase 8 checklist.
+  - Make Resend domain verification a **Human: decision** in 3.5: verify a domain, or demo email invites to the Resend account owner's address only.
+  - Add the `invite_sends` rate limit only if a domain is verified. In Resend test mode the function cannot reach other inboxes, so it cannot be used to spam anyone.
 
 ### 16 Edge Function authorization
 
@@ -370,6 +382,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 - Do: edit `plan.md` 3.5 and 4.2. Update `ARCHITECTURE.md` §5.3 and §6.5.
 - Verify: both steps reference the rule and list the three rejection checks.
 - Done: functions cannot become confused deputies.
+- School version: the `deno.json` mapping for a shared `zod` is optional. A function may keep its own copy of a small input schema. Keep the three rejection checks.
 
 ### 17 Verse identity and the ESV cache
 
@@ -389,6 +402,11 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 - Do: write `docs/decisions/006-verse-identity.md`. Insert the new step and rewrite `plan.md` 4.1, 4.2, 5.1, and 5.6. Update `ARCHITECTURE.md` §6.2 and §7.
 - Verify: no remaining `plan.md` text keys verse text or anchors by `passage_id`.
 - Done: verse identity is stable across sessions and edits.
+- School version:
+  - Keep `verse_ref`, `esv_verses`, anchors keyed by `verse_ref`, and `session_verses(session_id)`.
+  - `src/lib/bible/` needs only the 66 books in order with chapter counts and total verse counts per book, plus `verse_ref` encode, decode, and range checks. Skip per-chapter verse counts. The ESV response shows where a chapter ends.
+  - `fetch-passage` refuses a fetch that would exceed the global cap. It does not evict.
+  - Add a second **Human: decision**: defer editing the passages of a published session (`spec.md` §8.1, not in §13). If deferred, the "unanchored" handling is deferred with it, and published sessions may still edit resources.
 
 ### 18 Posts model and replies
 
@@ -439,6 +457,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 - Do: write `docs/decisions/009-deletion-semantics.md`. Add `delete-account` to `ARCHITECTURE.md` §6.5. Add the `on delete` line to each affected `plan.md` step and to 8.1.
 - Verify: every planned foreign key to a user states its `on delete` behavior.
 - Done: deletion works by design, not by retrofit.
+- School version: always decide the `on delete` behavior. Add a second **Human: decision**: defer the `delete-account` Edge Function and the sole-leader rule, with Elizabeth deleting accounts by hand in the dashboard. Recommend keeping self-service deletion if real teens use the app during evaluation.
 
 ### 21 Step template, libraries, and platforms
 
@@ -455,6 +474,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 - Do: edit `plan.md`.
 - Verify: `rg -c "Libraries:" plan.md` equals the number of steps from 2.1 on.
 - Done: steps state what they need and where they must work.
+- School version: skip the **Risk** field; keep **Libraries**, **Platforms to verify**, and **External prerequisites**. Verify by reading the steps instead of counting lines with `rg`.
 
 ### 22 Documentation consistency
 
@@ -468,6 +488,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 - Do: list every remaining conflict in the step summary first, then fix each one in the document that owns it. Add the screen inventory to `plan.md` as a short table, or delete it from `IMPLEMENTATION.md`, whichever needs fewer words.
 - Verify: Elizabeth reads the conflict list and the diff.
 - Done: agents read one consistent story.
+- School version: fix only conflicts that would lead an agent to build the wrong thing. List wording-only differences in the step summary without fixing them.
 
 ---
 
@@ -504,6 +525,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
   1. `npm run check` passes.
   2. Elizabeth opens the app in Expo Go and it starts without errors.
 - Done: native sessions can persist once sign-in exists.
+- School version: use option 1 (AsyncStorage) without asking. Still write the decision record, and list encrypted storage as deferred.
 
 ### 25 Session gate: return path, error handling, declarative guards
 
@@ -528,6 +550,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
   2. On web: signed out, `/studies` goes to `/`; `/join/ABC23XYZ` stays, and its sign-up link carries `returnTo`.
   3. `plan.md` 1.2 Verify still passes.
 - Done: the gate preserves invite intent and never flashes protected screens.
+- School version: the `returnTo` path, the `onAuthStateChange`-only hook, and the error handling are required. Ask Elizabeth before starting whether to include the route groups and `Stack.Protected` guards. Row-level security already blocks data, so without them the only cost is a brief flash of a protected screen.
 
 ### 26 Query cache on sign-out and retry policy
 
@@ -553,6 +576,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 - Do: implement with unit tests for both validators.
 - Verify: `npm run check` passes, and `rg "\.\./\.\./\.\./src" app` returns nothing.
 - Done: malformed params fail with a clear message before reaching Postgres.
+- School version: defer the `@/*` alias and the deep-import cleanup, and drop the `rg` Verify item. Keep both validators and their tests.
 
 ---
 
@@ -586,6 +610,7 @@ A spike is a short experiment that answers one technical question. Unless a step
 - Do: write `docs/decisions/012-voice-format.md` with the full record-versus-playback matrix, the chosen format (AAC/M4A everywhere is the starting hypothesis), the maximum duration (90 seconds or less), and the web fallback when MP4 recording is unsupported. Update `plan.md` 6.1 and 6.2.
 - Verify: every cell of the matrix is filled.
 - Done: voice memos will play for every member.
+- School version: the matrix covers only the platforms evaluators will use: Chrome, Safari, and iOS Expo Go. Add Android only if an evaluator uses it.
 
 ### 30 ESV response parser
 
@@ -608,6 +633,6 @@ A spike is a short experiment that answers one technical question. Unless a step
 
 - [ ]
 - Fixes: all. Gate: steps 1–30 are `- [x]`. Human: no. Model: Composer 2.5.
-- Requirements: every finding in the **Finding map** has all its steps `- [x]` or skipped with Elizabeth's approval. `plan.md` Resume no longer mentions a pause. The top of this file says "Complete" with the date.
+- Requirements: every finding in the **Finding map** has all its steps `- [x]` or skipped with Elizabeth's approval. `plan.md` Resume no longer mentions a pause. The top of this file says "Complete" with the date. Every item deferred by a **School version** line, or by a decision made under one, is listed under `plan.md` **Parked**.
 - Verify: `rg "^- \[( |~)\]" fixes.md` returns nothing.
 - Done: review fixes are complete, and `plan.md` is the only active list.
