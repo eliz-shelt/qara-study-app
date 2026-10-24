@@ -21,7 +21,8 @@ Option 1, with [Colima](https://github.com/abiosoft/colima) as the container run
 
 - `.cursor/rules/local-env.mdc` lists Colima and the Docker CLI as the one exception to "do not install on the machine."
 - Step 9 adds `db:start` and `db:stop` scripts. Elizabeth runs `colima start` before `npm run db:start`.
-- Step 10 builds pgTAP helpers that impersonate users with `set local role authenticated` and `request.jwt.claims`. Enabling `pgtap` and the helpers is one migration that Elizabeth approves before it is applied.
+- Step 10 builds pgTAP helpers that impersonate users with `set local role authenticated` and `request.jwt.claims`. Elizabeth chose `supabase/seed.sql` over a migration for `pgtap` and the helpers (Oct 23, 2026). Seed files run only on the local stack, so `npm run db:push` never sends test helpers to the hosted project. Run `npx supabase db reset` after editing `seed.sql`.
+- Only `postgres` may execute the `tests` helpers. A test calls `reset role` before it calls another helper.
 - Step 10 appends `test:db` to `npm run check`, so pre-commit requires Colima and the local stack to be running. CI must start the local stack before `npm run check`.
 - A policy test that passes only as `postgres` or with the service role is a halt condition (`fixes.md` **Halt conditions**).
 - Later `plan.md` steps that cite `supabase db test` use `supabase test db` or `npm run test:db`.
