@@ -236,18 +236,38 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 2.4. Human: no
-- Requirements: `studies` (name, optional description, optional `social_contract`, `invite_code` unique), `study_members` (`study_id`, `user_id`, `role` `leader` \| `member`). RLS: members read their studies; only adults can insert a study and a leader row for themselves; teens cannot be leaders (constraint + RLS).
-- Do: migration + `supabase/tests/studies.sql` (teen cannot insert study; non-member cannot read). Also add `supabase/tests/age.test.sql`, which runs every case in `tests/fixtures/age-cases.json` against `private.age_on(birthdate, on_date)` and checks `is_adult` and `is_teen` thresholds (13 and 18, UTC calendar date; decision 004). A small script that converts the fixture to SQL is acceptable.
-- Do not: sessions, email, or UI.
-- Verify: SQL tests pass, including every age fixture case.
-- Done: membership is enforceable without UI.
+- Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - `studies` (`id`, `name`, optional `description`, optional `social_contract`, `created_by` FK `auth.users`, `created_at`). No invite code column. `fixes.md` step 20 sets `on delete` for `created_by`.
+  - `study_members` (`study_id` FK `studies` `on delete cascade`, `user_id` FK `auth.users`, `role` `leader` \| `member`, nullable `contract_acknowledged_at`, `joined_at`). Primary key (`study_id`, `user_id`). Index on `user_id`.
+  - `invites` (`id`, `study_id` FK `studies` `on delete cascade`, `code` unique, nullable `email`, `created_by`, `created_at`, nullable `expires_at`, nullable `revoked_at`). `private.generate_invite_code()` creates codes in the Locked-decisions format. A row with `email` null is the study's shared invite; a partial unique index allows one unrevoked shared invite per study. Index on `study_id`.
+  - `study_removals` (`study_id` FK `studies` `on delete cascade`, `user_id`, `removed_by`, `removed_at`). Primary key (`study_id`, `user_id`).
+  - `private.is_study_member(study_id)`, `private.is_study_leader(study_id)`, and `private.shares_study_with(user_id)`: `stable security definer`, `set search_path = ''`. Policies call these and never query `study_members` directly.
+  - RLS SELECT: members read `studies` and `study_members` for their studies. Leaders read `invites` and `study_removals` for their studies. `profiles` gains the co-member display-name policy, `private.shares_study_with(id)` (decision 003).
+  - No client INSERT, UPDATE, or DELETE policy or grant on `studies`, `study_members`, `invites`, or `study_removals`. Membership and roles change only through security-definer RPCs.
+  - `create_study(name, description, social_contract)`: security definer. Requires `private.is_adult((select auth.uid()))`. Inserts the study with `created_by` set to the caller, a `leader` row for the caller, and the shared invite. Returns the study id.
+  - Every RPC that writes `role = 'leader'` checks `private.is_adult` for that user, so teens never lead.
+- Do:
+  1. Propose the schema with the `database-schema.mdc` template and stop for approval.
+  2. After approval, write one migration with `npm run db:new`.
+  3. Add `supabase/tests/studies.test.sql`.
+  4. Add `supabase/tests/age.test.sql`, which runs every case in `tests/fixtures/age-cases.json` against `private.age_on(birthdate, on_date)` and checks `is_adult` and `is_teen` thresholds (13 and 18, UTC calendar date; decision 004). A small script that converts the fixture to SQL is acceptable.
+- Do not: join, role, removal, or leave RPCs (3.3 and 3.4). Sessions, email, or UI.
+- Verify: `npm run check` passes, including `npm run test:db` with these tests:
+  1. A teen's `create_study` fails. An adult's creates the study, a `leader` row for the adult, and one shared invite.
+  2. A non-member cannot read the study, its members, or its invites.
+  3. An authenticated user cannot insert, update, or delete `study_members` rows directly, including a `leader` row for themselves.
+  4. A member who is not a leader cannot read `invites` or `study_removals`.
+  5. Users who share a study read each other's display names. A user who shares no study cannot.
+  6. Every age fixture case passes against `private.age_on`.
+- Done: membership is enforceable without UI, and no client can write it.
 
 ### 3.2 Create and list studies
 
 - [ ]
 - Depends: 3.1. Human: no
 - Requirements: adult creates a study and becomes leader. Teen UI hides or rejects create. `/studies` lists memberships. `/studies/[studyId]` shows name, description, role.
-- Do: create form and list. Generate `invite_code` server-side or in a security-definer function, not typed by the user.
+- Do: create form that calls `create_study`, and the list. The server generates the shared invite code; the user never types it.
 - Do not: join flow or email.
 - Verify:
   1. Leader fixture creates "Test Study."
@@ -259,29 +279,50 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 3.2. Human: no
-- Requirements: existing user joins via code entry and via `/join/[code]`. Link does not reveal sessions or members before join. After join, land in the study.
-- Do: `invites` optional if code-on-study is enough; keep `invites` if you need email later (yes — add `invites` now: `study_id`, `code` or email, `created_by`). Join is an insert into `study_members` as `member`.
-- Do not: email send. Do not make study content public.
-- Verify:
-  1. Member fixture joins Test Study by code.
-  2. Same user joining again is a no-op or a clear "already a member."
-  3. Signed-out `/join/[code]` prompts sign-in/sign-up and then joins.
-  4. Wrong code errors. Does not list studies.
-- Done: code and link join work.
+- Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - An existing user joins by entering a code and through `/join/[code]`. The link reveals no sessions or members before joining. After joining, the user lands in the study.
+  - `preview_invite(code)`: security definer, executable by `anon` and `authenticated`. Returns only the study `name` and `social_contract`. Unknown, revoked, and expired codes raise the same `invalid_invite` error.
+  - `join_study(code, acknowledged_contract)`: security definer, executable by `authenticated`. It checks, in order: the caller has a profile; the invite exists, is unrevoked, and is unexpired (else `invalid_invite`); the caller has no `study_removals` row for the study (else `removed_from_study`); the caller is not already a member (else return `already_member` and change nothing); and, if the study has a `social_contract`, `acknowledged_contract` is true (else `contract_required`). It then inserts a `member` row, sets `contract_acknowledged_at = now()` when the study has a contract, and returns the study id with status `joined`.
+  - `join_study` checks the Study Social Contract only at join time. Existing members are not blocked when a leader adds one later.
+  - The study home shows leaders the shared invite code and its `/join/<code>` link.
+  - Joining is possible only through `join_study`. This step adds no policy or grant on `study_members`.
+- Do: one migration with both RPCs, `supabase/tests/join.test.sql`, a code-entry form, and the `/join/[code]` screen. The screen calls `preview_invite`, shows the Study Social Contract with a required acknowledgement when one exists, and then calls `join_study`.
+- Do not: email send or per-email invites (3.5). Do not make study content public.
+- Verify: `npm run check` passes, including `npm run test:db` with these tests:
+  1. A non-member who knows a `study_id` cannot join: inserting a row in `study_members` directly fails, and `join_study` with a made-up code raises `invalid_invite`.
+  2. `preview_invite` returns only `name` and `social_contract`: no sessions, members, or ids.
+  3. A revoked code and an expired code raise the same `invalid_invite` error as an unknown code.
+  4. With a study contract, `join_study` without acknowledgement raises `contract_required`. With acknowledgement, it sets `contract_acknowledged_at`.
+  5. A second join returns `already_member` and changes nothing.
 
-### 3.4 Study contract and roles
+  Then on web: 6. Member fixture joins Test Study by code. 7. Signed-out `/join/[code]` prompts sign-in or sign-up and then joins. 8. A wrong code shows an error and lists no studies. 9. With a study contract, the join screen blocks until the user acknowledges it.
+
+- Done: joining is possible only with a valid code.
+
+### 3.4 Roles and removal
 
 - [ ]
 - Depends: 3.3. Human: no
-- Requirements: if `studies.social_contract` is set, joiner must acknowledge before membership. Existing members are not blocked when it is added later. Creator can grant/revoke leader (adults only), remove a member, member can leave.
-- Do: acknowledgement table or timestamp on `study_members`. Leader tools on study home. RLS for grant/revoke/remove/leave.
+- Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/supabase-rls.mdc`.
+- Requirements: these RPCs are security definer, executable by `authenticated`, and follow `spec.md` §5.2.
+  - `grant_leader(study_id, user_id)` and `revoke_leader(study_id, user_id)`: the caller is the study's creator (`studies.created_by`). The target is a member. Grant requires `private.is_adult(user_id)`. The creator's own role cannot be revoked.
+  - `remove_member(study_id, user_id)`: the caller is a leader, and the target has role `member` (the creator revokes a leader first). In one transaction it deletes the membership row, inserts a `study_removals` row, revokes the study's shared invite, and issues a new shared invite. Per-email invites stay valid.
+  - `allow_rejoin(study_id, user_id)`: the caller is a leader. Deletes the removal row. The user then needs a valid code, such as the new shared invite.
+  - `leave_study(study_id)`: deletes the caller's own membership. It records no removal and does not rotate the invite. The creator cannot leave in P0; `fixes.md` step 20 decides creator and sole-leader departure.
+- Do: one migration with the RPCs, `supabase/tests/roles.test.sql`, leader tools on the study home (member list with grant, revoke, and remove; removed list with allow rejoin), and a leave control for members.
 - Do not: session authoring.
-- Verify:
-  1. With a contract, join is blocked until acknowledge.
-  2. Teen cannot be granted leader.
-  3. Leader removes member → that user loses study read.
-  4. Member leaves → same.
-- Done: contracts and roles match `spec.md` §5.
+- Verify: `npm run check` passes, including `npm run test:db` with these tests:
+  1. Granting leader to a teen fails.
+  2. A leader who is not the creator cannot grant or revoke leader.
+  3. A member who is not a leader cannot call `remove_member` or `allow_rejoin`.
+  4. After removal, the user cannot read the study. The old shared code raises `invalid_invite`, and the new shared code raises `removed_from_study`.
+  5. After `allow_rejoin`, the user joins with the new shared code.
+  6. A member who leaves loses study read and can rejoin with a valid code.
+
+  Then on web: 7. Leader removes the member fixture; the member's `/studies` no longer lists the study. 8. A member leaves; the same holds.
+
+- Done: roles, removal, and leaving match `spec.md` §5.2.
 
 ### 3.5 Email invite
 

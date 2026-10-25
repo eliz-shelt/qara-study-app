@@ -330,7 +330,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 14 Membership, joining, and invites
 
-- [ ]
+- [x]
 - Fixes: S1, S9, D5. Depends: 12. Human: decision. Model: Claude Opus 5.5.
 - Problem: `plan.md` 3.3 makes joining "an insert into `study_members`," which RLS cannot tie to knowing the code, so anyone with a study id can join. 3.1 stores one static `invite_code` on `studies`, so removed members rejoin. 3.3 also contradicts itself about the `invites` table.
 - Options for removed members:

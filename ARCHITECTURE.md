@@ -112,12 +112,15 @@ Upload audio to Supabase Storage under the interaction id. Playback streams from
 
 ### 5.5 Deep links and invites
 
-The web origin and the app handle the same paths. `/join/:code` is the invite surface:
+The web origin and the app handle the same paths. `/join/:code` is the invite surface ([decision 005](docs/decisions/005-membership-and-invites.md)):
 
-1. Open the link.
-2. If the user has no account, complete sign-up, then claim the invite.
-3. If a Study Social Contract exists, require acknowledgement before membership.
-4. Land in the study.
+1. Open the link. `preview_invite(code)` shows only the study name and Study Social Contract, signed in or out.
+2. If the user has no account, complete sign-up, then return to the link.
+3. If a Study Social Contract exists, require acknowledgement.
+4. `join_study(code, acknowledged_contract)` checks the invite, the removals list, and the acknowledgement, then adds the membership.
+5. Land in the study.
+
+Invite codes live in the `invites` table, not on `studies`. Each study has one shared invite that leaders hand out; `send-invite` adds per-email invites. Removing a member revokes the shared invite, issues a new one, and records a removal that blocks that user from rejoining until a leader allows it.
 
 On a device without the app, the web page remains usable and can point to install instructions. After install, the same URL can open the app.
 
@@ -146,18 +149,20 @@ A teen may belong to studies as a member. RLS and application checks must refuse
 
 Postgres is the source of truth. Expected core tables (names may change during implementation, relationships must not):
 
-| Area            | Tables                                          |
-| --------------- | ----------------------------------------------- |
-| Identity        | `profiles`                                      |
-| Groups          | `studies`, `study_members`, `invites`           |
-| Sessions        | `sessions`, `passages`, `resources`             |
-| Scripture cache | `verse_cache` (bounded; see §7)                 |
-| Interaction     | `comments`, `questions`, `replies`, `reactions` |
-| Safety          | `reports`, social-contract acknowledgements     |
+| Area            | Tables                                                  |
+| --------------- | ------------------------------------------------------- |
+| Identity        | `profiles`                                              |
+| Groups          | `studies`, `study_members`, `invites`, `study_removals` |
+| Sessions        | `sessions`, `passages`, `resources`                     |
+| Scripture cache | `verse_cache` (bounded; see §7)                         |
+| Interaction     | `comments`, `questions`, `replies`, `reactions`         |
+| Safety          | `reports`                                               |
 
 Rules that the schema must make cheap to enforce:
 
 - A user may belong to many studies and be a leader in only some of them.
+- Clients never write `study_members`, `invites`, or `study_removals`. Creating a study, joining, role changes, removal, and leaving are security-definer RPCs ([decision 005](docs/decisions/005-membership-and-invites.md)).
+- Study Social Contract acknowledgement is `study_members.contract_acknowledged_at`, set at join time.
 - Draft sessions are visible only to that study's leaders.
 - Published sessions stay open; there is no archive or close flag in P0/P1.
 - Comments and questions store an anchor: start/end verse plus character offsets inside those verses.
