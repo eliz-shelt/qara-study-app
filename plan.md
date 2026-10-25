@@ -15,21 +15,15 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 
 ## Standing rules
 
+- Every rule in `.cursor/rules` applies. In particular: [`code-quality.mdc`](.cursor/rules/code-quality.mdc) (SOLID, naming, unit tests, diff review), [`error-handling.mdc`](.cursor/rules/error-handling.mdc), [`secrets.mdc`](.cursor/rules/secrets.mdc), [`local-env.mdc`](.cursor/rules/local-env.mdc), [`responsive-ui.mdc`](.cursor/rules/responsive-ui.mdc), [`database-schema.mdc`](.cursor/rules/database-schema.mdc), [`supabase-rls.mdc`](.cursor/rules/supabase-rls.mdc), and [`edge-functions.mdc`](.cursor/rules/edge-functions.mdc).
 - Do not delete `spec.md`, `ARCHITECTURE.md`, `IMPLEMENTATION.md`, `plan.md`, or `README.md`.
-- Do not add libraries unless the step names them.
+- Each step lists its **Libraries**. Do not add any other library. If a step needs a library it does not name, stop and ask.
+- Each step lists its **Platforms to verify**. Steps that touch auth, storage, audio, deep links, or text selection verify on Expo Go as well as web.
+- Human steps list their **External prerequisites**: accounts, keys, or devices Elizabeth must have first.
 - Do not start P2, P3, store submission, social login, push notifications, or extra Bible translations.
-- Do not put secrets in git. Client env may include only the Supabase URL and anon key.
-- Keep Node, npm, and JS CLIs in `.tools` and this repo's `node_modules`. Do not install them on the machine when the project env can hold them. Source `.tools/activate.sh` before npm or Expo commands.
-- ESV and Resend keys live only in Supabase function secrets.
 - UI is not a security boundary. RLS must enforce membership, private questions, drafts, and reaction anonymity.
-- Prefer web + Expo Go for every Verify until a step says otherwise.
-- UI must adapt to screen type, orientation, and zoom. Do not hardcode widths, heights, font pixel sizes, or a portrait/landscape lock.
 - Extract a shared component only when a second screen needs the same UI.
-- Follow SOLID. Keep code readable and easy to follow. Comment only when the why is not obvious.
-- Handle errors in every method that can fail. Do not swallow failures.
-- Normalize every database table. If normalizing would add undue complexity, stop and ask permission with an explanation. Do not invent or migrate a schema until Elizabeth approves it.
-- Before marking a step done, review the diff: drop needless complexity and duplication.
-- Major functionality must be unit-testable and must include unit tests in the same step (from 0.5 on). Put domain rules in `src/lib` or feature model modules, not inside screens.
+- Do not invent or migrate a schema until Elizabeth approves it.
 - Checkboxes in this file are the source of progress. Keep them accurate.
 
 ## Locked decisions
@@ -38,6 +32,7 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 | -------------- | ------------------------------------------------------------------------------------ |
 | Age            | Store `birthdate`. Teen = 13–17 today. Adult = 18+ today. Under 13 rejected.         |
 | Auth           | Email + password only. Unique `display_name`.                                        |
+| Study roles    | `member` \| `leader` \| `admin`. Admin is a leader who manages roles. Adults lead.   |
 | Invite code    | 8-character `A-Z2-9` (no `O`, `0`, `I`, `1`).                                        |
 | Session status | `draft` \| `published`. No archive.                                                  |
 | Reactions      | `love` `sad` `angry` `confused` `curious`. One type per user per verse. Counts only. |
@@ -50,9 +45,9 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 app/                      Expo Router screens
 src/components/           shared UI only after a second use
 src/features/             auth, studies, sessions, interaction, facilitate
-src/lib/                  supabase client, age, validation
+src/lib/                  supabase client, age, validation, bible (re-export)
 supabase/migrations/      one concern per migration
-supabase/functions/       fetch-passage, send-invite
+supabase/functions/       fetch-passage, send-invite, _shared (schemas, bible)
 supabase/tests/           SQL RLS checks
 ```
 
@@ -60,11 +55,11 @@ supabase/tests/           SQL RLS checks
 
 Create these during Phase 2. Reuse them in later Verifies.
 
-| Account                    | Role                   |
-| -------------------------- | ---------------------- |
-| `adult.leader@example.com` | Adult, creates studies |
-| `adult.member@example.com` | Adult, member only     |
-| `teen.member@example.com`  | Teen, member only      |
+| Account                    | Role                                      |
+| -------------------------- | ----------------------------------------- |
+| `adult.leader@example.com` | Adult, creates studies and is their admin |
+| `adult.member@example.com` | Adult, member only                        |
+| `teen.member@example.com`  | Teen, member only                         |
 
 Use one local password for all three. Do not commit it.
 
@@ -165,6 +160,8 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 1.2. Human: no
+- Libraries: none.
+- Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/003-profiles-and-sign-up.md`](docs/decisions/003-profiles-and-sign-up.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
   - `profiles` (`id` PK, FK `auth.users` `on delete cascade`; `display_name`). `display_name` is unique ignoring case through a unique index on `lower(display_name)`.
@@ -193,6 +190,8 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 2.1. Human: no
+- Libraries: none. The birthdate is a text field validated by Zod, so no date-picker library.
+- Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/003-profiles-and-sign-up.md`](docs/decisions/003-profiles-and-sign-up.md).
 - Requirements:
   - Fields: email, password, display name, birthdate, and a required checkbox accepting the fixed app Social Contract text from `spec.md` §7.5.
@@ -212,17 +211,25 @@ Use one local password for all three. Do not commit it.
 ### 2.3 Sign-in and sign-out
 
 - [ ]
-- Depends: 2.2. Human: no
+- Depends: 2.2, and `fixes.md` steps 24 (native session persistence) and 26 (query cache on sign-out). Human: no
+- Libraries: `@react-native-async-storage/async-storage` (installed by `fixes.md` step 24, decision 010).
+- Platforms to verify: web and Expo Go.
 - Requirements: `/` signs in. Signed-in users can sign out. Session gate from 1.2 must work for real users.
 - Do: sign-in form and a sign-out control on `/studies`.
 - Do not: password-reset polish unless Auth blocks testing (then add a minimal reset).
-- Verify: sign in → `/studies`. Sign out → public route. Refresh keeps the session.
+- Verify:
+  1. Sign in → `/studies`. Sign out → public route. Refresh keeps the session on web.
+  2. Close and reopen the app in Expo Go; the session remains.
+  3. Sign out, sign in as another user; no data from the previous user appears.
 - Done: session lifecycle works.
 
 ### 2.4 Fixture accounts
 
 - [ ]
 - Depends: 2.3. Human: yes (create the three users in the UI)
+- Libraries: none.
+- Platforms to verify: web.
+- External prerequisites: none beyond the Supabase project from 0.3.
 - Requirements: the three Test users exist with correct adult/teen birthdates.
 - Do (agent): show birthdates to use (teen 15, adults 25+). Do (human): register them.
 - Verify: three `profiles` rows. `isTeen` true only for the teen.
@@ -236,17 +243,20 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 2.4. Human: no
-- Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Libraries: none.
+- Platforms to verify: none (database tests).
+- Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
-  - `studies` (`id`, `name`, optional `description`, optional `social_contract`, `created_by` FK `auth.users`, `created_at`). No invite code column. `fixes.md` step 20 sets `on delete` for `created_by`.
-  - `study_members` (`study_id` FK `studies` `on delete cascade`, `user_id` FK `auth.users`, `role` `leader` \| `member`, nullable `contract_acknowledged_at`, `joined_at`). Primary key (`study_id`, `user_id`). Index on `user_id`.
-  - `invites` (`id`, `study_id` FK `studies` `on delete cascade`, `code` unique, nullable `email`, `created_by`, `created_at`, nullable `expires_at`, nullable `revoked_at`). `private.generate_invite_code()` creates codes in the Locked-decisions format. A row with `email` null is the study's shared invite; a partial unique index allows one unrevoked shared invite per study. Index on `study_id`.
-  - `study_removals` (`study_id` FK `studies` `on delete cascade`, `user_id`, `removed_by`, `removed_at`). Primary key (`study_id`, `user_id`).
-  - `private.is_study_member(study_id)`, `private.is_study_leader(study_id)`, and `private.shares_study_with(user_id)`: `stable security definer`, `set search_path = ''`. Policies call these and never query `study_members` directly.
+  - `studies` (`id`, `name`, optional `description`, optional `social_contract`, `created_at`). No invite code column and no creator column; a study is identified by its admins and leaders (decision 009).
+  - `study_members` (`study_id` FK `studies` `on delete cascade`, `user_id` FK `auth.users` `on delete cascade`, `role` `member` \| `leader` \| `admin`, nullable `contract_acknowledged_at`, `joined_at`). Primary key (`study_id`, `user_id`). Index on `user_id`. An admin is a leader with extra powers.
+  - `invites` (`id`, `study_id` FK `studies` `on delete cascade`, `code` unique, nullable `email`, nullable `created_by` FK `auth.users` `on delete set null`, `created_at`, nullable `expires_at`, nullable `revoked_at`). `private.generate_invite_code()` creates codes in the Locked-decisions format. A row with `email` null is the study's shared invite; a partial unique index allows one unrevoked shared invite per study. Index on `study_id`.
+  - `study_removals` (`study_id` FK `studies` `on delete cascade`, `user_id` FK `auth.users` `on delete cascade`, nullable `removed_by` FK `auth.users` `on delete set null`, `removed_at`). Primary key (`study_id`, `user_id`).
+  - `private.is_study_member(study_id)`, `private.is_study_leader(study_id)` (true for `leader` and `admin`), `private.is_study_admin(study_id)`, and `private.shares_study_with(user_id)`: `stable security definer`, `set search_path = ''`. Policies call these and never query `study_members` directly.
+  - Last admin: a `before delete or update` trigger on `study_members` raises `last_admin` when the change would leave a study that still exists with no admin. It covers leaving, stepping down, and the cascade from deleting an Auth user. Deleting the study itself is not blocked.
   - RLS SELECT: members read `studies` and `study_members` for their studies. Leaders read `invites` and `study_removals` for their studies. `profiles` gains the co-member display-name policy, `private.shares_study_with(id)` (decision 003).
   - No client INSERT, UPDATE, or DELETE policy or grant on `studies`, `study_members`, `invites`, or `study_removals`. Membership and roles change only through security-definer RPCs.
-  - `create_study(name, description, social_contract)`: security definer. Requires `private.is_adult((select auth.uid()))`. Inserts the study with `created_by` set to the caller, a `leader` row for the caller, and the shared invite. Returns the study id.
-  - Every RPC that writes `role = 'leader'` checks `private.is_adult` for that user, so teens never lead.
+  - `create_study(name, description, social_contract)`: security definer. Requires `private.is_adult((select auth.uid()))`. Inserts the study, an `admin` row for the caller, and the shared invite. Returns the study id.
+  - Every RPC that writes `role = 'leader'` or `role = 'admin'` checks `private.is_adult` for that user, so teens never lead.
 - Do:
   1. Propose the schema with the `database-schema.mdc` template and stop for approval.
   2. After approval, write one migration with `npm run db:new`.
@@ -254,19 +264,22 @@ Use one local password for all three. Do not commit it.
   4. Add `supabase/tests/age.test.sql`, which runs every case in `tests/fixtures/age-cases.json` against `private.age_on(birthdate, on_date)` and checks `is_adult` and `is_teen` thresholds (13 and 18, UTC calendar date; decision 004). A small script that converts the fixture to SQL is acceptable.
 - Do not: join, role, removal, or leave RPCs (3.3 and 3.4). Sessions, email, or UI.
 - Verify: `npm run check` passes, including `npm run test:db` with these tests:
-  1. A teen's `create_study` fails. An adult's creates the study, a `leader` row for the adult, and one shared invite.
+  1. A teen's `create_study` fails. An adult's creates the study, an `admin` row for the adult, and one shared invite.
   2. A non-member cannot read the study, its members, or its invites.
-  3. An authenticated user cannot insert, update, or delete `study_members` rows directly, including a `leader` row for themselves.
+  3. An authenticated user cannot insert, update, or delete `study_members` rows directly, including a `leader` or `admin` row for themselves.
   4. A member who is not a leader cannot read `invites` or `study_removals`.
   5. Users who share a study read each other's display names. A user who shares no study cannot.
   6. Every age fixture case passes against `private.age_on`.
+  7. Deleting the Auth user of a study's only admin fails with `last_admin`. Deleting the study removes its members, invites, and removals.
 - Done: membership is enforceable without UI, and no client can write it.
 
 ### 3.2 Create and list studies
 
 - [ ]
 - Depends: 3.1. Human: no
-- Requirements: adult creates a study and becomes leader. Teen UI hides or rejects create. `/studies` lists memberships. `/studies/[studyId]` shows name, description, role.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: adult creates a study and becomes its admin. Teen UI hides or rejects create. `/studies` lists memberships. `/studies/[studyId]` shows name, description, role.
 - Do: create form that calls `create_study`, and the list. The server generates the shared invite code; the user never types it.
 - Do not: join flow or email.
 - Verify:
@@ -279,6 +292,8 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 3.2. Human: no
+- Libraries: none.
+- Platforms to verify: web and Expo Go (deep links).
 - Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
   - An existing user joins by entering a code and through `/join/[code]`. The link reveals no sessions or members before joining. After joining, the user lands in the study.
@@ -304,70 +319,165 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 3.3. Human: no
-- Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/supabase-rls.mdc`.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md). Follow `.cursor/rules/supabase-rls.mdc`.
 - Requirements: these RPCs are security definer, executable by `authenticated`, and follow `spec.md` §5.2.
-  - `grant_leader(study_id, user_id)` and `revoke_leader(study_id, user_id)`: the caller is the study's creator (`studies.created_by`). The target is a member. Grant requires `private.is_adult(user_id)`. The creator's own role cannot be revoked.
-  - `remove_member(study_id, user_id)`: the caller is a leader, and the target has role `member` (the creator revokes a leader first). In one transaction it deletes the membership row, inserts a `study_removals` row, revokes the study's shared invite, and issues a new shared invite. Per-email invites stay valid.
-  - `allow_rejoin(study_id, user_id)`: the caller is a leader. Deletes the removal row. The user then needs a valid code, such as the new shared invite.
-  - `leave_study(study_id)`: deletes the caller's own membership. It records no removal and does not rotate the invite. The creator cannot leave in P0; `fixes.md` step 20 decides creator and sole-leader departure.
-- Do: one migration with the RPCs, `supabase/tests/roles.test.sql`, leader tools on the study home (member list with grant, revoke, and remove; removed list with allow rejoin), and a leave control for members.
+  - `grant_leader(study_id, user_id)`: the caller is an admin. The target has role `member` and `private.is_adult(user_id)`. Sets `role = 'leader'`.
+  - `revoke_leader(study_id, user_id)`: the caller is an admin. The target has role `leader`. Sets `role = 'member'`. No one revokes an admin.
+  - `grant_admin(study_id, user_id)`: the caller is an admin. The target is an adult `member` or `leader`. Sets `role = 'admin'`.
+  - `step_down_admin(study_id)`: the caller is an admin. Sets the caller's role to `leader`. The last-admin trigger raises `last_admin` if no other admin remains.
+  - `remove_member(study_id, user_id)`: the caller is a leader or admin, and the target has role `member` (an admin revokes a leader first). In one transaction it deletes the membership row, inserts a `study_removals` row, revokes the study's shared invite, and issues a new shared invite. Per-email invites stay valid.
+  - `allow_rejoin(study_id, user_id)`: the caller is a leader or admin. Deletes the removal row. The user then needs a valid code, such as the new shared invite.
+  - `leave_study(study_id)`: deletes the caller's own membership. It records no removal and does not rotate the invite. An admin may leave only while another admin remains (the last-admin trigger raises `last_admin`).
+  - `delete_study(study_id)`: the caller is an admin. Deletes the study; everything under it cascades. Once voice exists (6.1), the client removes the study's voice objects first.
+- Do: one migration with the RPCs, `supabase/tests/roles.test.sql`, leader tools on the study home (member list with remove; removed list with allow rejoin), admin tools (grant and revoke leader, designate admin, step down, delete study), and a leave control.
 - Do not: session authoring.
 - Verify: `npm run check` passes, including `npm run test:db` with these tests:
-  1. Granting leader to a teen fails.
-  2. A leader who is not the creator cannot grant or revoke leader.
-  3. A member who is not a leader cannot call `remove_member` or `allow_rejoin`.
-  4. After removal, the user cannot read the study. The old shared code raises `invalid_invite`, and the new shared code raises `removed_from_study`.
-  5. After `allow_rejoin`, the user joins with the new shared code.
-  6. A member who leaves loses study read and can rejoin with a valid code.
+  1. Granting leader or admin to a teen fails.
+  2. A leader who is not an admin cannot grant or revoke leader, designate an admin, or delete the study.
+  3. An admin cannot revoke another admin.
+  4. The only admin cannot step down or leave (`last_admin`). After designating a second admin, they can.
+  5. A member who is not a leader cannot call `remove_member` or `allow_rejoin`.
+  6. After removal, the user cannot read the study. The old shared code raises `invalid_invite`, and the new shared code raises `removed_from_study`.
+  7. After `allow_rejoin`, the user joins with the new shared code.
+  8. A member who leaves loses study read and can rejoin with a valid code.
+  9. After `delete_study`, no member reads the study.
 
-  Then on web: 7. Leader removes the member fixture; the member's `/studies` no longer lists the study. 8. A member leaves; the same holds.
+  Then on web: 10. Leader removes the member fixture; the member's `/studies` no longer lists the study. 11. A member leaves; the same holds. 12. The admin grants leader to the adult member, then revokes it.
 
 - Done: roles, removal, and leaving match `spec.md` §5.2.
+
+### 3.4a Preview web deploy
+
+- [ ]
+- Depends: 3.4. Human: yes (choose Vercel or EAS Hosting and deploy)
+- Libraries: none. If the chosen host needs a CLI, stop and ask before adding it.
+- Platforms to verify: web.
+- External prerequisites: a Vercel or Expo (EAS Hosting) account.
+- Requirements: a public https preview origin that serves the web build, so an emailed `/join/[code]` link opens a working page. Env points at the same Supabase project. Phase 8.3 promotes this deploy to the evaluation URL.
+- Do (human): choose Vercel or EAS Hosting, create the project, and set the two `EXPO_PUBLIC_*` env vars in the host's dashboard.
+- Do (agent): add the minimal deploy config for the chosen host. Tell Elizabeth the origin to store as the `APP_ORIGIN` function secret in 3.5.
+- Do not: App Store or Play Store work. Do not put secrets in the deploy config.
+- Verify: a signed-out browser on the preview origin opens `/join/<code>` for a real shared invite and shows the invite preview.
+- Done: invite links have an origin to point at.
 
 ### 3.5 Email invite
 
 - [ ]
-- Depends: 3.4. Human: yes (Resend account + API key in Supabase secrets)
-- Requirements: Edge Function `send-invite`. Mail contains join link only. Leader enters an email. Function is allowed only for that study's leaders.
-- Do: function + leader UI. Rate-limit simply (leader + study).
+- Depends: 3.4a. Human: yes (Resend account, API key and `APP_ORIGIN` in Supabase secrets; decision on sending domain)
+- Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno and calls the Resend REST API with `fetch` (no Resend SDK).
+- Platforms to verify: web.
+- Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/supabase-rls.mdc` and `.cursor/rules/edge-functions.mdc`.
+- External prerequisites:
+  - Resend account. API key in Supabase function secrets.
+  - `APP_ORIGIN` function secret set to the 3.4a preview origin. The function builds the link from it and never from request input.
+  - **Human: decision** on the sending domain. Resend delivers only to the account owner's address until a sending domain is verified.
+    1. **Verify a domain** in Resend. Any leader can invite any address.
+    2. **Demo to the Resend account owner's address only.** No domain needed. The function cannot reach other inboxes.
+- Requirements:
+  - Edge Function `send-invite`. A leader enters an email. The function creates a per-email `invites` row (`email` set, `created_by` the caller) and mails the `/join/<code>` link built from `APP_ORIGIN`.
+  - Mail contains the join link only. Function is allowed only for that study's leaders.
+  - Authorization follows `edge-functions.mdc`. `verify_jwt` stays on. The function builds a client from the caller's `Authorization` header and calls `is_study_leader(target_study_id)`. That RPC is a `public` wrapper over `private.is_study_leader` that answers only for the caller; this step's migration adds it, executable by `authenticated` only. The service-role client is used only for the `invites` insert, after the check passes.
+  - Input: a Zod schema (`studyId` UUID, `email`) in `supabase/functions/_shared/`. The function may keep its own copy of a small schema; mapping bare `zod` in `supabase/functions/deno.json` to the app's major version is optional.
+  - Errors return a short code (`missing_jwt`, `not_a_leader`, `invalid_input`, `send_failed`). Never return the Resend key or a raw Resend error.
+  - Rate limit, only if option 1 (a verified domain) is chosen: an `invite_sends` table (`id`, `study_id` FK `studies` `on delete cascade`, `leader_id` FK `auth.users` `on delete cascade`, `sent_at`) counts sends per leader and study within a time window. The step picks the limit and window and proposes the table with the `database-schema.mdc` template before migrating. With option 2 skip the table, because the function cannot reach other inboxes.
+- Do: function + leader UI.
 - Do not: put study passages in the email. Do not put the Resend key in the app.
 - Verify:
-  1. Leader sends to a fourth unused inbox (or Resend tester).
-  2. Mail shows the `/join/[code]` URL and no study body.
-  3. Non-leader cannot call the function.
+  1. Leader sends to an allowed inbox (any address with option 1; the account owner's with option 2).
+  2. Mail shows the `/join/[code]` URL on the `APP_ORIGIN` origin and no study body.
+  3. A member JWT (not a leader) is rejected with `not_a_leader`, and no `invites` row is created.
+  4. A request with no JWT is rejected.
+  5. A leader of study A whose body names study B's id is rejected with `not_a_leader`.
+  6. With option 1, sends past the limit are rejected.
 - Done: email invite works.
 
 ---
 
 ## Phase 4 — Sessions and ESV
 
-### 4.1 Sessions schema
+### 4.0 Versification data
 
 - [ ]
 - Depends: 3.5. Human: no
-- Requirements: `sessions` (study_id, title, optional meeting_at, status), `passages` (book, chapter, verse_start, verse_end, sort), `resources` (type `text` \| `link`, body or url), `verse_cache` (passage_id, verse_id, book, chapter, verse, text). RLS: leaders full write on their study; members read **published** only.
-- Do: migration + `supabase/tests/sessions.sql` (member cannot read draft).
-- Do not: ESV API calls or comment tables.
-- Verify: SQL tests pass.
-- Done: drafts are leader-only at the database.
+- Libraries: none.
+- Platforms to verify: none (unit tests).
+- Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md).
+- Requirements:
+  - A `verse_ref` is an integer `BBCCCVVV`: book number in Protestant canon order (Genesis = 1, Revelation = 66), chapter, verse. John 1:1 = `43001001`. Integer order is canonical reading order inside a book.
+  - The module lives in `supabase/functions/_shared/bible/` as plain TypeScript with no dependencies, so Edge Functions can import it. `src/lib/bible/index.ts` re-exports it for the app. Relative imports inside the module use `.ts` extensions so Deno resolves them.
+  - Data: the 66 books in order with name, chapter count, and per-chapter verse counts (ESV versification).
+  - Pure functions: `encodeVerseRef({ book, chapter, verse })`, `decodeVerseRef(ref)`, `isValidVerseRef(ref)`, `countVersesInRange(startRef, endRef)` (same book only; ranges may cross chapters), and `getBookVerseCount(book)`.
+- Do: the module and unit tests. During the step, spot-check verse counts against the ESV API for at least five chapters whose counts differ between translations (for example 3 John 1, Malachi 4, Romans 16). Elizabeth runs the API calls in her terminal; the agent never calls ESV.
+- Do not: database tables or Edge Functions.
+- Verify: `npm run check` passes. Tests cover encode and decode round trips, John 1:1 = `43001001`, rejection of chapter 0, verse 0, a verse past the chapter end, a cross-book range, and a cross-chapter range count (John 1:50–2:2 = 4).
+- Done: one verse identity for the cache, passages, and anchors.
+
+### 4.1 Sessions schema
+
+- [ ]
+- Depends: 4.0. Human: no
+- Libraries: none.
+- Platforms to verify: none (database tests).
+- Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - `sessions` (`id`, `study_id` FK `studies` `on delete cascade`, `title`, nullable `meeting_at`, `status` `draft` \| `published`, `created_at`). Index on `study_id`.
+  - `passages` (`id`, `session_id` FK `sessions` `on delete cascade`, `start_ref`, `end_ref`, `sort`). CHECKs: `start_ref <= end_ref` and both refs in the same book (`start_ref / 1000000 = end_ref / 1000000`). A passage may cross chapters. Unique (`session_id`, `sort`). Index on `session_id`.
+  - `resources` (`id`, `session_id` FK `sessions` `on delete cascade`, `type` `text` \| `link`, nullable `body`, nullable `url`, `sort`). A CHECK requires `body` for `text` and `url` for `link`.
+  - `esv_verses` (`verse_ref` PK, `text`, `fetched_at`). One row per verse, shared by every session. RLS on with no client policies. Nothing references it by foreign key.
+  - `private.can_read_session(session_id)`: `stable security definer`. True for a leader of the session's study, or a member when the session is `published`.
+  - RLS: `sessions`, `passages`, and `resources` are readable when `can_read_session` is true. Leaders insert `sessions` and `resources`, update `sessions (title, meeting_at)` and `resources (body, url, sort)` and `passages (sort)` through column grants, and delete all three. Clients never write `status` or insert `passages`; `fetch-passage` (4.2) inserts passages with their verses.
+  - `publish_session(session_id)`: security definer, leaders only, sets `status = 'published'`. There is no unpublish.
+  - `session_verses(session_id)`: security definer, executable by `authenticated`. Raises unless `can_read_session` is true. Returns `passage_id`, `verse_ref`, and `text` for every verse its passages cover, ordered by passage `sort` then `verse_ref`.
+  - Leaders may edit the passages and resources of a published session (`spec.md` §8.1). Anchors are keyed by `verse_ref`, so removing a passage leaves interactions intact; Phase 5 lists them as unanchored.
+- Do:
+  1. Propose the schema with the `database-schema.mdc` template and stop for approval.
+  2. After approval, write one migration with `npm run db:new`.
+  3. Add `supabase/tests/sessions.test.sql`.
+- Do not: ESV API calls or interaction tables.
+- Verify: `npm run check` passes, including `npm run test:db` with these tests:
+  1. A member cannot read a draft session, its passages, its resources, or its verses through `session_verses`.
+  2. A non-member gets an error from `session_verses` for a published session.
+  3. A member cannot select `esv_verses` directly.
+  4. A leader cannot update `status` directly; `publish_session` works for a leader and fails for a member.
+  5. A passage whose refs span two books is rejected.
+  6. A member cannot insert or delete `passages` or `resources`.
+- Done: drafts are leader-only at the database, and verse text is stored once.
 
 ### 4.2 Fetch passage
 
 - [ ]
-- Depends: 4.1. Human: yes (ESV API key in function secrets)
-- Requirements: `fetch-passage` calls api.esv.org. Leaders only. Reject ranges over 500 verses or half a book. Cache only that passage. Never return the API key.
-- Do: Edge Function + Zod input (`book`, `chapter`, `verse_start`, `verse_end`). Structured verses out.
+- Depends: 4.1, and `fixes.md` step 30 (ESV response parser). Human: yes (ESV API key in function secrets)
+- Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno.
+- Platforms to verify: none (function calls through `npx supabase functions serve` or the deployed function).
+- External prerequisites: an ESV API key from api.esv.org, set with `npx supabase secrets set` in Elizabeth's terminal.
+- Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md). Follow `.cursor/rules/edge-functions.mdc`.
+- Requirements:
+  - `fetch-passage` takes `sessionId`, `startRef`, and `endRef`, validated by a Zod schema in `supabase/functions/_shared/` and by `_shared/bible` (both refs exist, same book, start before end).
+  - Authorization follows `edge-functions.mdc`. `verify_jwt` stays on. The function builds a client from the caller's `Authorization` header, reads the session through RLS to get its `study_id`, and calls `is_study_leader(target_study_id)` from 3.5. A session the caller cannot read is treated as `not_a_leader`.
+  - Limits, checked before any ESV call with `countVersesInRange` and `getBookVerseCount`: the range has at most 500 verses and less than half its book. After adding the range's uncached verses, `esv_verses` holds at most 500 verses in total and less than half of any book. If a limit fails, refuse with `range_too_large` or `cache_full`. The function does not evict.
+  - The function calls api.esv.org with the key from function secrets, parses the response with the step 30 parser, and checks that the parsed `verse_ref`s match the requested range.
+  - The service-role client is used only for the named privileged write: `add_passage_with_verses(session_id, start_ref, end_ref, verses)`, a security-definer function executable by `service_role` only, which upserts `esv_verses` and inserts the `passages` row in one transaction.
+  - Returns `{ passageId, verses: { verseRef, text }[] }`. Errors return a short code (`missing_jwt`, `not_a_leader`, `invalid_input`, `range_too_large`, `cache_full`, `esv_failed`). Never return the API key or a raw ESV error.
+- Do: the function, the migration for `add_passage_with_verses`, and unit tests for the limit checks.
 - Do not: download a whole book "for later." Do not call ESV from the client.
 - Verify:
-  1. John 1:1–5 returns 5 verses.
-  2. An oversized range is rejected.
-  3. A member JWT cannot fetch.
-- Done: server-side ESV works.
+  1. `npm run check` passes.
+  2. John 1:1–5 returns 5 verses. John 1:50–2:2 returns 4 verses across the chapter break.
+  3. An oversized range and a nonexistent verse (John 1:52) are rejected before any ESV call.
+  4. A fetch that would push `esv_verses` past 500 verses is refused with `cache_full`.
+  5. A member JWT (not a leader) is rejected with `not_a_leader`.
+  6. A request with no JWT is rejected.
+  7. A leader of study A whose body names a session in study B is rejected with `not_a_leader`.
+- Done: server-side ESV works, within the license limits.
 
 ### 4.3 Author a draft
 
 - [ ]
 - Depends: 4.2. Human: no
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
 - Requirements: leader creates a draft session, sets title and optional meeting time, adds one or more passages via `fetch-passage`, adds at least one member-visible resource.
 - Do: author UI on the study. Save as `draft`.
 - Do not: publish yet. Do not build the member reader.
@@ -380,64 +490,109 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 4.3. Human: no
-- Requirements: publish makes the session visible to members. Reader shows verses in order, resources, meeting time if set, and required ESV copyright plus esv.org link. Published sessions stay open.
-- Do: publish action + `/studies/[studyId]/sessions/[sessionId]` reader. No comments yet.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: publish (`publish_session`) makes the session visible to members. Reader shows verses from `session_verses` in order, resources, meeting time if set, and required ESV copyright plus esv.org link. Published sessions stay open. Leaders can still add and remove passages and edit resources on a published session (`spec.md` §8.1).
+- Do: publish action + `/studies/[studyId]/sessions/[sessionId]` reader + passage and resource editing on a published session. No comments yet.
 - Do not: close/archive controls. Do not skip attribution.
 - Verify:
   1. After publish, member can open the session and read John 1:1–5 (or the chosen range).
   2. Attribution is visible without scrolling off a short passage.
   3. No close button exists.
+  4. Leader adds a second passage to the published session; the member sees it after refresh.
 - Done: the read loop works.
 
 ---
 
 ## Phase 5 — Interaction (text)
 
-### 5.1 Comments schema
+### 5.1 Posts schema
 
 - [ ]
 - Depends: 4.4. Human: no
-- Requirements: `comments` (session_id, author_id, body, anchor: start/end verse + offsets, created/updated). Members of the study insert; author update/delete; leaders delete. Non-members see nothing.
-- Do: migration + `supabase/tests/comments.sql`.
-- Do not: questions, reactions, or voice columns required for this step (nullable `audio_path` is OK if it simplifies Phase 6).
-- Verify: SQL tests pass.
-- Done: comments are membership-scoped.
+- Libraries: none.
+- Platforms to verify: none (database tests).
+- Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md), [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - `posts` holds comments and questions: `id`, `session_id` FK `sessions` `on delete cascade`, nullable `author_id` FK `auth.users` `on delete set null`, `kind` `comment` \| `question`, `visibility` `public` \| `private`, `body`, nullable `audio_path` (used in Phase 6), `start_ref`, `start_offset`, `end_ref`, `end_offset`, `created_at`, `updated_at`. Indexes on `session_id` and `author_id`.
+  - CHECKs: `kind = 'comment'` implies `visibility = 'public'`; `start_ref` and `end_ref` are in the same book; (`start_ref`, `start_offset`) is not after (`end_ref`, `end_offset`); offsets are non-negative character offsets into each verse's plain text.
+  - Anchors reference `session_id` plus `verse_ref`, never `passages` or `esv_verses`. `private.session_covers(session_id, verse_ref)` is true when a passage of the session covers the ref.
+  - `private.can_read_post(post_id)`: `stable security definer`. In this step: the session is published and the caller is a member. 5.4 adds the private-question rule.
+  - RLS in this step: members read public comments of published sessions in their study. Members insert comments with `author_id = (select auth.uid())`, `kind = 'comment'`, on a published session, with both anchor refs covered by the session. Authors update `body` only (column grant). Authors and the study's leaders delete.
+  - A post is **unanchored** when its session no longer covers its `start_ref` or `end_ref`. Nothing is deleted when a passage is removed.
+  - `profiles` gains a policy so members read the display name of any author of a post they can read, including members who have left (`spec.md` §5.2). A post whose `author_id` is null shows "Former member."
+- Do:
+  1. Propose the schema with the `database-schema.mdc` template and stop for approval.
+  2. After approval, write one migration with `npm run db:new`.
+  3. Add `supabase/tests/posts.test.sql`.
+- Do not: question policies, replies, reactions, reports, or voice objects.
+- Verify: `npm run check` passes, including `npm run test:db` with these tests:
+  1. A non-member reads no posts and cannot insert one.
+  2. A member cannot insert a comment as another user, on a draft session, or with an anchor outside the session's passages.
+  3. A private comment is rejected by the CHECK.
+  4. A member cannot update or delete another member's comment. A leader can delete it.
+  5. After the author leaves the study, other members still read the post and the author's display name.
+- Done: comments are membership-scoped and anchored by verse identity.
 
 ### 5.2 Comment on a span
 
 - [ ]
-- Depends: 5.1. Human: no
-- Requirements: member selects a subset of displayed text, types a comment, sees it near the anchor with display name.
-- Do: selection + compose + list on the reader. Reuse verse components if they already exist.
+- Depends: 5.1, and `fixes.md` step 28 (text-anchor spike). Human: no
+- Libraries: none, unless decision 011 names one.
+- Platforms to verify: web and Expo Go (text selection).
+- Decision: [`docs/decisions/011-text-anchors.md`](docs/decisions/011-text-anchors.md) (written by `fixes.md` step 28).
+- Requirements: member selects a subset of displayed text, types a comment, sees it near the anchor with display name. The anchor is `{ startRef, startOffset, endRef, endOffset }`. Posts whose anchor the session no longer covers appear in an "Unanchored" list on the reader instead of disappearing (`spec.md` §8.1).
+- Do: selection + compose + list on the reader, using the interaction chosen in decision 011. Reuse verse components if they already exist.
 - Do not: replies, questions, or voice.
-- Verify: member posts on a phrase in John 1:1; leader sees author display name and the highlighted span.
+- Verify:
+  1. Member posts on a phrase in John 1:1; leader sees author display name and the highlighted span.
+  2. Leader removes the passage holding that phrase; the comment appears under "Unanchored." Leader adds the passage back; the comment returns to its span.
 - Done: anchored public comments work.
 
 ### 5.3 Replies
 
 - [ ]
 - Depends: 5.2. Human: no
-- Requirements: `replies` belong to a comment (and later a question). Same membership RLS. Thread stays on the original anchor.
-- Do: schema if not already there + reply UI.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - `replies`: `id`, `post_id` FK `posts` `on delete cascade`, nullable `author_id` FK `auth.users` `on delete set null`, `body`, nullable `audio_path`, `created_at`, `updated_at`. Index on `post_id` and `author_id`.
+  - A reply inherits the visibility of its post: it is readable exactly when `private.can_read_post(post_id)` is true. Members who can read the post insert replies as themselves. Authors update `body` only. Authors and the study's leaders delete.
+  - Thread stays on the post's anchor. Replies are one level deep.
+- Do: propose the schema and stop for approval, then the migration, `supabase/tests/replies.test.sql`, and reply UI.
 - Do not: a general study chat.
-- Verify: second member replies; thread stays under the same span.
+- Verify:
+  1. `npm run check` passes. Tests: a non-member cannot read or insert replies; a member cannot reply as another user; deleting a post deletes its replies.
+  2. Second member replies; thread stays under the same span.
 - Done: comment threads work.
 
-### 5.4 Questions schema
+### 5.4 Question visibility
 
 - [ ]
 - Depends: 5.3. Human: no
-- Requirements: `questions` with `visibility` `public` \| `private`. Private: asker + study leaders only. Public: all members. Constraint: cannot update `public` → `private`. Private → public allowed. Replies to private questions follow the same visibility.
-- Do: migration + `supabase/tests/questions.sql` (member cannot select another member's private question; public→private update fails).
+- Libraries: none.
+- Platforms to verify: none (database tests).
+- Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - Questions are `posts` rows with `kind = 'question'`. Members insert public or private questions under the same anchor rules as comments.
+  - `private.can_read_post` and the `posts` SELECT policy: a private question is readable only by its asker and the study's leaders. Other members cannot tell it exists. Its replies follow, through `can_read_post`.
+  - Authors may update `visibility` (column grant) in addition to `body`. A `before update` trigger raises when `visibility` changes from `public` to `private`; RLS `WITH CHECK` cannot see the old row. `kind` never changes.
+- Do: migration + `supabase/tests/questions.test.sql`.
 - Do not: UI in this step.
-- Verify: SQL tests pass.
+- Verify: `npm run check` passes, including `npm run test:db` with these tests:
+  1. A member cannot select another member's private question or its replies.
+  2. A leader reads the private question and can reply to it.
+  3. Updating a public question to private fails. Updating a private question to public succeeds, and other members then read it.
 - Done: privacy is enforced without UI.
 
 ### 5.5 Ask questions
 
 - [ ]
 - Depends: 5.4. Human: no
-- Requirements: compose public or private question on a span. Public list visible to members. Private list visible to asker and leaders only. Asker can convert private → public.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: compose public or private question on a span. Public list visible to members. Private list visible to asker and leaders only. Asker can convert private → public. The leaders' active private list shows only questions whose asker is still a member (`spec.md` §5.2). Unanchored questions join the "Unanchored" list from 5.2.
 - Do: UI on the reader. Replies on public questions for any member; on private, asker + leaders.
 - Do not: reactions.
 - Verify:
@@ -445,43 +600,65 @@ Use one local password for all three. Do not commit it.
   2. Other member sees only the public question.
   3. Leader sees both.
   4. Convert private → public; other member then sees it.
+  5. After the asker leaves the study, the leader's active private list no longer shows their private question.
 - Done: questions match `spec.md` §7.3.
 
 ### 5.6 Reactions schema
 
 - [ ]
 - Depends: 5.5. Human: no
-- Requirements: `reactions` (session_id, verse_id, user_id, type). Unique (session, verse, user). RLS: insert/update/delete own row. **No policy that selects other users' rows for clients.** Expose `reaction_counts` view: `session_id, verse_id, type, count` only.
-- Do: migration + tests that a member `select * from reactions` cannot see another user's `user_id`. Counts view works.
+- Libraries: none.
+- Platforms to verify: none (database tests).
+- Decision: [`docs/decisions/008-reaction-counts.md`](docs/decisions/008-reaction-counts.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - `reactions`: `session_id` FK `sessions` `on delete cascade`, `verse_ref`, `user_id` FK `auth.users` `on delete cascade`, `type` (`love` `sad` `angry` `confused` `curious`), `created_at`, `updated_at`. Primary key (`session_id`, `verse_ref`, `user_id`), so one type per user per verse. Index on `user_id`.
+  - Members insert, update `type` (column grant), and delete their own rows, on a published session in their study, for a `verse_ref` the session covers.
+  - **No view over `reactions`.** The only SELECT policy is own rows: `user_id = (select auth.uid())`. It supports `my_reactions`, so the UI can highlight the caller's own choice.
+  - `reaction_counts(session_id)`: `stable security definer`, executable by `authenticated`. Raises unless the caller is a member and the session is published. Returns only `verse_ref`, `type`, and `count`, for verses the session covers.
+- Do: propose the schema and stop for approval, then the migration and `supabase/tests/reactions.test.sql`.
 - Do not: UI copy like "you and 3 others."
-- Verify: SQL tests pass.
-- Done: identity cannot leak from the database.
+- Verify: `npm run check` passes, including `npm run test:db` with these tests:
+  1. A non-member gets an error, and no rows, from `reaction_counts`.
+  2. A member's `select * from reactions` returns only their own rows, even when others reacted to the same verse.
+  3. The output of `reaction_counts` has no `user_id` column (check the function's result columns in the catalog).
+  4. A member cannot insert a reaction as another user, on a draft session, or on a verse the session does not cover.
+  5. Two members' reactions on one verse count 2 through `reaction_counts`.
+- Done: identity cannot leak from the database, and counts are correct.
 
 ### 5.7 React to verses
 
 - [ ]
 - Depends: 5.6. Human: no
-- Requirements: five labeled types with emoticons from `spec.md` §7.4. Whole verses only. One type per user per verse; change or clear allowed. Multi-verse apply sets the same type on each. UI shows counts per type per verse.
-- Do: verse reaction controls bound to the counts view.
-- Do not: show who reacted, even "you."
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Decision: [`docs/decisions/008-reaction-counts.md`](docs/decisions/008-reaction-counts.md).
+- Requirements: five labeled types with emoticons from `spec.md` §7.4. Whole verses only. One type per user per verse; change or clear allowed. Multi-verse apply sets the same type on each. UI shows counts per type per verse from `reaction_counts`, and highlights the caller's own choice from their own rows.
+- Do: verse reaction controls bound to `reaction_counts` and the caller's own rows.
+- Do not: show who else reacted. Highlighting your own selection is allowed. Do not show copy that combines your reaction with others, such as "you and 3 others."
 - Verify:
   1. Two members react Love to the same verse → count 2, no names.
   2. One changes to Confused → counts update.
-  3. Network tab / query result never includes `user_id` from `reactions`.
+  3. Network tab / query result never includes another user's `user_id` from `reactions`.
 - Done: anonymous reactions work.
 
 ### 5.8 Filter and moderate
 
 - [ ]
 - Depends: 5.7. Human: no
-- Requirements: filter verses by interaction type (comments, questions, each reaction). Author edit/delete own comment/question. Leader delete violating items. Member report of public comment/question (`reports` table).
-- Do: filter control, edit/delete, report. No automated filter.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - Filter verses by interaction type (comments, questions, each reaction). Author edit/delete own comment/question. Leader delete violating items.
+  - Member report of a public post. `reports`: `id`, `post_id` FK `posts` `on delete cascade`, nullable `reporter_id` FK `auth.users` `on delete set null`, nullable `reason`, `created_at`. Unique (`post_id`, `reporter_id`). Members insert reports as themselves on public posts they can read. The study's leaders read reports.
+- Do: propose the `reports` schema and stop for approval, then the migration with its tests, the filter control, edit/delete, and report. No automated filter.
 - Do not: facilitation summary screen.
 - Verify:
-  1. Filter "Confused" hides verses with none.
-  2. Author edits a comment.
-  3. Leader deletes a comment.
-  4. Member reports a public question; row appears in `reports`.
+  1. `npm run check` passes. Tests: a member cannot report a private question, cannot report as another user, and cannot read reports; a leader reads them.
+  2. Filter "Confused" hides verses with none.
+  3. Author edits a comment.
+  4. Leader deletes a comment.
+  5. Member reports a public question; the leader sees the report.
 - Done: P0 text interaction is complete.
 
 ---
@@ -491,19 +668,31 @@ Use one local password for all three. Do not commit it.
 ### 6.1 Storage
 
 - [ ]
-- Depends: 5.8. Human: no
-- Requirements: private bucket `voice`. Path `{study_id}/{session_id}/{interaction_id}.m4a` (or `.webm` on web). Members can read. Author can write. Teens cannot upload (check `profiles.birthdate` in policy or a security-definer function).
-- Do: bucket + policies + `supabase/tests/voice.sql`.
+- Depends: 5.8, and `fixes.md` step 29 (voice format spike). Human: no
+- Libraries: none.
+- Platforms to verify: none (database and storage tests).
+- Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/012-voice-format.md`](docs/decisions/012-voice-format.md) (written by `fixes.md` step 29). Follow `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - Private bucket `voice`. Path `{study_id}/{session_id}/{post_or_reply_id}.{ext}`, with the extension from decision 012 (AAC/M4A is the starting hypothesis).
+  - Read: a member who can read the post or reply the object belongs to (`private.can_read_post`), so a private question's audio is as private as its text.
+  - Upload: the author of that post or reply, who is a member and `private.is_adult`. Teens cannot upload.
+  - Delete: the author or the study's leaders.
+  - The author sets `audio_path` through a column grant after upload. A CHECK requires `body` or `audio_path` on posts and replies.
+  - Storage objects do not cascade. Before deleting a post, reply, session, or study, the client removes its voice objects; a failed object delete stops the row delete.
+- Do: bucket + policies + `supabase/tests/voice.test.sql`.
 - Do not: recorder UI.
-- Verify: SQL/storage tests: teen upload denied; non-member read denied; adult member upload allowed.
+- Verify: `npm run check` passes. Storage tests: teen upload denied; non-member read denied; a member cannot read the audio of another member's private question; adult member upload allowed.
 - Done: files are permissioned.
 
 ### 6.2 Record and play
 
 - [ ]
-- Depends: 6.1. Human: no
-- Requirements: adult can attach a short voice memo to a comment, question, or reply, and play it back. Max duration ≤ 90 seconds. Text still allowed.
-- Do: Expo audio on native; web MediaRecorder fallback if needed. Upload after the interaction row exists.
+- Depends: 6.1, and `fixes.md` step 29 (voice format spike). Human: no
+- Decision: [`docs/decisions/012-voice-format.md`](docs/decisions/012-voice-format.md) (written by `fixes.md` step 29).
+- Libraries: `expo-audio`. The web recorder uses the browser `MediaRecorder` API, with the fallback decision 012 names.
+- Platforms to verify: web (Chrome and Safari) and Expo Go.
+- Requirements: adult can attach a short voice memo to a comment, question, or reply, and play it back. Format and maximum duration (90 seconds or less) come from decision 012. Text still allowed.
+- Do: `expo-audio` on native; web `MediaRecorder` per decision 012. Upload after the post or reply row exists.
 - Do not: teen recorder. Do not images.
 - Verify: adult member records on a comment; adult leader plays it on web or device.
 - Done: adult voice works.
@@ -512,6 +701,8 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 6.2. Human: no
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
 - Requirements: teen sees no record control. Teen can reply in text to a voice item. Adult can reply with voice to a text item.
 - Do: hide recorder when `isTeen`. Keep RLS as backstop.
 - Verify:
@@ -528,7 +719,9 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 6.3. Human: no
-- Requirements: security-definer function or view, **leaders only**: verses ranked by comments/questions/reactions; reaction type totals; public items by location; private questions separated; members with vs without attributed posts (comments/questions only, never reactions). No `user_id` from `reactions`.
+- Libraries: none.
+- Platforms to verify: none (database tests).
+- Requirements: security-definer function, **leaders only**: verses ranked by comments/questions/reactions; reaction type totals; public items by location; private questions separated, with only those whose asker is still a member listed as active (decision 009); current members with vs without attributed posts (comments/questions only, never reactions). No `user_id` from `reactions`.
 - Do: SQL + `supabase/tests/facilitation.sql` (member cannot execute; payload has no reaction identity).
 - Do not: scores, ranks, or lesson plans.
 - Verify: SQL tests pass against fixture data from earlier phases.
@@ -538,6 +731,8 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 7.1. Human: no
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
 - Requirements: `/facilitate` visible to leaders, 404 or redirect for members.
 - Do: render the query. Plain language. No "top student."
 - Verify:
@@ -552,17 +747,29 @@ Use one local password for all three. Do not commit it.
 ### 8.1 Account deletion
 
 - [ ]
-- Depends: 7.2. Human: no
-- Requirements: user can delete account. Attributed public comments/questions remain with a non-identifying placeholder if the author is gone. Private questions no longer appear as an active thread. Personal data and voice files for that user are removed. Reaction rows for that user are deleted (counts drop; no identity).
-- Do: deletion path (Auth user + cleanup). Follow `spec.md` §5.2 and §11.1.
-- Do not: hard-delete public discussion text.
-- Verify: delete a fourth throwaway user who commented and reacted; leftover comment shows placeholder; counts change; no email/display name remains.
+- Depends: 7.2. Human: yes (delete the account by hand)
+- Libraries: none.
+- Platforms to verify: web.
+- External prerequisites: Supabase dashboard access to Auth users and Storage.
+- Decision: [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md).
+- Requirements: Elizabeth deletes an account by hand (school version; self-service deletion is Parked). The outcome still follows `spec.md` §5.2 and §11.1, through the `on delete` clauses set in earlier steps:
+  - `profiles`, `profile_private`, `study_members`, `study_removals.user_id`, `reactions`, and `invite_sends`: `on delete cascade`.
+  - `posts.author_id`, `replies.author_id`, `reports.reporter_id`, `invites.created_by`, and `study_removals.removed_by`: `on delete set null`. Posts and replies show "Former member."
+  - Private questions from the user drop out of leaders' active lists through the membership checks in 5.5 and 7.1.
+  - Deleting the only admin of a study fails with `last_admin` (3.1). The admin designates another admin or deletes the study first.
+- Do (agent): write `docs/runbooks/delete-account.md`: (1) a SQL query that lists the user's voice objects from `posts` and `replies`; (2) delete those objects in the dashboard, because Storage does not cascade; (3) delete the Auth user in the dashboard; (4) what a `last_admin` error means and what to do.
+- Do (human): follow the runbook for a fourth throwaway user who commented, reacted, and recorded a voice memo.
+- Do not: hard-delete public discussion text. Build a `delete-account` Edge Function.
+- Verify: after the deletion, the leftover comment shows "Former member"; reaction counts drop; the voice object is gone; no email or display name remains for that user.
 - Done: deletion matches the spec.
 
 ### 8.2 Acceptance loop
 
 - [ ]
 - Depends: 8.1. Human: yes (run the click-through)
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- External prerequisites: a phone with Expo Go, or a simulator.
 - Requirements: `spec.md` §13 items 1–10 on web and on one mobile client.
 - Do (agent): write `ACCEPTANCE.md` as a checkbox list copied from §13, with fixture names filled in. Fix any failure. Do not add features.
 - Do (human): perform the loop.
@@ -572,9 +779,12 @@ Use one local password for all three. Do not commit it.
 ### 8.3 Evaluation web host
 
 - [ ]
-- Depends: 8.2. Human: yes (choose Vercel or EAS Hosting and deploy)
+- Depends: 8.2. Human: yes (promote the 3.4a preview deploy)
+- Libraries: none.
+- Platforms to verify: web.
+- External prerequisites: the host account from 3.4a.
 - Requirements: public https URL. `/join/[code]` works on that origin. Env points at the same Supabase project.
-- Do: minimal deploy config. Document the URL in `README.md`.
+- Do: promote the 3.4a preview deploy to the evaluation URL. Document the URL in `README.md`.
 - Do not: App Store / Play Store.
 - Verify: a signed-out browser on the hosted URL can open an invite link and complete join.
 - Done: evaluators have a URL.
@@ -583,10 +793,26 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 8.3. Human: no
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
 - Requirements: usable empty studies list, empty session, failed ESV fetch, failed invite, offline/sign-in error. Teen vs adult copy already correct. No redesign.
 - Do: copy and simple fallbacks only.
 - Verify: force each error once; the app explains what to do next.
 - Done: P0/P1 is evaluation-ready.
+
+### 8.5 Evaluation checklist
+
+- [ ]
+- Depends: 8.4. Human: yes
+- Libraries: none.
+- Platforms to verify: none (checklist).
+- External prerequisites: the current ESV API terms page and Supabase dashboard access.
+- Requirements: Elizabeth confirms each item.
+  - Re-read the ESV API terms and confirm the app's use (caching, attribution, limits) still complies.
+  - Wake the Supabase project before each demo. Free projects pause when idle.
+- Deferred (school version, listed in Parked): enable Supabase email confirmation, set Site URL and redirect URLs including `/join/*`, and point Supabase Auth SMTP at Resend. The `@example.com` test users cannot receive confirmation email.
+- Verify: Elizabeth checks both items.
+- Done: evaluators will not hit a paused project or a terms violation.
 
 ---
 
@@ -598,6 +824,16 @@ Do not open these until Phase 8 is `[x]` and the human says so.
 
 - [ ] parked
 - Specify one practice (prayer, memorization, or worship), then add tables and `/practices` UI. Private to the user. No grading.
+
+### Self-service account deletion
+
+- [ ] parked
+- Users delete their own account (`spec.md` §11.1). A `delete-account` Edge Function authorizes the caller, refuses with `last_admin` while the caller is a study's only admin, deletes the caller's voice objects, and then deletes the Auth user with the service role. Deferred from `fixes.md` step 20 (decision 009) because only test accounts use the app during evaluation; `plan.md` 8.1 is a manual runbook instead.
+
+### Auth hardening
+
+- [ ] parked
+- Enable email confirmation. Set Site URL and redirect URLs, including `/join/*`. Point Supabase Auth SMTP at Resend. Deferred from `fixes.md` step 15 because the `@example.com` test users cannot receive mail.
 
 ### P3 and stores
 
@@ -611,7 +847,7 @@ Do not open these until Phase 8 is `[x]` and the human says so.
 Stop the current step and report if:
 
 - A secret would need to go in the client or in git.
-- An ESV call would cache more than one session passage or half a book.
-- A query would return reaction `user_id` to a client.
-- A teen could create a study, become a leader, or upload audio.
+- An ESV call would push `esv_verses` past 500 verses or half of any book.
+- A query would return another user's reaction `user_id` to a client.
+- A teen could create a study, become a leader or admin, or upload audio.
 - The step needs a dashboard action you cannot perform.

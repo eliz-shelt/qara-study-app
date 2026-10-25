@@ -36,7 +36,7 @@ You are the gate. A checked box without your Verify is not progress.
 Use this when you start an agent. Change nothing else unless the step is **Human** and you are only asking for instructions.
 
 ```text
-Do the first unchecked step in plan.md.
+Do the first unchecked step in fixes.md if it has an open step whose Gate is met; otherwise in plan.md.
 Follow that step's Do / Do not / Verify.
 Do not start any later step.
 If the step is Human, stop and tell me what I must do.
@@ -67,10 +67,13 @@ These steps are marked **Human** in `plan.md`. The agent may prepare files. You 
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 0.3  | Create one free Supabase project. Disable email confirm for development. Put the URL and anon key in `.env.local` (copy from `.env.example`). Never commit `.env.local`. |
 | 2.4  | Register the three fixture users in the app: adult leader, adult member, teen. Keep the password out of git.                                                             |
-| 3.5  | Create a Resend account. Put the API key in Supabase function secrets, not in the app.                                                                                   |
+| 3.4a | Choose Vercel or EAS Hosting and deploy the preview web build. Keep the origin.                                                                                          |
+| 3.5  | Create a Resend account. Put the API key and `APP_ORIGIN` in Supabase function secrets, not in the app. Decide whether to verify a sending domain.                       |
 | 4.2  | Register an ESV API key at api.esv.org. Put it in Supabase function secrets only.                                                                                        |
+| 8.1  | Delete a throwaway account by hand with `docs/runbooks/delete-account.md`.                                                                                               |
 | 8.2  | Click the full `spec.md` §13 loop on web and once on a phone or simulator.                                                                                               |
-| 8.3  | Deploy the web app (Vercel or EAS Hosting) and keep the URL.                                                                                                             |
+| 8.3  | Promote the 3.4a preview deploy to the evaluation URL and keep the URL.                                                                                                  |
+| 8.5  | Confirm the ESV terms check and wake the Supabase project before demos.                                                                                                  |
 
 Before any of those, the agent can tell you the exact dashboard clicks. It must not invent a key or a second Supabase project.
 

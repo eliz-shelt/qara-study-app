@@ -1,5 +1,7 @@
 # 005 — Membership and invites
 
+> Superseded in part by [009 — Deletion semantics and the admin role](009-deletion-semantics.md): the creator role and `studies.created_by` are replaced by an `admin` role, and only admins grant or revoke leaders. The invite, join, and removal rules below still apply.
+
 ## Context
 
 `plan.md` 3.3 made joining "an insert into `study_members`" (`fixes.md` step 14, findings S1, S9, D5):

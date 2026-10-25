@@ -1,0 +1,31 @@
+# 007 — Posts model and replies
+
+## Context
+
+`plan.md` 5.3 said replies "belong to a comment (and later a question)," 5.8 let reports target either, and 6.1 already assumed one `{interaction_id}` (`fixes.md` step 18, finding D2). Comments and questions differ only by visibility. Two tables would force replies, reports, and voice paths to point at "either of two tables," which no foreign key can enforce.
+
+## Options
+
+1. **Recommended:** one `posts` table with `kind` (`comment` | `question`) and `visibility` (`public` | `private`), plus a CHECK that comments are public. `replies.post_id` and `reports.post_id` are plain foreign keys.
+2. Separate `comments` and `questions` tables. `replies` and `reports` carry two nullable foreign keys with a CHECK that exactly one is set. This doubles policies and tests.
+
+## Decision
+
+Option 1, chosen by Elizabeth on Oct 25, 2026.
+
+| Table     | Key columns                                                                                          | Notes                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `posts`   | `id`, `session_id`, `author_id`, `kind`, `visibility`, `body`, `audio_path`, anchor refs and offsets | CHECK: `kind = 'comment'` implies `visibility = 'public'` |
+| `replies` | `id`, `post_id`, `author_id`, `body`, `audio_path`                                                   | One level deep. Visibility comes from the parent post.    |
+| `reports` | `id`, `post_id`, `reporter_id`, `reason`                                                             | Public posts only. Leaders of the study read them.        |
+
+- **Visibility.** `private.can_read_post(post_id)` decides who reads a post: members for public posts; the asker and the study's leaders for private questions. Replies, voice objects, and reports reuse it, so a reply to a private question is as private as the question.
+- **Public to private.** A `before update` trigger on `posts` raises when `visibility` changes from `public` to `private`. RLS `WITH CHECK` sees only the new row, so it cannot enforce this. Private to public is allowed.
+- **Voice paths.** Objects live at `{study_id}/{session_id}/{post_or_reply_id}.{ext}`. Post and reply ids are both UUIDs, so one id segment names exactly one row.
+- **Authors.** `author_id` is nullable with `on delete set null` ([decision 009](009-deletion-semantics.md)). The UI shows "Former member" for a null author.
+
+## Consequences
+
+- `plan.md` 5.1 creates `posts` with comment policies. 5.3 adds `replies`. 5.4 adds the private-question rule and the trigger. 5.8 adds `reports`. 6.1 matches voice objects to posts and replies.
+- Facilitation (7.1) counts comments and questions by filtering one table on `kind`.
+- Adding a third kind later means a new `kind` value and its policy, not a new table.

@@ -1,6 +1,6 @@
 # Qara implementation plan
 
-This document is the build sequence. [`spec.md`](spec.md) is the product. [`ARCHITECTURE.md`](ARCHITECTURE.md) is the stack. Agents execute the checkbox steps in [`plan.md`](plan.md). Your day-to-day operator loop is [`strategy.md`](strategy.md). Use this file to decide what to do next and when UI work belongs relative to scaffolding, data, and integrations.
+This document is phase intent: what each phase is for and when UI work belongs. [`plan.md`](plan.md) owns the exact sequence. [`spec.md`](spec.md) is the product. [`ARCHITECTURE.md`](ARCHITECTURE.md) is the stack. Agents execute the checkbox steps in [`plan.md`](plan.md). Your day-to-day operator loop is [`strategy.md`](strategy.md). Use this file to decide what to do next and when UI work belongs relative to scaffolding, data, and integrations.
 
 ## How to work
 
@@ -17,18 +17,18 @@ A vertical slice for a feature looks like this:
 
 That is the normal cycle for this app, repeated per feature. Visual polish comes after the acceptance loop in `spec.md` §13 works, not before.
 
-| Kind of work                                         | When                                                            |
-| ---------------------------------------------------- | --------------------------------------------------------------- |
-| Repo, Expo app, Supabase project, env, design tokens | Once, at the start (Phase 0)                                    |
-| Empty routes and a screen inventory                  | Once, right after scaffolding (Phase 1)                         |
-| Database tables and RLS                              | At the start of each feature, not all up front                  |
-| Edge Functions and third-party APIs                  | When that feature needs them                                    |
-| Feature UI                                           | In the same phase as that feature's data                        |
-| Shared components (buttons, forms, verse list)       | Extract when a second screen needs the same thing               |
-| Visual polish                                        | After P0/P1 behavior works                                      |
-| Web deploy for evaluation                            | A preview after Auth; a real evaluation URL after Phase 8       |
-| App Store / Play Store                               | Not part of the course cycle unless a later requirement appears |
-| P2 practices and P3 extras                           | Only after the §13 loop works                                   |
+| Kind of work                                         | When                                                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Repo, Expo app, Supabase project, env, design tokens | Once, at the start (Phase 0)                                                                       |
+| Empty routes                                         | Once, right after scaffolding (Phase 1)                                                            |
+| Database tables and RLS                              | At the start of each feature, not all up front                                                     |
+| Edge Functions and third-party APIs                  | When that feature needs them                                                                       |
+| Feature UI                                           | In the same phase as that feature's data                                                           |
+| Shared components (buttons, forms, verse list)       | Extract when a second screen needs the same thing                                                  |
+| Visual polish                                        | After P0/P1 behavior works                                                                         |
+| Web deploy for evaluation                            | A preview before email invites (`plan.md` 3.4a); the same deploy becomes the evaluation URL in 8.3 |
+| App Store / Play Store                               | Not part of the course cycle unless a later requirement appears                                    |
+| P2 practices and P3 extras                           | Only after the §13 loop works                                                                      |
 
 ## Phases
 
@@ -39,7 +39,7 @@ Do this first and only once. There is almost no product UI here.
 - Create the Expo app (TypeScript, Expo Router, NativeWind).
 - Create one Supabase project. Store the URL and anon key in local env files. Do not commit secrets.
 - Add the Supabase client, TanStack Query, and Zod.
-- Add a `profiles` table and generated database types, even if sign-up is still incomplete.
+- Add the Supabase CLI and migration workflow. Product tables wait for their feature phase.
 - Add a few design tokens: color, type, spacing, and one primary button. Do not build a component library.
 - Confirm `npx expo start` opens web and Expo Go.
 
@@ -51,7 +51,6 @@ Map the spec to routes before filling them in. Stub screens can say "Coming soon
 
 - Add the route tree from `ARCHITECTURE.md` §5.1.
 - Gate app routes behind a session. Show sign-in when there is no user.
-- Write a short screen inventory (who sees each route: signed-out, member, leader, teen).
 
 **Done when:** you can tap through empty destinations on web. No real product data yet.
 
@@ -59,11 +58,11 @@ Map the spec to routes before filling them in. Stub screens can say "Coming soon
 
 First real slice. Auth UI and profile rules land together.
 
-- Complete `profiles`: unique display name, age (prefer birthdate), app Social Contract timestamp.
+- `profiles` (unique display name) and `profile_private` (birthdate, app Social Contract timestamp), created atomically at sign-up ([decision 003](docs/decisions/003-profiles-and-sign-up.md)).
 - Sign-up, sign-in, and sign-out screens.
 - Age confirmation (13+) and adult vs teen.
 - App Social Contract as a blocking step. Disagreement cannot proceed.
-- RLS so a user can read and update only their own profile.
+- RLS so a user reads only their own private row and can change only their display name.
 
 **Done when:** two test users can register, one teen and one adult, and only the adult will later be eligible to create a study.
 
@@ -71,8 +70,8 @@ First real slice. Auth UI and profile rules land together.
 
 Membership is the permission backbone. Build it before passages or comments.
 
-- Tables: `studies`, `study_members`, `invites`, optional Study Social Contract fields.
-- Adult-only study creation. Leader grant/revoke for adults only.
+- Tables: `studies`, `study_members`, `invites`, `study_removals`, optional Study Social Contract fields.
+- Adult-only study creation; the creator becomes the first admin. Admins grant and revoke leaders, adults only ([decision 009](docs/decisions/009-deletion-semantics.md)).
 - Member leave and leader remove. Placeholder attribution rules can wait until comments exist, but do not design membership in a way that blocks them.
 - UI: create a study, study home, invite code entry, `/join/[code]`.
 - Invite link on web that signs the user in if needed, then runs the join flow.
@@ -85,9 +84,9 @@ Membership is the permission backbone. Build it before passages or comments.
 
 Leaders author; members only see published sessions. This is the first time Scripture appears, so this is when you register the ESV API key and put attribution on the passage screen.
 
-- Tables: `sessions`, `passages`, `resources`, bounded `verse_cache`.
+- Versification data, then tables: `sessions`, `passages`, `resources`, bounded `esv_verses` ([decision 006](docs/decisions/006-verse-identity.md)).
 - Draft vs published. Meeting date is informational only.
-- `fetch-passage` Edge Function. Cache only the verses for that session. Stay under Crossway's verse and half-book limits.
+- `fetch-passage` Edge Function. Cache each verse once for the whole app. Keep the whole cache under Crossway's 500-verse and half-book limits.
 - Leader UI: create a session, pick passages, add a prompt or link, publish.
 - Member UI: read published verses with the required ESV notice and esv.org link.
 - Re-read current Crossway terms before treating this as shippable.
@@ -98,8 +97,8 @@ Leaders author; members only see published sessions. This is the first time Scri
 
 This is the heart of the product. Keep it text-only. Add voice in the next phase so threading and privacy are already correct.
 
-- Tables: `comments`, `questions`, `replies`, `reactions`, `reports`.
-- Anchors: comments and questions use verse range plus character offsets; reactions use whole verse ids.
+- Tables: `posts` (comments and questions), `replies`, `reactions`, `reports` ([decision 007](docs/decisions/007-posts-model.md)).
+- Anchors: comments and questions use a `verse_ref` range plus character offsets; reactions use whole `verse_ref`s.
 - Public vs private questions. Asker may move private → public only. After others can see a public question, it cannot become private.
 - RLS for every table. Members never see others' private questions. Reaction selects return counts by verse and type only, never user ids.
 - UI: select a span and comment or ask; react to one or more verses; threaded replies; filter verses by interaction type; report a public item; author edit/delete; leader delete.
@@ -114,7 +113,7 @@ Audio is a media layer on the comment and question model, not a new product area
 - Private Storage bucket and RLS: study members can read; only the author can write.
 - Recording and playback on comments, questions, and replies.
 - Hide the recorder for teens. RLS must also reject teen uploads.
-- Choose format and a short max duration here.
+- Use the format and maximum duration chosen by the voice spike (`fixes.md` step 29).
 
 **Done when:** an adult can attach voice to a comment or question and reply with voice to text (and text to voice). A teen can participate in text only.
 
@@ -133,13 +132,13 @@ Leaders interpret engagement. Do not score anyone.
 This is release work for the course, not a new feature set.
 
 - Re-test the full `spec.md` §13 loop on web and on one mobile client.
-- Account deletion and anonymization of attributed content.
+- Account deletion and anonymization of attributed content. For the school version Elizabeth deletes accounts by hand with a runbook; self-service deletion is parked.
 - Invite links on a real hostname. Custom-scheme fallback is enough if Universal Links are not ready.
 - Deploy the web app (Vercel or EAS Hosting).
 - Wake-the-database note for demos (Supabase Free pauses after idle time).
 - Visual pass: empty states, errors, teen vs adult copy. Do not redesign.
 
-**Done when:** a small study can complete the acceptance loop without you touching the database by hand.
+**Done when:** a small study can complete the acceptance loop without you touching the database by hand. Account deletion is the one manual step.
 
 ### Phase 9 — Personal practices (P2, time permitting)
 

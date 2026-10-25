@@ -93,10 +93,11 @@ The product is a smartphone app for iPhone and Android, with a web version for e
 | **Adult**                 | A user who is 18 or older. Only adults can be leaders.                                                                                                                                      |
 | **Teen**                  | A user aged 13–17. Teens may be members only.                                                                                                                                               |
 | **Study**                 | A persistent group that meets around Bible study. Corresponds to one real-world Bible study group.                                                                                          |
-| **Leader**                | An adult member who can author sessions, invite or remove members, and see private questions and facilitation summaries for that study. The study creator is a leader.                      |
+| **Leader**                | An adult member who can author sessions, invite or remove members, and see private questions and facilitation summaries for that study.                                                     |
+| **Admin**                 | A leader who also grants and revokes leader status, designates other admins, and can delete the study. The study creator is its first admin. Every study has at least one admin.            |
 | **Member**                | A user who belongs to a study. Leaders are also members for the purpose of reading and interacting with the text.                                                                           |
 | **Session**               | One planned unit of study: one or more Bible passages plus optional resources. May include an informational meeting date. Once published, it remains available for reading and interaction. |
-| **Passage**               | A contiguous Bible reference (book, chapter, verse range) included in a session.                                                                                                            |
+| **Passage**               | A contiguous Bible reference within one book (for example John 1:1–5 or John 1:50–2:2) included in a session. A passage may cross chapters.                                                 |
 | **Resource**              | Leader-provided supporting material for a session, such as a reflective prompt, discussion question, note, or link. Member-visible unless later marked leader-only (P3).                    |
 | **Comment**               | An attributed response attached to a subset of the session text. Visible to all members of the study.                                                                                       |
 | **Question**              | An attributed inquiry attached to a subset of the session text. Public to the study, or private to the asker and the study’s leaders.                                                       |
@@ -117,9 +118,10 @@ The product is a smartphone app for iPhone and Android, with a web version for e
 
 ### 5.2 Study membership and invites
 
-- Any **adult** user may create a study and thereby become its leader. Teens cannot create studies.
-- A study may have more than one leader. The creator can grant or revoke leader status for other **adult** members.
-- Members may leave a study. Leaders may remove a member from a study.
+- Any **adult** user may create a study and thereby become its first **admin**. Teens cannot create studies.
+- A study may have more than one leader and more than one admin. An admin is a leader with extra powers. Only admins grant or revoke leader status, and only for **adult** members. An admin may designate another adult member as an admin. No one can revoke another admin.
+- Every study has at least one admin. An admin must designate another admin before stepping down, leaving, or deleting their account. Only admins may delete a study.
+- Members may leave a study. Leaders may remove a member from a study. An admin revokes a leader's status before that person can be removed.
 - Removed or departed members lose access to that study’s sessions and interactions. Their previously posted public comments and questions remain, attributed to a non-identifying placeholder if the account is gone; private questions they asked are no longer shown to remaining leaders as an active thread (historical private questions may remain visible to leaders as content, without implying the asker is still in the group).
 
 **How people join**
@@ -156,18 +158,24 @@ If the study has a Study Social Contract, the joining user must **acknowledge it
 **Leaders additionally**
 
 - Edit study settings (name, description, membership, Study Social Contract).
-- Invite and remove members; grant and revoke leader status (adults only).
+- Invite and remove members.
 - Create, edit, and publish sessions.
 - Choose passages and add or edit member-visible resources.
 - See private questions.
 - See a facilitation summary of the session (see §8).
+
+**Admins additionally**
+
+- Grant and revoke leader status (adults only).
+- Designate other adult members as admins, and step down while another admin remains.
+- Delete the study.
 
 **No one**
 
 - See who posted a given reaction.
 - Grade, score, or rank members.
 - Interact in a study they do not belong to.
-- Grant leader status to a teen.
+- Grant leader or admin status to a teen.
 
 **Teen-specific limits**
 
@@ -182,7 +190,7 @@ A study has:
 
 - A name
 - An optional description
-- One or more adult leaders
+- One or more adult leaders, at least one of them an admin
 - Zero or more additional members
 - Zero or more sessions
 - An invite code and invite link

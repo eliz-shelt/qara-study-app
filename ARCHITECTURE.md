@@ -102,13 +102,13 @@ Use React Native primitives so screens share one layout language. NativeWind sup
 
 TanStack Query caches server state (membership, sessions, comments, summaries). Invalidate on mutations. Do not introduce a second global store until a concrete client-only state problem appears.
 
-Validate forms and mutation payloads with Zod. Share those schemas with Edge Function inputs where the same shape crosses the boundary.
+Validate forms and mutation payloads with Zod. Edge Functions run on Deno and deploy only `supabase/functions/**`, so an input shape that crosses the boundary lives in `supabase/functions/_shared/` as plain TypeScript with no React Native imports. The app may import from there. A function may instead keep its own copy of a small input schema. Mapping bare `zod` in `supabase/functions/deno.json` to the app's major version, so one file imports `zod` on both sides, is optional.
 
 ### 5.4 Voice memos
 
 Adults record and play comments, questions, and replies with Expo audio APIs. Teens never see the recorder. The client checks the profile age flag; Storage RLS is the backstop.
 
-Upload audio to Supabase Storage under the interaction id. Playback streams from a signed or RLS-allowed object URL. Images stay out of scope.
+Upload audio to Supabase Storage at `{study_id}/{session_id}/{post_or_reply_id}.{ext}`. Playback streams from a signed or RLS-allowed object URL. Storage policies reuse the post's read rule, so audio on a private question is as private as its text. Images stay out of scope.
 
 ### 5.5 Deep links and invites
 
@@ -143,7 +143,7 @@ Policies and RPCs read age only through the security-definer functions `is_adult
 
 Auth alone does not grant study access. Membership rows do.
 
-A teen may belong to studies as a member. RLS and application checks must refuse teen study creation and teen leader grants.
+A teen may belong to studies as a member. RLS and application checks must refuse teen study creation and teen leader or admin grants.
 
 ### 6.2 Database
 
@@ -151,26 +151,31 @@ Postgres is the source of truth. Expected core tables (names may change during i
 
 | Area            | Tables                                                  |
 | --------------- | ------------------------------------------------------- |
-| Identity        | `profiles`                                              |
+| Identity        | `profiles`, `profile_private`                           |
 | Groups          | `studies`, `study_members`, `invites`, `study_removals` |
 | Sessions        | `sessions`, `passages`, `resources`                     |
-| Scripture cache | `verse_cache` (bounded; see §7)                         |
-| Interaction     | `comments`, `questions`, `replies`, `reactions`         |
+| Scripture cache | `esv_verses` (bounded; see §7)                          |
+| Interaction     | `posts`, `replies`, `reactions`                         |
 | Safety          | `reports`                                               |
 
 Rules that the schema must make cheap to enforce:
 
 - A user may belong to many studies and be a leader in only some of them.
-- Clients never write `study_members`, `invites`, or `study_removals`. Creating a study, joining, role changes, removal, and leaving are security-definer RPCs ([decision 005](docs/decisions/005-membership-and-invites.md)).
+- `study_members.role` is `member`, `leader`, or `admin`. An admin is a leader who also grants and revokes leaders, designates admins, and deletes the study. `studies` has no creator column; the creator becomes the first admin. A trigger keeps at least one admin in every study, including when an Auth user is deleted ([decision 009](docs/decisions/009-deletion-semantics.md)).
+- Clients never write `study_members`, `invites`, or `study_removals`. Creating a study, joining, role changes, removal, leaving, and deleting a study are security-definer RPCs ([decision 005](docs/decisions/005-membership-and-invites.md), [decision 009](docs/decisions/009-deletion-semantics.md)).
 - Study Social Contract acknowledgement is `study_members.contract_acknowledged_at`, set at join time.
 - Draft sessions are visible only to that study's leaders.
 - Published sessions stay open; there is no archive or close flag in P0/P1.
-- Comments and questions store an anchor: start/end verse plus character offsets inside those verses.
-- Reactions store whole verse ids only. One type per user per verse.
-- Public questions cannot become private after others can see them.
-- Account deletion anonymizes attributed public content and deletes personal practice data.
+- A verse is identified by an integer `verse_ref`, `BBCCCVVV` (John 1:1 = `43001001`). The versification module in `supabase/functions/_shared/bible/` (re-exported as `src/lib/bible`) encodes, decodes, and validates refs ([decision 006](docs/decisions/006-verse-identity.md)).
+- A passage is a `start_ref`–`end_ref` range within one book. It may cross chapters.
+- Comments and questions are one `posts` table with `kind` and `visibility`; a CHECK keeps comments public. Replies and reports reference `posts` by a plain foreign key ([decision 007](docs/decisions/007-posts-model.md)).
+- Posts store an anchor: `session_id` plus start/end `verse_ref` and character offsets inside those verses. Anchors never reference `passages` or cached verse rows, so editing a published session's passages leaves interactions intact. A post whose verses no passage covers is listed as "unanchored."
+- Reactions store `session_id` and a whole `verse_ref`. One type per user per verse.
+- Public questions cannot become private after others can see them. A trigger enforces it, because RLS cannot see the old row.
+- Every foreign key to a user states its `on delete` behavior ([decision 009](docs/decisions/009-deletion-semantics.md)). Personal rows (`profiles`, `profile_private`, `study_members`, `reactions`) cascade. Attribution columns (`posts.author_id`, `replies.author_id`, `reports.reporter_id`, `invites.created_by`) are set null, and the UI shows "Former member." Personal practice data (P2) cascades.
+- Storage objects do not cascade. Deleting a post, reply, session, study, or account removes its voice objects first.
 
-Prefer SQL views or security-definer functions for the facilitation summary over client-side aggregation. The summary includes comment/question density, reaction-type totals, public and private question lists, and members with or without attributed posts. It never includes reaction identity.
+Use a security-definer function that checks leadership for the facilitation summary, not client-side aggregation or a plain view (a plain view bypasses RLS). The summary includes comment/question density, reaction-type totals, public and private question lists, and members with or without attributed posts. It never includes reaction identity.
 
 ### 6.3 Row Level Security
 
@@ -186,7 +191,7 @@ Minimum policies:
 | Private questions             | Asker and that study's leaders | Asker; leaders may reply or delete                        |
 | Reaction rows                 | No identity-revealing select   | Author upserts their own row                              |
 | Reaction totals               | Members, as aggregates only    | System-derived                                            |
-| Voice objects                 | Current members of that study  | Author                                                    |
+| Voice objects                 | Members who can read the post  | Author (adults only)                                      |
 | Personal practices (P2)       | Owning user                    | Owning user                                               |
 
 Reaction identity must not leak through queries, exports, facilitation views, or UI timing copy such as "you and 3 others." Expose counts by verse and type only.
@@ -201,13 +206,24 @@ Do not store ESV text in Storage. Verse HTML or plain text belongs in the bounde
 
 Keep functions few and narrow:
 
-| Function               | Job                                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------ |
-| `fetch-passage`        | Call the ESV API, enforce verse limits, upsert the session cache, return structured verses |
-| `send-invite`          | Create or reuse an invite row and send the join link through Resend                        |
-| `facilitation-summary` | Optional; use only if a SQL view is not enough                                             |
+| Function               | Job                                                                                                                                                                                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fetch-passage`        | Call the ESV API, enforce verse limits, upsert the session cache, return structured verses                                                                                                                                                          |
+| `send-invite`          | Create or reuse an invite row and send the join link through Resend                                                                                                                                                                                 |
+| `facilitation-summary` | Optional; use only if a SQL view is not enough                                                                                                                                                                                                      |
+| `delete-account`       | Parked. Refuse while the caller is a study's only admin, delete the caller's voice objects, then delete the Auth user with the service role. Until then, Elizabeth deletes accounts by hand with `docs/runbooks/delete-account.md` (`plan.md` 8.1). |
 
-Functions that talk to ESV or Resend run on the server. Rate-limit them. Never return provider API keys to the client.
+Functions that talk to ESV or Resend run on the server. Never return provider API keys or raw provider errors to the client.
+
+Every function follows [`.cursor/rules/edge-functions.mdc`](.cursor/rules/edge-functions.mdc), so a function never acts on a caller's behalf without proving the caller may act:
+
+1. `verify_jwt` stays on, so a request without a valid JWT never reaches the function.
+2. The function builds a Supabase client from the caller's `Authorization` header and asks, as the caller, whether the caller leads the study named in the body. `is_study_leader(target_study_id)` is a `public` wrapper over the private helper that answers only for the caller.
+3. Only after that check does the function use the service-role client, and only for the one privileged write its `plan.md` step names.
+4. Input is validated with Zod before use. Shared schemas live in `supabase/functions/_shared/`.
+5. Rate-limit counts, when a function needs them, persist in a table.
+
+Each function's Verify rejects a member JWT, a missing JWT, and a body that names another study's id.
 
 ## 7. ESV text
 
@@ -216,8 +232,9 @@ Crossway's ESV API is the only Scripture source for this project. The app stays 
 Implementation constraints:
 
 - Register an API key and store it only in Supabase function secrets.
-- Request at most one session's passages per call, well under 500 verses and under half a book.
-- Cache only the verses that belong to published or draft sessions in this app. Do not store a full Bible. Do not cache more than 500 verses or half of any book.
+- Request one passage per call: at most 500 verses and under half its book.
+- Cache verses in `esv_verses`, one row per `verse_ref` shared by every session. Do not store a full Bible. `fetch-passage` checks the whole cache before each fetch: at most 500 verses in total and under half of any book. It refuses a fetch that would exceed either limit; it does not evict in P0.
+- Members read verse text only through `session_verses(session_id)`, which checks membership and draft visibility. `esv_verses` has no client read policy.
 - Show the required Crossway copyright notice and an esv.org link on every screen that displays Scripture.
 - Treat license verification as a release requirement. Re-read the current terms before shipping.
 
@@ -294,8 +311,8 @@ Do not start store submission, extra translations, or P2 content until that loop
 
 These do not block starting implementation. Resolve them when the matching feature is built.
 
-1. Exact profile age field: full birthdate versus adult/teen boolean collected at sign-up. Birthdate is easier to re-check later.
-2. Invite link origin: production web hostname, which then becomes the Universal Link domain.
-3. Facilitation summary as a SQL view versus an Edge Function if aggregates become expensive.
-4. Audio format and maximum duration for voice memos. Choose when implementing recording.
-5. Whether Expo web deploys to Vercel or EAS Hosting. Either is acceptable; pick one when the first public evaluation URL is needed.
+1. Resolved: profiles store a full birthdate in `profile_private`, read only through `is_adult` and `is_teen` ([decision 003](docs/decisions/003-profiles-and-sign-up.md), [decision 004](docs/decisions/004-age-authority.md)).
+2. Resolved: invite links use the preview deploy's origin, stored as the `APP_ORIGIN` function secret (`plan.md` 3.4a and 3.5). That origin later becomes the Universal Link domain.
+3. Open: facilitation summary as a security-definer function versus an Edge Function if aggregates become expensive.
+4. Audio format and maximum duration for voice memos. Decided by the voice spike (`fixes.md` step 29) in decision 012.
+5. Whether Expo web deploys to Vercel or EAS Hosting. Elizabeth chooses in `plan.md` 3.4a.
