@@ -372,7 +372,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 16 Edge Function authorization
 
-- [~]
+- [x]
 - Fixes: S10. Depends: 11, 15. Human: no. Model: Claude Opus 5.5.
 - Problem: `fetch-passage` and `send-invite` are "leaders only" with no stated mechanism. `ARCHITECTURE.md` says the app and functions share Zod schemas, but functions run on Deno and deploy only `supabase/functions/**`.
 - Requirements for `plan.md` 3.5 and 4.2:
@@ -386,7 +386,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 17 Verse identity and the ESV cache
 
-- [~]
+- [x]
 - Fixes: D1. Depends: 11. Human: decision. Model: Claude Opus 5.5.
 - Problem: `plan.md` 4.1 keys `verse_cache` by `passage_id`, so a verse in two sessions is stored twice, which breaks normalization. The ESV cap (500 verses or half a book) applies to the whole cache, but 4.2 checks only each request. Spec §8.1 lets leaders edit a published session and requires orphaned anchors to appear as "unanchored," which fails if anchors point at passage-owned rows.
 - Options for passage shape:
@@ -410,7 +410,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 18 Posts model and replies
 
-- [~]
+- [x]
 - Fixes: D2. Depends: 17. Human: decision. Model: Claude Opus 5.5.
 - Problem: `plan.md` 5.3 has replies "belong to a comment (and later a question)," 5.8 reports target either, and 6.1 already assumes one `{interaction_id}`. Comments and questions differ only by visibility.
 - Options:
@@ -427,7 +427,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 19 Reaction counts without identity
 
-- [~]
+- [x]
 - Fixes: S5. Depends: 18. Human: no. Model: Claude Opus 5.5.
 - Problem: a plain view over `reactions` runs with its owner's privileges and bypasses RLS, so counts for every study leak to any signed-in user. With `security_invoker = true`, RLS hides others' rows and counts include only your own. `plan.md` 5.7 also forbids showing "you," but a member must see their own choice to change or clear it.
 - Requirements for `plan.md` 5.6 and 5.7:
@@ -441,7 +441,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 20 Deletion and removal semantics
 
-- [~]
+- [x]
 - Fixes: D3. Depends: 18. Human: decision. Model: Claude Opus 5.5.
 - Problem: `plan.md` 8.1's outcomes are fixed by `on delete` clauses chosen in 2.1, 3.1, and 5.x. Deleting an Auth user needs the service role, but no `delete-account` function is planned. Nothing covers a sole leader deleting their account.
 - Options for a sole leader:
@@ -461,7 +461,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 21 Step template, libraries, and platforms
 
-- [~]
+- [x]
 - Fixes: P1, P4, S7. Depends: 20. Human: no. Model: Claude Sonnet 5.5.
 - Problem: the "no libraries unless named" rule is good, but steps omit libraries they need. Native-only failures pass web-only Verify steps. High-risk unknowns are not flagged.
 - Requirements:
@@ -478,7 +478,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 22 Documentation consistency
 
-- [~]
+- [x]
 - Fixes: P2. Depends: 21. Human: no. Model: Claude Sonnet 5.5.
 - Problem: known conflicts include `IMPLEMENTATION.md` Phase 0 (profiles and generated types), the Phase 1 screen inventory missing from `plan.md`, the missing `delete-account` function, and the `invites` contradiction. Steps 12–21 resolve most of them; this step finds the rest.
 - Requirements:
