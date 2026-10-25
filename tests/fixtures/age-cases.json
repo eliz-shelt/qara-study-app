@@ -1,0 +1,86 @@
+[
+  {
+    "birthdate": "2014-10-22",
+    "today": "2026-10-22",
+    "isTeen": false,
+    "isAdult": false,
+    "canJoin": false
+  },
+  {
+    "birthdate": "2014-10-23",
+    "today": "2026-10-22",
+    "isTeen": false,
+    "isAdult": false,
+    "canJoin": false
+  },
+  {
+    "birthdate": "2013-10-22",
+    "today": "2026-10-22",
+    "isTeen": true,
+    "isAdult": false,
+    "canJoin": true
+  },
+  {
+    "birthdate": "2013-10-23",
+    "today": "2026-10-22",
+    "isTeen": false,
+    "isAdult": false,
+    "canJoin": false
+  },
+  {
+    "birthdate": "2009-10-22",
+    "today": "2026-10-22",
+    "isTeen": true,
+    "isAdult": false,
+    "canJoin": true
+  },
+  {
+    "birthdate": "2009-10-23",
+    "today": "2026-10-22",
+    "isTeen": true,
+    "isAdult": false,
+    "canJoin": true
+  },
+  {
+    "birthdate": "2008-10-22",
+    "today": "2026-10-22",
+    "isTeen": false,
+    "isAdult": true,
+    "canJoin": true
+  },
+  {
+    "birthdate": "2008-10-23",
+    "today": "2026-10-22",
+    "isTeen": true,
+    "isAdult": false,
+    "canJoin": true
+  },
+  {
+    "birthdate": "2012-02-29",
+    "today": "2025-02-28",
+    "isTeen": false,
+    "isAdult": false,
+    "canJoin": false
+  },
+  {
+    "birthdate": "2012-02-29",
+    "today": "2025-03-01",
+    "isTeen": true,
+    "isAdult": false,
+    "canJoin": true
+  },
+  {
+    "birthdate": "2008-02-29",
+    "today": "2026-02-28",
+    "isTeen": true,
+    "isAdult": false,
+    "canJoin": true
+  },
+  {
+    "birthdate": "2008-02-29",
+    "today": "2026-03-01",
+    "isTeen": false,
+    "isAdult": true,
+    "canJoin": true
+  }
+]

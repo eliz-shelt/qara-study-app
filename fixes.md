@@ -288,7 +288,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 12 Profiles: private age, safe updates, atomic sign-up
 
-- [~]
+- [x]
 - Fixes: S2, S3, S4. Depends: 11. Human: decision. Model: Claude Opus 5.5.
 - Problem:
   - `plan.md` 2.1 grants "user reads/updates own row only" on the whole row, so a teen can change `birthdate` and become an adult, and anyone can clear or forge `social_contract_accepted_at`.
@@ -313,7 +313,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 13 Age rule authority and shared test vectors
 
-- [ ]
+- [x]
 - Fixes: D4. Depends: 12. Human: decision (time zone). Model: Claude Sonnet 5.5.
 - Problem: `src/lib/age.ts` uses the device's local date. RLS will use Postgres `current_date`. Near a birthday the UI and database disagree, and two implementations drift.
 - Options for the shared calendar zone:

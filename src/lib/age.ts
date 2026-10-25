@@ -3,7 +3,14 @@ const ADULT_MIN_AGE = 18;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
+ * Client age rules. These only drive UI hints. The database functions
+ * `is_adult` and `is_teen` are the authority (decision 004). Every calendar
+ * date here is read in UTC so the client and Postgres agree near a birthday.
+ */
+
+/**
  * Parses a calendar birthdate. Accepts `YYYY-MM-DD` or a Date.
+ * Returns midnight UTC of that calendar day.
  * Throws when the value is missing, malformed, or in the future.
  */
 export function parseBirthdate(
@@ -15,13 +22,15 @@ export function parseBirthdate(
   }
 
   const date =
-    birthdate instanceof Date ? copyDate(birthdate) : parseIsoDate(birthdate);
+    birthdate instanceof Date
+      ? startOfUtcDay(birthdate)
+      : parseIsoDate(birthdate);
 
   if (Number.isNaN(date.getTime())) {
     throw new Error("Invalid birthdate.");
   }
 
-  if (startOfDay(date).getTime() > startOfDay(today).getTime()) {
+  if (date.getTime() > startOfUtcDay(today).getTime()) {
     throw new Error("Birthdate cannot be in the future.");
   }
 
@@ -29,19 +38,20 @@ export function parseBirthdate(
 }
 
 /**
- * Whole years completed between the birthdate and today.
+ * Whole years completed between the birthdate and today, by UTC calendar date.
+ * A Feb 29 birthday is reached on Mar 1 in a non-leap year.
  */
 export function ageInYears(
   birthdate: string | Date,
   today: Date = new Date(),
 ): number {
   const birth = parseBirthdate(birthdate, today);
-  const now = startOfDay(today);
 
-  let years = now.getFullYear() - birth.getFullYear();
+  let years = today.getUTCFullYear() - birth.getUTCFullYear();
   const hadBirthday =
-    now.getMonth() > birth.getMonth() ||
-    (now.getMonth() === birth.getMonth() && now.getDate() >= birth.getDate());
+    today.getUTCMonth() > birth.getUTCMonth() ||
+    (today.getUTCMonth() === birth.getUTCMonth() &&
+      today.getUTCDate() >= birth.getUTCDate());
 
   if (!hadBirthday) {
     years -= 1;
@@ -76,7 +86,7 @@ export function isOldEnoughToJoin(
 }
 
 /**
- * Parses a strict ISO calendar date string into a local Date.
+ * Parses a strict ISO calendar date string into midnight UTC.
  */
 function parseIsoDate(value: string): Date {
   if (typeof value !== "string" || value.trim() === "") {
@@ -91,12 +101,12 @@ function parseIsoDate(value: string): Date {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  const date = new Date(year, month - 1, day);
+  const date = new Date(Date.UTC(year, month - 1, day));
 
   if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
   ) {
     throw new Error("Invalid birthdate.");
   }
@@ -105,15 +115,10 @@ function parseIsoDate(value: string): Date {
 }
 
 /**
- * Returns a new Date with the same instant as the input.
+ * Strips the time portion, keeping the calendar day in UTC.
  */
-function copyDate(value: Date): Date {
-  return new Date(value.getTime());
-}
-
-/**
- * Strips the time portion, keeping the calendar day in local time.
- */
-function startOfDay(value: Date): Date {
-  return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+function startOfUtcDay(value: Date): Date {
+  return new Date(
+    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
+  );
 }

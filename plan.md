@@ -237,9 +237,9 @@ Use one local password for all three. Do not commit it.
 - [ ]
 - Depends: 2.4. Human: no
 - Requirements: `studies` (name, optional description, optional `social_contract`, `invite_code` unique), `study_members` (`study_id`, `user_id`, `role` `leader` \| `member`). RLS: members read their studies; only adults can insert a study and a leader row for themselves; teens cannot be leaders (constraint + RLS).
-- Do: migration + `supabase/tests/studies.sql` (teen cannot insert study; non-member cannot read).
+- Do: migration + `supabase/tests/studies.sql` (teen cannot insert study; non-member cannot read). Also add `supabase/tests/age.test.sql`, which runs every case in `tests/fixtures/age-cases.json` against `private.age_on(birthdate, on_date)` and checks `is_adult` and `is_teen` thresholds (13 and 18, UTC calendar date; decision 004). A small script that converts the fixture to SQL is acceptable.
 - Do not: sessions, email, or UI.
-- Verify: SQL tests pass.
+- Verify: SQL tests pass, including every age fixture case.
 - Done: membership is enforceable without UI.
 
 ### 3.2 Create and list studies
