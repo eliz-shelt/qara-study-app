@@ -238,7 +238,7 @@ Stop the current step and report if:
 
 ### 10 RLS test harness smoke test
 
-- [~]
+- [x]
 - Fixes: S6. Depends: 9. Human: decision (approve the extension migration). Model: Claude Opus 5.5.
 - Requirements, by the option chosen in step 8:
   - Option 1: pgTAP tests in `supabase/tests/*.test.sql`. Test helpers (basejump `supabase-test-helpers` or hand-written functions in a `tests` schema) create users and impersonate them with `set local role authenticated` and `request.jwt.claims`. Every test file runs in a transaction and rolls back. Enabling `pgtap` and the helpers is one migration that creates no product tables. Propose it and stop for approval before applying.
@@ -252,7 +252,7 @@ Stop the current step and report if:
 
 ### 11 Database and Edge Function rules
 
-- [ ]
+- [x]
 - Fixes: S1, S2, S5, S10, D2, D3, D5. Depends: 10. Human: no. Model: Claude Opus 5.5.
 - Requirements:
   1. New `.cursor/rules/supabase-rls.mdc` (globs `supabase/**/*.sql`) that states:

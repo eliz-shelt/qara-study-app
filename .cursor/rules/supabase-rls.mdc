@@ -1,0 +1,95 @@
+---
+description: Row-level security, privileged RPCs, and policy tests for Supabase SQL
+globs: supabase/**/*.sql
+alwaysApply: false
+---
+
+# Supabase row-level security
+
+Row-level security (RLS) enforces every privacy rule in `spec.md`. The client is never the only guard.
+
+## Policies
+
+- Enable RLS on every table in an exposed schema (`public`, plus any schema listed in `supabase/config.toml` `[api] schemas`).
+- Write `(select auth.uid())`, not a bare `auth.uid()`. Postgres then evaluates it once per statement instead of once per row.
+- Index every column a policy filters on.
+- Never read authorization data from `auth.jwt() -> 'user_metadata'`. Users can edit their own metadata.
+
+## Privileged transitions
+
+- These go through `security definer` RPCs: join a study, grant or revoke leader, remove a member, publish, and delete an account.
+- Clients never write membership or role tables directly. `study_members` has no client INSERT or UPDATE policy.
+- Every `security definer` function sets `set search_path = ''` and schema-qualifies every name (`public.study_members`, `auth.uid()`).
+- Revoke `execute` from `public` and `anon`, then grant it only to the roles that need it.
+
+## Membership checks
+
+- Policies check membership with `is_study_member(study_id)` and `is_study_leader(study_id)`.
+- These helpers are `stable security definer` functions with `set search_path = ''`, in the `private` schema. PostgREST does not expose `private`, so clients cannot call them over the REST API.
+- Policies on `study_members` never query `study_members` directly. Postgres raises "infinite recursion detected in policy" when they do.
+
+```sql
+-- ✅ GOOD: the helper bypasses RLS on study_members, so the policy cannot recurse
+create function private.is_study_member(target_study_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.study_members
+    where study_id = target_study_id
+      and user_id = (select auth.uid())
+  );
+$$;
+
+revoke execute on function private.is_study_member(uuid) from public, anon;
+grant usage on schema private to authenticated;
+grant execute on function private.is_study_member(uuid) to authenticated;
+
+create policy "Members read their study's members"
+on public.study_members
+for select
+to authenticated
+using (private.is_study_member(study_id));
+```
+
+```sql
+-- ❌ BAD: the policy queries its own table, so every read recurses
+create policy "Members read their study's members"
+on public.study_members
+for select
+to authenticated
+using (
+  exists (
+    select 1
+    from public.study_members as mine
+    where mine.study_id = study_members.study_id
+      and mine.user_id = auth.uid()
+  )
+);
+```
+
+## Column-level writes
+
+- Updates use column-level grants. Each table's schema proposal lists the columns clients may write.
+- Revoke table-wide `update` from `authenticated`, then grant `update` on the listed columns only.
+
+```sql
+revoke update on public.profiles from authenticated;
+grant update (display_name) on public.profiles to authenticated;
+```
+
+## Views and aggregates
+
+- A view over an RLS table sets `with (security_invoker = true)`. Without it, the view runs as its owner and bypasses RLS.
+- Every such view has a test that a non-member reads nothing through it.
+- Prefer a `security definer` function that checks membership for aggregates, such as reaction counts. It returns only aggregate columns and never a `user_id`.
+
+## Tests
+
+- Every policy has at least one denied-access test in `supabase/tests/*.test.sql`. Run them with `npm run test:db`.
+- Impersonate with `tests.authenticate_as(user_id)` or `tests.authenticate_as_anon()` from `supabase/seed.sql`. Call `reset role;` before calling another `tests` helper.
+- A test that passes only as `postgres` or with the service role proves nothing. Stop and report it (`fixes.md` **Halt conditions**).

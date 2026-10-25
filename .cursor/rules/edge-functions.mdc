@@ -1,0 +1,51 @@
+---
+description: Authorization, input validation, and key handling for Supabase Edge Functions
+globs: supabase/functions/**
+alwaysApply: false
+---
+
+# Supabase Edge Functions
+
+An Edge Function holds keys the caller does not have (ESV, Resend, service role). It must not act on a caller's behalf without proving the caller may act.
+
+## Authorization
+
+- Keep `verify_jwt` on. Do not set `verify_jwt = false` in `supabase/config.toml`.
+- Authorize with a client built from the caller's `Authorization` header, then call an RPC such as `is_study_leader(study_id)`. RLS and the RPC then run as the caller.
+- Never authorize with the service-role client. Never trust an id from the request body until the caller's client has checked it.
+- Use the service-role client only for the privileged write that the `plan.md` step names, and only after authorization passes.
+
+```ts
+// ❌ BAD: the service role answers "is this a leader?", so any body id passes
+const admin = createClient(url, serviceRoleKey);
+await admin.from("invites").insert({ study_id: body.studyId, email });
+
+// ✅ GOOD: ask as the caller, then write with the service role
+const authorization = request.headers.get("Authorization");
+if (!authorization) {
+  return jsonError(401, "missing_jwt");
+}
+const caller = createClient(url, anonKey, {
+  global: { headers: { Authorization: authorization } },
+});
+const { data: isLeader, error } = await caller.rpc("is_study_leader", {
+  target_study_id: input.studyId,
+});
+if (error || isLeader !== true) {
+  return jsonError(403, "not_a_leader");
+}
+```
+
+## Input
+
+- Validate every request body with Zod before using it.
+- Shared schemas live in `supabase/functions/_shared/` as plain TypeScript. They import no React Native or Expo modules.
+
+## Rate limits
+
+- Persist rate-limit counts in a table. Function instances are short-lived, so in-memory counters reset.
+
+## Responses
+
+- Never return provider keys or raw provider errors. Log the detail server-side and return a short error code.
+- Keys come from `Deno.env.get(...)`, set with `supabase secrets set`. See `secrets.mdc`.

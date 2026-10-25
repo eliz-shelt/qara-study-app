@@ -1,5 +1,5 @@
 ---
-description: Normalize tables; examples for schema shape
+description: Normalize tables and propose every schema change with the template
 globs: supabase/**/*.sql,supabase/**/*.ts
 alwaysApply: false
 ---
@@ -8,6 +8,8 @@ alwaysApply: false
 
 - Normalize tables (separate entities, no repeating groups, keys reference one thing). Do not denormalize for convenience.
 - If normalizing a table would add undue complexity, do not invent a shortcut. Stop and ask permission, with a short explanation of the extra tables or joins and why you think the table can stay denormalized.
+- No polymorphic `(type, id)` references without approval. A column that can point at either of two tables has no foreign key, so Postgres cannot enforce it.
+- Access rules for every table follow `supabase-rls.mdc`.
 
 ```text
 ❌ BAD: add supabase/migrations/... after inventing columns
@@ -15,4 +17,26 @@ alwaysApply: false
 
 ❌ BAD: copy study name onto every session row without asking
 ✅ GOOD: session.study_id → studies.id; ask before storing a redundant name
+```
+
+## Schema proposal template
+
+Propose every new or changed table in chat with this template, then stop for Elizabeth's approval. Do not write the migration first.
+
+```markdown
+### `table_name`
+
+- **Identity:** what one row represents. Primary key.
+- **Columns:**
+
+  | Column | Type | Null | Reads | Writes | Sets |
+  | ------ | ---- | ---- | ----- | ------ | ---- |
+
+  - **Reads:** which roles or relationships can select the column (owner, co-member, leader, nobody).
+  - **Writes:** which client roles can update it after insert, through column grants. "None" when only an RPC or trigger changes it.
+  - **Sets:** what supplies the value at insert (client, default, trigger, RPC).
+
+- **Foreign keys:** each reference, with its `on delete` behavior. State it for every reference to a user (`auth.users`, `profiles`), per `spec.md` §5.2 and §11.1.
+- **Indexes:** every column a policy or frequent query filters on.
+- **Tests:** the allowed-access and denied-access tests that prove the rules above.
 ```
