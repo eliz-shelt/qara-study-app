@@ -1,7 +1,8 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 
-import { supabase } from "../../lib/supabase";
+import { getSupabase } from "../../lib/supabase";
+import { supabaseEnvError } from "../../lib/supabase-env";
 
 /**
  * Auth subscription state used by the session gate.
@@ -19,17 +20,17 @@ export type AuthSessionState =
  * Subscribes to Supabase Auth and reports whether a session is present.
  */
 export function useAuthSession(): AuthSessionState {
-  const clientMissing = supabase === null;
   const [session, setSession] = useState<Session | null>(null);
-  const [ready, setReady] = useState(clientMissing);
+  const [ready, setReady] = useState(supabaseEnvError !== null);
   const [message, setMessage] = useState<string | null>(
-    clientMissing ? "Supabase is not configured." : null,
+    supabaseEnvError ? "Supabase is not configured." : null,
   );
 
   useEffect(() => {
-    if (!supabase) {
+    if (supabaseEnvError) {
       return;
     }
+    const supabase = getSupabase();
 
     let cancelled = false;
 

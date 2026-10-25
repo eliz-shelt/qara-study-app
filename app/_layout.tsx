@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { SessionGate } from "../src/features/auth/session-gate";
-import { supabaseEnvError } from "../src/lib/supabase";
+import { supabaseEnvError } from "../src/lib/supabase-env";
 
 /**
  * Root navigator. Supplies TanStack Query and blocks startup without Supabase env.

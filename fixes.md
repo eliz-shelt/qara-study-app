@@ -496,7 +496,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 23 Typed client and data-access convention
 
-- [ ]
+- [x]
 - Fixes: C2. Depends: 9, 4. Human: no. Model: Claude Sonnet 5.5.
 - Problem: `src/lib/supabase.ts` exports `SupabaseClient | null`, which forces null checks everywhere, has no `Database` generic, and gives queries no home.
 - Requirements:

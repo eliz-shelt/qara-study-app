@@ -1,0 +1,20 @@
+---
+description: Where Supabase calls live and how screens read data
+globs: app/**, src/features/**
+alwaysApply: false
+---
+
+# Data access
+
+- Get the client only through `getSupabase()` from `src/lib/supabase`. It returns `SupabaseClient<Database>` and throws `SupabaseConfigError` when env is invalid.
+- Each feature keeps Supabase calls in `api.ts`. Functions return typed results or throw named errors. They never return raw Supabase responses.
+- `queries.ts` exposes TanStack Query hooks that wrap `api.ts`. Every query key includes the user id, so cached data never crosses users.
+- Screens in `app/**` import hooks only. ESLint blocks `src/lib/supabase` imports from `app/**`.
+
+```ts
+// ❌ BAD — screen talks to Supabase
+const { data } = await getSupabase().from("studies").select();
+
+// ✅ GOOD — screen uses a feature hook
+const { data } = useStudies();
+```

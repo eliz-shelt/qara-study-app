@@ -126,6 +126,23 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ["app/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)src/lib/supabase$",
+              message:
+                "Screens use feature hooks. Import Supabase only from src/features/*/api.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Expo Router: _layout, dynamic [param], and (group) segments are not kebab-case.
     files: [
       "app/**/_layout.{ts,tsx}",
