@@ -165,25 +165,49 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 1.2. Human: no
-- Requirements: `profiles` (`id` PK = `auth.users.id`, `display_name` unique, `birthdate`, `social_contract_accepted_at`). RLS: user reads/updates own row only. Insert allowed for own `id`.
-- Do: one migration. Enable RLS. Add `supabase/tests/profiles.sql` that proves user A cannot read user B.
-- Do not: studies, triggers that skip the Social Contract, or social login.
-- Verify: run `supabase/tests/profiles.sql` (SQL editor or `supabase db test`). Cross-user select returns 0 rows.
-- Done: profiles exist and are private.
+- Decision: [`docs/decisions/003-profiles-and-sign-up.md`](docs/decisions/003-profiles-and-sign-up.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - `profiles` (`id` PK, FK `auth.users` `on delete cascade`; `display_name`). `display_name` is unique ignoring case through a unique index on `lower(display_name)`.
+  - `profile_private` (`user_id` PK, FK `auth.users` `on delete cascade`; `birthdate`; `social_contract_accepted_at`).
+  - RLS on both. In this step each user selects only their own row in each table. The co-member display-name policy on `profiles` arrives in 3.1, once memberships exist.
+  - No client INSERT policy on either table. Column grants: `authenticated` may `update (display_name)` on `profiles`, and nothing on `profile_private`. The server sets `birthdate` and `social_contract_accepted_at` at insert, and they never change.
+  - `is_display_name_available(name)`: security definer, executable by `anon` and `authenticated`, for the sign-up form.
+  - `private.is_adult(user_id)` and `private.is_teen(user_id)`: `stable security definer`, `set search_path = ''`. Policies and RPCs read age only through these.
+  - Atomic sign-up: an `after insert on auth.users` trigger runs `private.handle_new_user()`. It reads `display_name`, `birthdate`, and `accepted_social_contract` from `new.raw_user_meta_data`; validates the birthdate, 13+, contract acceptance, and name availability; inserts both rows with `social_contract_accepted_at = now()`; and raises on any failure so no Auth user is created. The trigger is the only code that reads `user_metadata`.
+- Do:
+  1. Propose the schema with the `database-schema.mdc` template and stop for approval.
+  2. After approval, write one migration with `npm run db:new`.
+  3. Extend `tests.create_user` in `supabase/seed.sql` to accept sign-up metadata, so tests create users through the trigger. Run `npx supabase db reset`.
+  4. Add `supabase/tests/profiles.test.sql`.
+- Do not: studies, a client INSERT path for profiles, whole-row UPDATE grants, or social login.
+- Verify: `npm run check` passes, including `npm run test:db` with these tests:
+  1. User A cannot read user B's `profile_private` row.
+  2. User A cannot update their own `birthdate` or `social_contract_accepted_at`.
+  3. User A can update their own `display_name` and cannot update B's.
+  4. A display name that differs from an existing one only in case is rejected.
+  5. The trigger rejects an under-13 birthdate and an unaccepted contract, and leaves no `auth.users` row.
+  6. `is_adult` and `is_teen` return the right answer for a 15-year-old and a 25-year-old.
+- Done: profiles exist, birthdates are private, and age cannot be edited.
 
 ### 2.2 Sign-up and Social Contract
 
 - [ ]
 - Depends: 2.1. Human: no
-- Requirements: email, password, unique display name, birthdate, 13+ check, required accept of fixed app Social Contract text from `spec.md` §7.5. No accept → no profile and no usable session.
-- Do: `/sign-up` form. Zod validation. Create Auth user, then profile. Surface unique-name and under-13 errors.
-- Do not: study creation, OAuth, or skippable contract.
+- Decision: [`docs/decisions/003-profiles-and-sign-up.md`](docs/decisions/003-profiles-and-sign-up.md).
+- Requirements:
+  - Fields: email, password, display name, birthdate, and a required checkbox accepting the fixed app Social Contract text from `spec.md` §7.5.
+  - Sign-up is one call. The client calls `supabase.auth.signUp` with `options.data` holding `display_name`, `birthdate`, and `accepted_social_contract`. The 2.1 trigger creates both profile rows or rejects the sign-up. The client never inserts profile rows.
+  - Supabase reports a trigger failure only as a generic database error. Before calling `signUp`, the client validates the same rules to show useful messages: a Zod schema in `src/features/auth/model/` for 13+ and contract acceptance, and `is_display_name_available` for the name. If `signUp` still fails, show a generic "Could not create account" message.
+  - School version: no `needsProfile` gate state or finish-profile screen. The atomic trigger means a session never exists without a profile. Parked in `fixes.md` step 12.
+- Do: `/sign-up` form, the Zod schema with unit tests, and the `signUp` call. Surface unique-name, under-13, and unaccepted-contract errors.
+- Do not: study creation, OAuth, a skippable contract, or a separate profile insert.
 - Verify:
   1. Under 13 is rejected.
   2. Unchecked contract is rejected.
-  3. Valid adult creates a profile row with `social_contract_accepted_at` set.
-  4. Duplicate display name is rejected.
-- Done: a real adult account can be created.
+  3. A valid adult creates a `profiles` row and a `profile_private` row with `social_contract_accepted_at` set.
+  4. A duplicate display name, including one that differs only in case, is rejected.
+  5. A failed sign-up leaves no Auth user: the same email can sign up afterward with valid data.
+- Done: a real adult account can be created, atomically.
 
 ### 2.3 Sign-in and sign-out
 

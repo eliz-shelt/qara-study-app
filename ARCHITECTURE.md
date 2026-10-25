@@ -127,11 +127,16 @@ Universal Links and Android App Links can wait until a hosted web origin exists.
 
 ### 6.1 Auth and profiles
 
-Supabase Auth stores email and password. A `profiles` row, created on first sign-up, stores:
+Supabase Auth stores email and password. Profile data lives in two tables, so that showing names never exposes age ([decision 003](docs/decisions/003-profiles-and-sign-up.md)):
 
-- Unique display name
-- Enough age data to distinguish teen (13–17) from adult (18+)
-- App Social Contract acceptance timestamp
+| Table             | Stores                                                 | Who reads                              | Client writes       |
+| ----------------- | ------------------------------------------------------ | -------------------------------------- | ------------------- |
+| `profiles`        | Display name, unique ignoring case                     | The owner, and users who share a study | `display_name` only |
+| `profile_private` | Birthdate and app Social Contract acceptance timestamp | The owner only                         | None                |
+
+Sign-up is atomic. The client calls `signUp` with the display name, birthdate, and contract acceptance in the user metadata. An `after insert on auth.users` trigger validates 13+, contract acceptance, and name availability, then inserts both rows. On failure it raises, so no Auth user is created. The trigger is the only code that reads user metadata, because users can edit it later.
+
+Policies and RPCs read age only through the security-definer functions `is_adult(user_id)` and `is_teen(user_id)`. Client age helpers in `src/lib/age.ts` drive UI hints only.
 
 Auth alone does not grant study access. Membership rows do.
 
