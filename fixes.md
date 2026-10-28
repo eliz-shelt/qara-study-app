@@ -529,7 +529,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 25 Session gate: return path, error handling, declarative guards
 
-- [~]
+- [x]
 - Fixes: C1, S4. Depends: 4. Human: no. Model: Claude Sonnet 5.5.
 - Problem:
   - A signed-out user on `/join/ABC` who goes to `/sign-up` lands on `/studies` after signing up, losing the invite (`plan.md` 3.3 Verify item 3 fails).
@@ -554,7 +554,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 26 Query cache on sign-out and retry policy
 
-- [~]
+- [x]
 - Fixes: S11. Depends: 25. Human: no. Model: Claude Sonnet 5.5.
 - Problem: the root `QueryClient` is never cleared, so a second user on the same device can see the first user's cached data, including private questions. Default retries also delay permission errors.
 - Requirements:
@@ -567,7 +567,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 27 Route params and import paths
 
-- [ ]
+- [x]
 - Fixes: N1. Depends: 25. Human: no. Model: Composer 2.5.
 - Requirements:
   - `tsconfig.json` maps `@/*` to `./src/*`. Replace deep relative imports such as `../../../../../src/...`.
