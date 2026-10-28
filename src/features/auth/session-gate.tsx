@@ -37,7 +37,9 @@ export function SessionGate() {
       returnTo,
     });
     if (destination) {
-      void router.replace(destination as Href);
+      // Typed routes are generated locally (`.expo/types`) but not in CI, where
+      // `Href` is plain `string`. Going through `unknown` is valid in both.
+      void router.replace(destination as unknown as Href);
     }
   }, [hasSession, pathname, returnTo, router]);
 
