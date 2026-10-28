@@ -529,7 +529,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 25 Session gate: return path, error handling, declarative guards
 
-- [ ]
+- [~]
 - Fixes: C1, S4. Depends: 4. Human: no. Model: Claude Sonnet 5.5.
 - Problem:
   - A signed-out user on `/join/ABC` who goes to `/sign-up` lands on `/studies` after signing up, losing the invite (`plan.md` 3.3 Verify item 3 fails).

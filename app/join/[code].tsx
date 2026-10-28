@@ -1,10 +1,13 @@
-import { useLocalSearchParams } from "expo-router";
+import { Link, useLocalSearchParams } from "expo-router";
+import { Text, View } from "react-native";
 
 import { ComingSoonScreen } from "../../src/components/coming-soon-screen";
+import { joinReturnPath } from "../../src/features/auth/model/session-gate";
 import { readRequiredParam } from "../../src/lib/route-params";
 
 /**
- * Invite claim stub at `/join/[code]`.
+ * Invite claim stub at `/join/[code]`. Reachable signed in or out. Its sign-in
+ * and sign-up links carry `returnTo` so the invite survives authentication.
  */
 export default function JoinScreen() {
   const params = useLocalSearchParams<{ code: string }>();
@@ -19,5 +22,17 @@ export default function JoinScreen() {
     );
   }
 
-  return <ComingSoonScreen title="Join" detail={`Code ${code.value}`} />;
+  const returnTo = joinReturnPath(code.value);
+
+  return (
+    <View className="flex-1 items-center justify-center bg-background px-lg">
+      <ComingSoonScreen title="Join" detail={`Code ${code.value}`} />
+      <Link href={{ pathname: "/", params: { returnTo } }}>
+        <Text className="text-body text-accent">Sign in</Text>
+      </Link>
+      <Link href={{ pathname: "/sign-up", params: { returnTo } }}>
+        <Text className="text-body text-accent mt-sm">Create an account</Text>
+      </Link>
+    </View>
+  );
 }

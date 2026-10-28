@@ -121,7 +121,13 @@ module.exports = defineConfig([
           "app/**/": "KEBAB_CASE",
         },
         {
-          ignoreWords: ["[code]", "[studyId]", "[sessionId]"],
+          ignoreWords: [
+            "[code]",
+            "[studyId]",
+            "[sessionId]",
+            "(app)",
+            "(public)",
+          ],
         },
       ],
     },

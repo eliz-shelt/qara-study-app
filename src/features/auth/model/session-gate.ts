@@ -1,57 +1,76 @@
 /**
- * Path the gate sends a signed-out user to.
- */
-export const SIGNED_OUT_HOME = "/" as const;
-
-/**
- * Path the gate sends a signed-in user to.
+ * Path a signed-in user lands on when no safe return path is given.
  */
 export const SIGNED_IN_HOME = "/studies" as const;
 
 /**
- * Destination chosen by the session gate, or null to stay.
+ * Paths that exist only for signed-out users.
  */
-export type SessionGateRedirect =
-  typeof SIGNED_OUT_HOME | typeof SIGNED_IN_HOME | null;
+const SIGNED_OUT_ENTRY_PATHS: readonly string[] = ["/", "/sign-up"];
 
 /**
- * True when a signed-out user may stay on this path.
+ * Routes a `returnTo` value may point at. Keep in sync with `app/`.
  */
-export function isPublicPath(pathname: string): boolean {
-  const path = normalizePath(pathname);
-  return path === "/" || path === "/sign-up" || isJoinPath(path);
+const APP_ROUTE_PATTERNS: readonly RegExp[] = [
+  /^\/practices$/,
+  /^\/studies$/,
+  /^\/studies\/[^/?#]+$/,
+  /^\/studies\/[^/?#]+\/sessions\/[^/?#]+$/,
+  /^\/studies\/[^/?#]+\/sessions\/[^/?#]+\/facilitate$/,
+  /^\/join\/[^/?#]+$/,
+];
+
+/**
+ * Input to {@link resolveGateDestination}.
+ */
+export type GateInput = {
+  readonly pathname: string;
+  readonly hasSession: boolean;
+  /** Raw `returnTo` search param, if any. */
+  readonly returnTo?: string | undefined;
+};
+
+/**
+ * True when `returnTo` is a same-app path that matches a known route.
+ * Rejects protocol-relative URLs, schemes, and backslashes.
+ */
+export function isSafeReturnPath(returnTo: string | undefined): boolean {
+  if (returnTo === undefined) {
+    return false;
+  }
+  if (!returnTo.startsWith("/") || returnTo.startsWith("//")) {
+    return false;
+  }
+  if (returnTo.includes("\\")) {
+    return false;
+  }
+  return APP_ROUTE_PATTERNS.some((pattern) => pattern.test(returnTo));
 }
 
 /**
- * Where to send the user for the current path and session presence.
- * Returns null when the user may stay.
+ * Where a signed-in user on a signed-out entry path should go, or null to stay.
+ * Signed-out access to protected screens is blocked by `Stack.Protected`, so a
+ * signed-out user never needs a redirect from this model.
  */
-export function sessionGateRedirect(
-  pathname: string,
-  hasSession: boolean,
-): SessionGateRedirect {
-  if (pathname === "") {
+export function resolveGateDestination({
+  pathname,
+  hasSession,
+  returnTo,
+}: GateInput): string | null {
+  if (
+    !hasSession ||
+    !SIGNED_OUT_ENTRY_PATHS.includes(normalizePath(pathname))
+  ) {
     return null;
   }
-
-  const path = normalizePath(pathname);
-
-  if (!hasSession) {
-    return isPublicPath(path) ? null : SIGNED_OUT_HOME;
-  }
-
-  if (path === "/" || path === "/sign-up") {
-    return SIGNED_IN_HOME;
-  }
-
-  return null;
+  return isSafeReturnPath(returnTo) ? (returnTo as string) : SIGNED_IN_HOME;
 }
 
 /**
- * True when the path is the join entry route or a join code segment.
+ * Builds the `returnTo` value that brings a user back to an invite link.
  */
-function isJoinPath(pathname: string): boolean {
-  return pathname === "/join" || pathname.startsWith("/join/");
+export function joinReturnPath(code: string): string {
+  return `/join/${code}`;
 }
 
 /**

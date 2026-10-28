@@ -1,54 +1,84 @@
 import {
-  isPublicPath,
-  sessionGateRedirect,
+  isSafeReturnPath,
+  joinReturnPath,
+  resolveGateDestination,
 } from "../../../src/features/auth/model/session-gate";
 
-describe("isPublicPath", () => {
-  it.each(["/", "/sign-up", "/join", "/join/ABC23XYZ"])(
-    "allows signed-out access to %s",
-    (pathname) => {
-      expect(isPublicPath(pathname)).toBe(true);
-    },
-  );
-
+describe("isSafeReturnPath", () => {
   it.each([
     "/studies",
-    "/studies/test-study",
-    "/studies/test-study/sessions/test-session",
-    "/studies/test-study/sessions/test-session/facilitate",
+    "/studies/abc",
+    "/studies/abc/sessions/def",
+    "/studies/abc/sessions/def/facilitate",
     "/practices",
-  ])("rejects signed-out access to %s", (pathname) => {
-    expect(isPublicPath(pathname)).toBe(false);
+    "/join/ABC23XYZ",
+  ])("accepts %s", (returnTo) => {
+    expect(isSafeReturnPath(returnTo)).toBe(true);
+  });
+
+  it.each([
+    undefined,
+    "",
+    "//evil.com",
+    "https://evil.com",
+    "javascript:alert(1)",
+    "/\\evil",
+    "/unknown",
+    "/studies/abc/extra/segments",
+    "studies",
+    "/join/ABC23XYZ?x=1",
+  ])("rejects %s", (returnTo) => {
+    expect(isSafeReturnPath(returnTo)).toBe(false);
   });
 });
 
-describe("sessionGateRedirect", () => {
-  it("waits when the path is not ready", () => {
-    expect(sessionGateRedirect("", false)).toBeNull();
-    expect(sessionGateRedirect("", true)).toBeNull();
+describe("joinReturnPath", () => {
+  it("builds the invite path", () => {
+    expect(joinReturnPath("ABC23XYZ")).toBe("/join/ABC23XYZ");
   });
+});
 
-  it.each(["/", "/sign-up", "/join/ABC23XYZ"])(
-    "keeps a signed-out user on %s",
+describe("resolveGateDestination", () => {
+  it.each(["/", "/sign-up", "/join/ABC23XYZ", "/studies"])(
+    "never redirects a signed-out user on %s",
     (pathname) => {
-      expect(sessionGateRedirect(pathname, false)).toBeNull();
+      expect(
+        resolveGateDestination({ pathname, hasSession: false }),
+      ).toBeNull();
     },
   );
 
-  it("sends a signed-out user from a protected path to /", () => {
-    expect(sessionGateRedirect("/studies", false)).toBe("/");
-    expect(sessionGateRedirect("/practices", false)).toBe("/");
+  it("sends a signed-in user from an entry path to /studies by default", () => {
+    expect(resolveGateDestination({ pathname: "/", hasSession: true })).toBe(
+      "/studies",
+    );
+    expect(
+      resolveGateDestination({ pathname: "/sign-up/", hasSession: true }),
+    ).toBe("/studies");
   });
 
-  it("sends a signed-in user from / or /sign-up to /studies", () => {
-    expect(sessionGateRedirect("/", true)).toBe("/studies");
-    expect(sessionGateRedirect("/sign-up", true)).toBe("/studies");
+  it("honors a safe returnTo after sign-in", () => {
+    expect(
+      resolveGateDestination({
+        pathname: "/sign-up",
+        hasSession: true,
+        returnTo: "/join/ABC23XYZ",
+      }),
+    ).toBe("/join/ABC23XYZ");
   });
 
-  it("keeps a signed-in user on app routes", () => {
-    expect(sessionGateRedirect("/studies", true)).toBeNull();
-    expect(sessionGateRedirect("/studies/test-study", true)).toBeNull();
-    expect(sessionGateRedirect("/practices", true)).toBeNull();
-    expect(sessionGateRedirect("/join/ABC23XYZ", true)).toBeNull();
+  it.each(["//evil.com", "https://evil.com", "/\\evil"])(
+    "ignores unsafe returnTo %s",
+    (returnTo) => {
+      expect(
+        resolveGateDestination({ pathname: "/", hasSession: true, returnTo }),
+      ).toBe("/studies");
+    },
+  );
+
+  it("keeps a signed-in user on app routes and the join route", () => {
+    for (const pathname of ["/studies", "/practices", "/join/ABC23XYZ"]) {
+      expect(resolveGateDestination({ pathname, hasSession: true })).toBeNull();
+    }
   });
 });

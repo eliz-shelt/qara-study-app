@@ -1,12 +1,12 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { ComingSoonScreen } from "../../../../../src/components/coming-soon-screen";
-import { readRequiredParam } from "../../../../../src/lib/route-params";
+import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
+import { readRequiredParam } from "../../../../../../src/lib/route-params";
 
 /**
- * Leader facilitation stub at `/studies/[studyId]/sessions/[sessionId]/facilitate`.
+ * Session reader stub at `/studies/[studyId]/sessions/[sessionId]`.
  */
-export default function FacilitateScreen() {
+export default function SessionScreen() {
   const params = useLocalSearchParams<{
     studyId: string;
     sessionId: string;
@@ -17,7 +17,7 @@ export default function FacilitateScreen() {
   if (!studyId.ok) {
     return (
       <ComingSoonScreen
-        title="Facilitate"
+        title="Session"
         message="This page is missing a study."
       />
     );
@@ -26,7 +26,7 @@ export default function FacilitateScreen() {
   if (!sessionId.ok) {
     return (
       <ComingSoonScreen
-        title="Facilitate"
+        title="Session"
         message="This page is missing a session."
       />
     );
@@ -34,7 +34,7 @@ export default function FacilitateScreen() {
 
   return (
     <ComingSoonScreen
-      title="Facilitate"
+      title="Session"
       detail={`Study ${studyId.value} · Session ${sessionId.value}`}
     />
   );

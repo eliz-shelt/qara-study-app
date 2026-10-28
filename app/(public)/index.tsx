@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 
-import { Button } from "../src/components/button";
+import { Button } from "../../src/components/button";
 
 /**
  * Signed-out placeholder shown at `/` until auth exists.

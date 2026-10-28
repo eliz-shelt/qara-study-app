@@ -20,6 +20,8 @@ export type AuthSessionState =
 
 /**
  * Subscribes to Supabase Auth and reports whether a session is present.
+ * `onAuthStateChange` emits `INITIAL_SESSION` on subscribe, so no separate
+ * `getSession` call is needed.
  */
 export function useAuthSession(): AuthSessionState {
   const [session, setSession] = useState<Session | null>(null);
@@ -32,56 +34,38 @@ export function useAuthSession(): AuthSessionState {
     if (supabaseEnvError) {
       return;
     }
-    const supabase = getSupabase();
 
-    const stopAutoRefresh =
-      Platform.OS === "web"
-        ? () => undefined
-        : registerAutoRefresh(supabase.auth, AppState, () =>
-            setMessage("Could not refresh your session. Try again."),
-          );
+    let stopAutoRefresh: () => void = () => undefined;
+    let unsubscribe: () => void = () => undefined;
 
-    let cancelled = false;
-
-    void supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (cancelled) {
-          return;
-        }
-        if (error) {
-          setMessage("Could not read your session. Try again.");
-          setSession(null);
+    try {
+      const supabase = getSupabase();
+      const { data } = supabase.auth.onAuthStateChange(
+        (_event, nextSession) => {
+          setSession(nextSession);
           setReady(true);
-          return;
-        }
-        setSession(data.session);
-        setReady(true);
-      })
-      .catch(() => {
-        if (cancelled) {
-          return;
-        }
+          if (nextSession) {
+            setMessage(null);
+          }
+        },
+      );
+      unsubscribe = () => data.subscription.unsubscribe();
+
+      if (Platform.OS !== "web") {
+        stopAutoRefresh = registerAutoRefresh(supabase.auth, AppState, () =>
+          setMessage("Could not refresh your session. Try again."),
+        );
+      }
+    } catch {
+      queueMicrotask(() => {
         setMessage("Could not read your session. Try again.");
-        setSession(null);
         setReady(true);
       });
-
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (cancelled) {
-        return;
-      }
-      setSession(nextSession);
-      setReady(true);
-      if (nextSession) {
-        setMessage(null);
-      }
-    });
+    }
 
     return () => {
-      cancelled = true;
       stopAutoRefresh();
-      data.subscription.unsubscribe();
+      unsubscribe();
     };
   }, []);
 

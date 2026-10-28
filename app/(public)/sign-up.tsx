@@ -1,4 +1,4 @@
-import { ComingSoonScreen } from "../src/components/coming-soon-screen";
+import { ComingSoonScreen } from "../../src/components/coming-soon-screen";
 
 /**
  * Account creation stub at `/sign-up`.

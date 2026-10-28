@@ -1,24 +1,23 @@
-import { usePathname, useRouter } from "expo-router";
-import { type ReactNode, useEffect } from "react";
-import { Text } from "react-native";
+import {
+  Stack,
+  useGlobalSearchParams,
+  usePathname,
+  useRouter,
+} from "expo-router";
+import { useEffect } from "react";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { sessionGateRedirect } from "./model/session-gate";
+import { resolveGateDestination } from "./model/session-gate";
 import { useAuthSession } from "./use-auth-session";
 
 /**
- * Props for the root session gate.
+ * Root navigator. Mounts protected screens only while signed in, and sends a
+ * signed-in user off the signed-out entry screens to `returnTo` or `/studies`.
  */
-export type SessionGateProps = {
-  /** Navigator and screens to show after the first auth read. */
-  readonly children: ReactNode;
-};
-
-/**
- * Redirects on auth session changes. Hides the tree until the session is known.
- */
-export function SessionGate({ children }: SessionGateProps) {
+export function SessionGate() {
   const pathname = usePathname();
+  const { returnTo } = useGlobalSearchParams<{ returnTo?: string }>();
   const router = useRouter();
   const auth = useAuthSession();
   const hasSession = auth.status === "loading" ? null : auth.hasSession;
@@ -27,11 +26,15 @@ export function SessionGate({ children }: SessionGateProps) {
     if (hasSession === null) {
       return;
     }
-    const dest = sessionGateRedirect(pathname, hasSession);
-    if (dest) {
-      router.replace(dest);
+    const destination = resolveGateDestination({
+      pathname,
+      hasSession,
+      returnTo,
+    });
+    if (destination) {
+      router.replace(destination as Parameters<typeof router.replace>[0]);
     }
-  }, [hasSession, pathname, router]);
+  }, [hasSession, pathname, returnTo, router]);
 
   if (auth.status === "loading") {
     return (
@@ -44,15 +47,21 @@ export function SessionGate({ children }: SessionGateProps) {
   }
 
   return (
-    <>
+    <View className="flex-1 bg-background">
       {auth.status === "error" ? (
-        <SafeAreaView className="bg-background">
+        <SafeAreaView edges={["top"]}>
           <Text className="text-body text-muted px-lg text-center">
             {auth.message}
           </Text>
         </SafeAreaView>
       ) : null}
-      {children}
-    </>
+      <View className="flex-1">
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={auth.hasSession}>
+            <Stack.Screen name="(app)" />
+          </Stack.Protected>
+        </Stack>
+      </View>
+    </View>
   );
 }

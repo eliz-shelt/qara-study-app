@@ -1,4 +1,4 @@
-import { ComingSoonScreen } from "../src/components/coming-soon-screen";
+import { ComingSoonScreen } from "../../src/components/coming-soon-screen";
 
 /**
  * P2 practices stub at `/practices`.

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { ComingSoonScreen } from "../../../src/components/coming-soon-screen";
-import { readRequiredParam } from "../../../src/lib/route-params";
+import { ComingSoonScreen } from "../../../../src/components/coming-soon-screen";
+import { readRequiredParam } from "../../../../src/lib/route-params";
 
 /**
  * Study home stub at `/studies/[studyId]`.
