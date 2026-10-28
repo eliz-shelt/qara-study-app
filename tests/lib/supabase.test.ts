@@ -1,12 +1,14 @@
 import { getSupabase, SupabaseConfigError } from "../../src/lib/supabase";
 
 describe("getSupabase", () => {
-  const originalUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-  const originalKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+  });
 
   afterEach(() => {
-    process.env.EXPO_PUBLIC_SUPABASE_URL = originalUrl;
-    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = originalKey;
+    process.env = originalEnv;
   });
 
   it("throws SupabaseConfigError when env is missing", () => {
