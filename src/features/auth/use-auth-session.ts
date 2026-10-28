@@ -11,10 +11,15 @@ import { supabaseEnvError } from "../../lib/supabase-env";
  */
 export type AuthSessionState =
   | { readonly status: "loading" }
-  | { readonly status: "ready"; readonly hasSession: boolean }
+  | {
+      readonly status: "ready";
+      readonly hasSession: boolean;
+      readonly userId: string | null;
+    }
   | {
       readonly status: "error";
       readonly hasSession: boolean;
+      readonly userId: string | null;
       readonly message: string;
     };
 
@@ -74,8 +79,9 @@ export function useAuthSession(): AuthSessionState {
   }
 
   const hasSession = session !== null;
+  const userId = session?.user.id ?? null;
   if (message) {
-    return { status: "error", hasSession, message };
+    return { status: "error", hasSession, userId, message };
   }
-  return { status: "ready", hasSession };
+  return { status: "ready", hasSession, userId };
 }

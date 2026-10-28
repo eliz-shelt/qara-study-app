@@ -554,7 +554,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 26 Query cache on sign-out and retry policy
 
-- [ ]
+- [~]
 - Fixes: S11. Depends: 25. Human: no. Model: Claude Sonnet 5.5.
 - Problem: the root `QueryClient` is never cleared, so a second user on the same device can see the first user's cached data, including private questions. Default retries also delay permission errors.
 - Requirements:

@@ -10,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { resolveGateDestination } from "./model/session-gate";
 import { useAuthSession } from "./use-auth-session";
+import { useClearQueryCacheOnUserChange } from "./use-clear-query-cache-on-user-change";
 
 /**
  * Root navigator. Mounts protected screens only while signed in, and sends a
@@ -21,6 +22,9 @@ export function SessionGate() {
   const router = useRouter();
   const auth = useAuthSession();
   const hasSession = auth.status === "loading" ? null : auth.hasSession;
+  useClearQueryCacheOnUserChange(
+    auth.status === "loading" ? null : auth.userId,
+  );
 
   useEffect(() => {
     if (hasSession === null) {
