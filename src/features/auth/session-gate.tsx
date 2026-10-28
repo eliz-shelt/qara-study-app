@@ -3,6 +3,7 @@ import {
   useGlobalSearchParams,
   usePathname,
   useRouter,
+  type Href,
 } from "expo-router";
 import { useEffect } from "react";
 import { Text, View } from "react-native";
@@ -36,7 +37,7 @@ export function SessionGate() {
       returnTo,
     });
     if (destination) {
-      router.replace(destination as Parameters<typeof router.replace>[0]);
+      void router.replace(destination as Href);
     }
   }, [hasSession, pathname, returnTo, router]);
 
