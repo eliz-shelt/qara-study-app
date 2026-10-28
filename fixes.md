@@ -510,7 +510,7 @@ Steps in this phase edit `plan.md`, `ARCHITECTURE.md`, and decision records. The
 
 ### 24 Native session persistence
 
-- [ ]
+- [x]
 - Fixes: S7. Depends: 23. Human: decision, plus an Expo Go check. Model: Claude Sonnet 5.5.
 - Problem: `createClient` has no `auth` options. React Native has no `localStorage`, so sessions are memory-only and tokens do not refresh after backgrounding.
 - Options:

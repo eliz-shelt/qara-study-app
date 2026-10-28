@@ -20,6 +20,7 @@ module.exports = defineConfig([
       "src/lib/database.types.ts",
       "nativewind-env.d.ts",
       "babel.config.js",
+      "jest.setup.js",
       "metro.config.js",
       "tailwind.config.js",
       "eslint.config.js",

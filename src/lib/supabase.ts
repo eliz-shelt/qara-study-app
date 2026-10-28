@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { Platform } from "react-native";
 
+import { buildAuthOptions } from "./auth-options";
 import type { Database } from "./database.types";
 import { readSupabaseEnv } from "./supabase-env";
 
@@ -31,6 +33,8 @@ export function getSupabase(): SupabaseClient<Database> {
   if (!env.ok) {
     throw new SupabaseConfigError(env.message);
   }
-  client = createClient<Database>(env.url, env.anonKey);
+  client = createClient<Database>(env.url, env.anonKey, {
+    auth: buildAuthOptions(Platform.OS),
+  });
   return client;
 }

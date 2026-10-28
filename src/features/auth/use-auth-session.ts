@@ -1,6 +1,8 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
+import { AppState, Platform } from "react-native";
 
+import { registerAutoRefresh } from "../../lib/auth-options";
 import { getSupabase } from "../../lib/supabase";
 import { supabaseEnvError } from "../../lib/supabase-env";
 
@@ -31,6 +33,13 @@ export function useAuthSession(): AuthSessionState {
       return;
     }
     const supabase = getSupabase();
+
+    const stopAutoRefresh =
+      Platform.OS === "web"
+        ? () => undefined
+        : registerAutoRefresh(supabase.auth, AppState, () =>
+            setMessage("Could not refresh your session. Try again."),
+          );
 
     let cancelled = false;
 
@@ -71,6 +80,7 @@ export function useAuthSession(): AuthSessionState {
 
     return () => {
       cancelled = true;
+      stopAutoRefresh();
       data.subscription.unsubscribe();
     };
   }, []);
