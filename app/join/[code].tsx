@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 
 import { ComingSoonScreen } from "../../src/components/coming-soon-screen";
 import { joinReturnPath } from "../../src/features/auth/model/session-gate";
+import { inviteCodeSchema } from "../../src/lib/invite-code";
 import { readRequiredParam } from "../../src/lib/route-params";
 
 /**
@@ -22,11 +23,18 @@ export default function JoinScreen() {
     );
   }
 
-  const returnTo = joinReturnPath(code.value);
+  const parsedCode = inviteCodeSchema.safeParse(code.value);
+  if (!parsedCode.success) {
+    return (
+      <ComingSoonScreen title="Join" message="This invite code is not valid." />
+    );
+  }
+
+  const returnTo = joinReturnPath(parsedCode.data);
 
   return (
     <View className="flex-1 items-center justify-center bg-background px-lg">
-      <ComingSoonScreen title="Join" detail={`Code ${code.value}`} />
+      <ComingSoonScreen title="Join" detail={`Code ${parsedCode.data}`} />
       <Link href={{ pathname: "/", params: { returnTo } }}>
         <Text className="text-body text-accent">Sign in</Text>
       </Link>

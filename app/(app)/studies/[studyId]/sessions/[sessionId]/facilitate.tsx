@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
-import { readRequiredParam } from "../../../../../../src/lib/route-params";
+import { readUuidParam } from "../../../../../../src/lib/route-params";
 
 /**
  * Leader facilitation stub at `/studies/[studyId]/sessions/[sessionId]/facilitate`.
@@ -11,14 +11,14 @@ export default function FacilitateScreen() {
     studyId: string;
     sessionId: string;
   }>();
-  const studyId = readRequiredParam(params.studyId);
-  const sessionId = readRequiredParam(params.sessionId);
+  const studyId = readUuidParam(params.studyId);
+  const sessionId = readUuidParam(params.sessionId);
 
   if (!studyId.ok) {
     return (
       <ComingSoonScreen
         title="Facilitate"
-        message="This page is missing a study."
+        message="This page needs a valid study."
       />
     );
   }
@@ -27,7 +27,7 @@ export default function FacilitateScreen() {
     return (
       <ComingSoonScreen
         title="Facilitate"
-        message="This page is missing a session."
+        message="This page needs a valid session."
       />
     );
   }

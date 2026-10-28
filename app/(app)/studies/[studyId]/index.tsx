@@ -1,18 +1,21 @@
 import { useLocalSearchParams } from "expo-router";
 
 import { ComingSoonScreen } from "../../../../src/components/coming-soon-screen";
-import { readRequiredParam } from "../../../../src/lib/route-params";
+import { readUuidParam } from "../../../../src/lib/route-params";
 
 /**
  * Study home stub at `/studies/[studyId]`.
  */
 export default function StudyScreen() {
   const params = useLocalSearchParams<{ studyId: string }>();
-  const studyId = readRequiredParam(params.studyId);
+  const studyId = readUuidParam(params.studyId);
 
   if (!studyId.ok) {
     return (
-      <ComingSoonScreen title="Study" message="This page is missing a study." />
+      <ComingSoonScreen
+        title="Study"
+        message="This page needs a valid study."
+      />
     );
   }
 
