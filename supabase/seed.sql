@@ -6,8 +6,16 @@ create extension if not exists pgtap with schema extensions;
 
 create schema if not exists tests;
 
--- Creates an Auth user with a fixed id so tests can assert on it.
-create or replace function tests.create_user(user_id uuid, email text)
+-- Creates an Auth user with a fixed id so tests can assert on it. The
+-- metadata matches what the sign-up form sends, so the sign-up trigger
+-- creates the user's profile rows or rejects the user.
+create or replace function tests.create_user(
+  user_id uuid,
+  email text,
+  display_name text,
+  birthdate date default '1990-01-01',
+  accepted_social_contract boolean default true
+)
 returns uuid
 language sql
 as $$
@@ -29,7 +37,11 @@ as $$
     'authenticated',
     email,
     '{"provider": "email", "providers": ["email"]}',
-    '{}',
+    jsonb_build_object(
+      'display_name', display_name,
+      'birthdate', to_char(birthdate, 'YYYY-MM-DD'),
+      'accepted_social_contract', accepted_social_contract
+    ),
     now(),
     now()
   )

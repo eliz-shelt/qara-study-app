@@ -26,6 +26,7 @@ Option 1, chosen by Elizabeth on Oct 25, 2026. Each table has one simple read ru
 
 - Both foreign keys to `auth.users` are `on delete cascade`. Step 20 confirms this.
 - `display_name` is unique ignoring case, through a unique index on `lower(display_name)`. This avoids adding the `citext` extension.
+- `display_name` is 3 to 30 ASCII letters, digits, underscores, or hyphens: `^[A-Za-z0-9_-]{3,30}$`. A table check enforces it, and the sign-up Zod schema in `plan.md` 2.2 uses the same pattern. Chosen by Elizabeth on Oct 28, 2026.
 - Clients have no INSERT policy on either table. Column grants allow `update (display_name)` on `profiles` and nothing on `profile_private`. `birthdate` and `social_contract_accepted_at` never change after insert.
 
 **Functions.**

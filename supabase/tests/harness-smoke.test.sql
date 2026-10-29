@@ -2,7 +2,7 @@
 begin;
 select plan(5);
 
-select tests.create_user('aaaaaaaa-0000-4000-8000-000000000001', 'smoke-a@example.com');
+select tests.create_user('aaaaaaaa-0000-4000-8000-000000000001', 'smoke-a@example.com', 'smoke_a');
 
 select tests.authenticate_as('aaaaaaaa-0000-4000-8000-000000000001');
 

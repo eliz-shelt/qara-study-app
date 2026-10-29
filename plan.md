@@ -9,7 +9,7 @@ Executable build list for agents. Product rules: [`spec.md`](spec.md). Stack: [`
 3. Do only that step. Do not "while I'm here" extra work.
 4. Run that step's **Verify**. If it fails, fix or stop and report. Do not mark it done.
 5. Change that step's `- [ ]` to `- [~]`. Elizabeth changes `- [~]` to `- [x]` when she commits.
-6. Stop. Summarize what changed and what the human should click or run.
+6. Stop. Summarize what changed, what the human should click or run, and the recommended model for the next step.
 
 If a step is marked **Human**, stop and ask. Do not invent credentials, API keys, or hosted projects.
 
@@ -25,6 +25,18 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 - Extract a shared component only when a second screen needs the same UI.
 - Do not invent or migrate a schema until Elizabeth approves it.
 - Checkboxes in this file are the source of progress. Keep them accurate.
+- Each step names a recommended **Model**. Elizabeth chooses the model. Do not switch models yourself.
+
+## Models
+
+| Model             | Use for                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| Claude Opus 5.5   | Schema, RLS, security-definer RPCs, storage policies, and Edge Function authorization       |
+| Claude Sonnet 5.5 | Hard client logic (text anchors, audio), versification data, and schemas that reuse helpers |
+| Grok 4.7          | Feature UI over RPCs and policies that already pass their tests                             |
+| Composer 2.5      | Config, runbooks, checklists, copy, and mechanical edits                                    |
+
+A step that names two models splits at the database tests. The first model stops once the migration is applied and `npm run test:db` passes. Elizabeth then switches models for the UI in the same chat.
 
 ## Locked decisions
 
@@ -158,13 +170,13 @@ Use one local password for all three. Do not commit it.
 
 ### 2.1 Profiles schema
 
-- [ ]
-- Depends: 1.2. Human: no
+- [~]
+- Depends: 1.2. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/003-profiles-and-sign-up.md`](docs/decisions/003-profiles-and-sign-up.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
-  - `profiles` (`id` PK, FK `auth.users` `on delete cascade`; `display_name`). `display_name` is unique ignoring case through a unique index on `lower(display_name)`.
+  - `profiles` (`id` PK, FK `auth.users` `on delete cascade`; `display_name`). `display_name` is unique ignoring case through a unique index on `lower(display_name)`, and a check limits it to `^[A-Za-z0-9_-]{3,30}$`.
   - `profile_private` (`user_id` PK, FK `auth.users` `on delete cascade`; `birthdate`; `social_contract_accepted_at`).
   - RLS on both. In this step each user selects only their own row in each table. The co-member display-name policy on `profiles` arrives in 3.1, once memberships exist.
   - No client INSERT policy on either table. Column grants: `authenticated` may `update (display_name)` on `profiles`, and nothing on `profile_private`. The server sets `birthdate` and `social_contract_accepted_at` at insert, and they never change.
@@ -189,14 +201,14 @@ Use one local password for all three. Do not commit it.
 ### 2.2 Sign-up and Social Contract
 
 - [ ]
-- Depends: 2.1. Human: no
+- Depends: 2.1. Human: no. Model: Grok 4.7.
 - Libraries: none. The birthdate is a text field validated by Zod, so no date-picker library.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/003-profiles-and-sign-up.md`](docs/decisions/003-profiles-and-sign-up.md).
 - Requirements:
   - Fields: email, password, display name, birthdate, and a required checkbox accepting the fixed app Social Contract text from `spec.md` §7.5.
   - Sign-up is one call. The client calls `supabase.auth.signUp` with `options.data` holding `display_name`, `birthdate`, and `accepted_social_contract`. The 2.1 trigger creates both profile rows or rejects the sign-up. The client never inserts profile rows.
-  - Supabase reports a trigger failure only as a generic database error. Before calling `signUp`, the client validates the same rules to show useful messages: a Zod schema in `src/features/auth/model/` for 13+ and contract acceptance, and `is_display_name_available` for the name. If `signUp` still fails, show a generic "Could not create account" message.
+  - Supabase reports a trigger failure only as a generic database error. Before calling `signUp`, the client validates the same rules to show useful messages: a Zod schema in `src/features/auth/model/` for 13+, contract acceptance, and the display-name pattern `^[A-Za-z0-9_-]{3,30}$` (decision 003), and `is_display_name_available` for the name. If `signUp` still fails, show a generic "Could not create account" message.
   - School version: no `needsProfile` gate state or finish-profile screen. The atomic trigger means a session never exists without a profile. Parked in `fixes.md` step 12.
 - Do: `/sign-up` form, the Zod schema with unit tests, and the `signUp` call. Surface unique-name, under-13, and unaccepted-contract errors.
 - Do not: study creation, OAuth, a skippable contract, or a separate profile insert.
@@ -211,7 +223,7 @@ Use one local password for all three. Do not commit it.
 ### 2.3 Sign-in and sign-out
 
 - [ ]
-- Depends: 2.2, and `fixes.md` steps 24 (native session persistence) and 26 (query cache on sign-out). Human: no
+- Depends: 2.2, and `fixes.md` steps 24 (native session persistence) and 26 (query cache on sign-out). Human: no. Model: Grok 4.7.
 - Libraries: `@react-native-async-storage/async-storage` (installed by `fixes.md` step 24, decision 010).
 - Platforms to verify: web and Expo Go.
 - Requirements: `/` signs in. Signed-in users can sign out. Session gate from 1.2 must work for real users.
@@ -226,7 +238,7 @@ Use one local password for all three. Do not commit it.
 ### 2.4 Fixture accounts
 
 - [ ]
-- Depends: 2.3. Human: yes (create the three users in the UI)
+- Depends: 2.3. Human: yes (create the three users in the UI). Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: web.
 - External prerequisites: none beyond the Supabase project from 0.3.
@@ -242,7 +254,7 @@ Use one local password for all three. Do not commit it.
 ### 3.1 Studies schema
 
 - [ ]
-- Depends: 2.4. Human: no
+- Depends: 2.4. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -276,7 +288,7 @@ Use one local password for all three. Do not commit it.
 ### 3.2 Create and list studies
 
 - [ ]
-- Depends: 3.1. Human: no
+- Depends: 3.1. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Requirements: adult creates a study and becomes its admin. Teen UI hides or rejects create. `/studies` lists memberships. `/studies/[studyId]` shows name, description, role.
@@ -291,7 +303,7 @@ Use one local password for all three. Do not commit it.
 ### 3.3 Join by code and link
 
 - [ ]
-- Depends: 3.2. Human: no
+- Depends: 3.2. Human: no. Model: Claude Opus 5.5 for the migration and database tests, then Grok 4.7 for the UI.
 - Libraries: none.
 - Platforms to verify: web and Expo Go (deep links).
 - Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/supabase-rls.mdc`.
@@ -318,7 +330,7 @@ Use one local password for all three. Do not commit it.
 ### 3.4 Roles and removal
 
 - [ ]
-- Depends: 3.3. Human: no
+- Depends: 3.3. Human: no. Model: Claude Opus 5.5 for the migration and database tests, then Grok 4.7 for the UI.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md). Follow `.cursor/rules/supabase-rls.mdc`.
@@ -351,7 +363,7 @@ Use one local password for all three. Do not commit it.
 ### 3.4a Preview web deploy
 
 - [ ]
-- Depends: 3.4. Human: yes (choose Vercel or EAS Hosting and deploy)
+- Depends: 3.4. Human: yes (choose Vercel or EAS Hosting and deploy). Model: Composer 2.5.
 - Libraries: none. If the chosen host needs a CLI, stop and ask before adding it.
 - Platforms to verify: web.
 - External prerequisites: a Vercel or Expo (EAS Hosting) account.
@@ -365,7 +377,7 @@ Use one local password for all three. Do not commit it.
 ### 3.5 Email invite
 
 - [ ]
-- Depends: 3.4a. Human: yes (Resend account, API key and `APP_ORIGIN` in Supabase secrets; decision on sending domain)
+- Depends: 3.4a. Human: yes (Resend account, API key and `APP_ORIGIN` in Supabase secrets; decision on sending domain). Model: Claude Opus 5.5.
 - Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno and calls the Resend REST API with `fetch` (no Resend SDK).
 - Platforms to verify: web.
 - Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/supabase-rls.mdc` and `.cursor/rules/edge-functions.mdc`.
@@ -400,7 +412,7 @@ Use one local password for all three. Do not commit it.
 ### 4.0 Versification data
 
 - [ ]
-- Depends: 3.5. Human: no
+- Depends: 3.5. Human: no. Model: Claude Sonnet 5.5.
 - Libraries: none.
 - Platforms to verify: none (unit tests).
 - Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md).
@@ -417,7 +429,7 @@ Use one local password for all three. Do not commit it.
 ### 4.1 Sessions schema
 
 - [ ]
-- Depends: 4.0. Human: no
+- Depends: 4.0. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -448,7 +460,7 @@ Use one local password for all three. Do not commit it.
 ### 4.2 Fetch passage
 
 - [ ]
-- Depends: 4.1, and `fixes.md` step 30 (ESV response parser). Human: yes (ESV API key in function secrets)
+- Depends: 4.1, and `fixes.md` step 30 (ESV response parser). Human: yes (ESV API key in function secrets). Model: Claude Opus 5.5.
 - Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno.
 - Platforms to verify: none (function calls through `npx supabase functions serve` or the deployed function).
 - External prerequisites: an ESV API key from api.esv.org, set with `npx supabase secrets set` in Elizabeth's terminal.
@@ -475,7 +487,7 @@ Use one local password for all three. Do not commit it.
 ### 4.3 Author a draft
 
 - [ ]
-- Depends: 4.2. Human: no
+- Depends: 4.2. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Requirements: leader creates a draft session, sets title and optional meeting time, adds one or more passages via `fetch-passage`, adds at least one member-visible resource.
@@ -489,7 +501,7 @@ Use one local password for all three. Do not commit it.
 ### 4.4 Publish and read
 
 - [ ]
-- Depends: 4.3. Human: no
+- Depends: 4.3. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Requirements: publish (`publish_session`) makes the session visible to members. Reader shows verses from `session_verses` in order, resources, meeting time if set, and required ESV copyright plus esv.org link. Published sessions stay open. Leaders can still add and remove passages and edit resources on a published session (`spec.md` §8.1).
@@ -509,7 +521,7 @@ Use one local password for all three. Do not commit it.
 ### 5.1 Posts schema
 
 - [ ]
-- Depends: 4.4. Human: no
+- Depends: 4.4. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md), [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -537,7 +549,7 @@ Use one local password for all three. Do not commit it.
 ### 5.2 Comment on a span
 
 - [ ]
-- Depends: 5.1, and `fixes.md` step 28 (text-anchor spike). Human: no
+- Depends: 5.1, and `fixes.md` step 28 (text-anchor spike). Human: no. Model: Claude Sonnet 5.5.
 - Libraries: none, unless decision 011 names one.
 - Platforms to verify: web and Expo Go (text selection).
 - Decision: [`docs/decisions/011-text-anchors.md`](docs/decisions/011-text-anchors.md) (written by `fixes.md` step 28).
@@ -552,7 +564,7 @@ Use one local password for all three. Do not commit it.
 ### 5.3 Replies
 
 - [ ]
-- Depends: 5.2. Human: no
+- Depends: 5.2. Human: no. Model: Claude Sonnet 5.5.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -570,7 +582,7 @@ Use one local password for all three. Do not commit it.
 ### 5.4 Question visibility
 
 - [ ]
-- Depends: 5.3. Human: no
+- Depends: 5.3. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/supabase-rls.mdc`.
@@ -589,7 +601,7 @@ Use one local password for all three. Do not commit it.
 ### 5.5 Ask questions
 
 - [ ]
-- Depends: 5.4. Human: no
+- Depends: 5.4. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Requirements: compose public or private question on a span. Public list visible to members. Private list visible to asker and leaders only. Asker can convert private → public. The leaders' active private list shows only questions whose asker is still a member (`spec.md` §5.2). Unanchored questions join the "Unanchored" list from 5.2.
@@ -606,7 +618,7 @@ Use one local password for all three. Do not commit it.
 ### 5.6 Reactions schema
 
 - [ ]
-- Depends: 5.5. Human: no
+- Depends: 5.5. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/008-reaction-counts.md`](docs/decisions/008-reaction-counts.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -628,7 +640,7 @@ Use one local password for all three. Do not commit it.
 ### 5.7 React to verses
 
 - [ ]
-- Depends: 5.6. Human: no
+- Depends: 5.6. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/008-reaction-counts.md`](docs/decisions/008-reaction-counts.md).
@@ -644,7 +656,7 @@ Use one local password for all three. Do not commit it.
 ### 5.8 Filter and moderate
 
 - [ ]
-- Depends: 5.7. Human: no
+- Depends: 5.7. Human: no. Model: Claude Sonnet 5.5.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -668,7 +680,7 @@ Use one local password for all three. Do not commit it.
 ### 6.1 Storage
 
 - [ ]
-- Depends: 5.8, and `fixes.md` step 29 (voice format spike). Human: no
+- Depends: 5.8, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database and storage tests).
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/012-voice-format.md`](docs/decisions/012-voice-format.md) (written by `fixes.md` step 29). Follow `.cursor/rules/supabase-rls.mdc`.
@@ -687,7 +699,7 @@ Use one local password for all three. Do not commit it.
 ### 6.2 Record and play
 
 - [ ]
-- Depends: 6.1, and `fixes.md` step 29 (voice format spike). Human: no
+- Depends: 6.1, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Sonnet 5.5.
 - Decision: [`docs/decisions/012-voice-format.md`](docs/decisions/012-voice-format.md) (written by `fixes.md` step 29).
 - Libraries: `expo-audio`. The web recorder uses the browser `MediaRecorder` API, with the fallback decision 012 names.
 - Platforms to verify: web (Chrome and Safari) and Expo Go.
@@ -700,7 +712,7 @@ Use one local password for all three. Do not commit it.
 ### 6.3 Teen restriction and mixed replies
 
 - [ ]
-- Depends: 6.2. Human: no
+- Depends: 6.2. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Requirements: teen sees no record control. Teen can reply in text to a voice item. Adult can reply with voice to a text item.
@@ -718,7 +730,7 @@ Use one local password for all three. Do not commit it.
 ### 7.1 Summary query
 
 - [ ]
-- Depends: 6.3. Human: no
+- Depends: 6.3. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Requirements: security-definer function, **leaders only**: verses ranked by comments/questions/reactions; reaction type totals; public items by location; private questions separated, with only those whose asker is still a member listed as active (decision 009); current members with vs without attributed posts (comments/questions only, never reactions). No `user_id` from `reactions`.
@@ -730,7 +742,7 @@ Use one local password for all three. Do not commit it.
 ### 7.2 Facilitate screen
 
 - [ ]
-- Depends: 7.1. Human: no
+- Depends: 7.1. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Requirements: `/facilitate` visible to leaders, 404 or redirect for members.
@@ -747,7 +759,7 @@ Use one local password for all three. Do not commit it.
 ### 8.1 Account deletion
 
 - [ ]
-- Depends: 7.2. Human: yes (delete the account by hand)
+- Depends: 7.2. Human: yes (delete the account by hand). Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: web.
 - External prerequisites: Supabase dashboard access to Auth users and Storage.
@@ -766,7 +778,7 @@ Use one local password for all three. Do not commit it.
 ### 8.2 Acceptance loop
 
 - [ ]
-- Depends: 8.1. Human: yes (run the click-through)
+- Depends: 8.1. Human: yes (run the click-through). Model: Composer 2.5 for `ACCEPTANCE.md`, then Grok 4.7 for fixes.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - External prerequisites: a phone with Expo Go, or a simulator.
@@ -779,7 +791,7 @@ Use one local password for all three. Do not commit it.
 ### 8.3 Evaluation web host
 
 - [ ]
-- Depends: 8.2. Human: yes (promote the 3.4a preview deploy)
+- Depends: 8.2. Human: yes (promote the 3.4a preview deploy). Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: web.
 - External prerequisites: the host account from 3.4a.
@@ -792,7 +804,7 @@ Use one local password for all three. Do not commit it.
 ### 8.4 Empty and error states
 
 - [ ]
-- Depends: 8.3. Human: no
+- Depends: 8.3. Human: no. Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Requirements: usable empty studies list, empty session, failed ESV fetch, failed invite, offline/sign-in error. Teen vs adult copy already correct. No redesign.
@@ -803,7 +815,7 @@ Use one local password for all three. Do not commit it.
 ### 8.5 Evaluation checklist
 
 - [ ]
-- Depends: 8.4. Human: yes
+- Depends: 8.4. Human: yes. Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: none (checklist).
 - External prerequisites: the current ESV API terms page and Supabase dashboard access.
