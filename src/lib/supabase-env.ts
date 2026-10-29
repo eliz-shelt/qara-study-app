@@ -23,6 +23,21 @@ export type SupabaseEnvResult =
   | { readonly ok: false; readonly message: string };
 
 /**
+ * Returns the project origin the Supabase client expects.
+ *
+ * The client appends `/rest/v1` and `/auth/v1` itself. The dashboard's REST
+ * URL already ends in `/rest/v1`, and using that value doubles the segment.
+ */
+export function supabaseProjectUrl(url: string): string {
+  const parsed = new URL(url);
+  const path = parsed.pathname.replace(/\/+$/, "");
+  if (path === "" || path === "/rest/v1") {
+    return parsed.origin;
+  }
+  return url;
+}
+
+/**
  * Reads the public Supabase URL and anon key from the environment.
  */
 export function readSupabaseEnv(): SupabaseEnvResult {
@@ -35,7 +50,11 @@ export function readSupabaseEnv(): SupabaseEnvResult {
     return { ok: false, message: MISSING_SUPABASE_ENV_MESSAGE };
   }
 
-  return { ok: true, url: parsed.data.url, anonKey: parsed.data.anonKey };
+  return {
+    ok: true,
+    url: supabaseProjectUrl(parsed.data.url),
+    anonKey: parsed.data.anonKey,
+  };
 }
 
 /** Human-readable error when public env is missing; null when valid. */

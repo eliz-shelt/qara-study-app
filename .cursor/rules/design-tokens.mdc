@@ -1,0 +1,29 @@
+---
+description: Cosmetic values live in global.css; screens use token names
+globs: app/**/*.tsx,src/**/*.tsx,app.json,global.css,tailwind.config.js
+alwaysApply: false
+---
+
+# Design tokens
+
+Decision: [`docs/decisions/011-design-tokens.md`](../../docs/decisions/011-design-tokens.md).
+
+Change the look in `global.css`. Do not put hex, raw rgb, or one-off font sizes in components. `tailwind.config.js` only maps names to those variables.
+
+- Use the token classes: `bg-background`, `text-foreground`, `text-muted`, `border-line`, `bg-accent`, `text-accent-foreground`, `bg-overlay`, `text-display`, `text-body`, `text-caption`, spacing `xs` through `xl`, `rounded-sm`, and `rounded-md`.
+- `border-line` is the field stroke. Do not reuse `muted` or `foreground` as a border color.
+- `bg-overlay` is the dim layer behind a popup. Do not use an opacity suffix on another color for that layer.
+- Arrange a screen when that screen is being built. Do not invent a layout for a screen that does not exist yet.
+- A palette change is an edit to `global.css`, not a rewrite of each screen.
+
+```tsx
+// ❌ BAD — color and type locked to this screen
+<View className="bg-[#F7F4EF]">
+  <Text className="text-[2rem] text-[#1C1917]">Qara</Text>
+</View>
+
+// ✅ GOOD — names from global.css
+<View className="bg-background px-lg">
+  <Text className="text-display text-foreground">Qara</Text>
+</View>
+```

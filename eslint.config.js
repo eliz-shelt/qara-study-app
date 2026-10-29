@@ -24,6 +24,7 @@ module.exports = defineConfig([
       "metro.config.js",
       "tailwind.config.js",
       "eslint.config.js",
+      "**/*.md",
     ],
   },
   {

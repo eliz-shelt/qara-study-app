@@ -5,23 +5,49 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
+      // Token values live in global.css. Decision 011.
       colors: {
-        background: "#F7F4EF",
-        foreground: "#1C1917",
-        muted: "#78716C",
-        accent: "#1D4E4A",
-        "accent-foreground": "#F7F4EF",
+        background: "var(--color-background)",
+        foreground: "var(--color-foreground)",
+        muted: "var(--color-muted)",
+        line: "var(--color-line)",
+        accent: "var(--color-accent)",
+        "accent-foreground": "var(--color-accent-foreground)",
+        overlay: "var(--color-overlay)",
       },
       fontSize: {
-        display: ["2rem", { lineHeight: "2.5rem", fontWeight: "600" }],
-        body: ["1rem", { lineHeight: "1.5rem", fontWeight: "400" }],
+        display: [
+          "var(--text-display-size)",
+          {
+            lineHeight: "var(--text-display-leading)",
+            fontWeight: "var(--text-display-weight)",
+          },
+        ],
+        body: [
+          "var(--text-body-size)",
+          {
+            lineHeight: "var(--text-body-leading)",
+            fontWeight: "var(--text-body-weight)",
+          },
+        ],
+        caption: [
+          "var(--text-caption-size)",
+          {
+            lineHeight: "var(--text-caption-leading)",
+            fontWeight: "var(--text-caption-weight)",
+          },
+        ],
       },
       spacing: {
-        xs: "0.25rem",
-        sm: "0.5rem",
-        md: "1rem",
-        lg: "1.5rem",
-        xl: "2rem",
+        xs: "var(--space-xs)",
+        sm: "var(--space-sm)",
+        md: "var(--space-md)",
+        lg: "var(--space-lg)",
+        xl: "var(--space-xl)",
+      },
+      borderRadius: {
+        sm: "var(--radius-sm)",
+        md: "var(--radius-md)",
       },
     },
   },

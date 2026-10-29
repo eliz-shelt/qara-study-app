@@ -170,7 +170,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.1 Profiles schema
 
-- [~]
+- [x]
 - Depends: 1.2. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
@@ -200,7 +200,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.2 Sign-up and Social Contract
 
-- [ ]
+- [~]
 - Depends: 2.1. Human: no. Model: Grok 4.7.
 - Libraries: none. The birthdate is a text field validated by Zod, so no date-picker library.
 - Platforms to verify: web and Expo Go.
