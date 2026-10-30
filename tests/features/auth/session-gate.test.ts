@@ -1,7 +1,9 @@
 import {
   isSafeReturnPath,
   joinReturnPath,
+  joinScreenActions,
   resolveGateDestination,
+  signUpHref,
 } from "../../../src/features/auth/model/session-gate";
 
 describe("isSafeReturnPath", () => {
@@ -36,6 +38,32 @@ describe("joinReturnPath", () => {
   it("builds the invite path", () => {
     expect(joinReturnPath("ABC23XYZ")).toBe("/join/ABC23XYZ");
   });
+});
+
+describe("joinScreenActions", () => {
+  it("offers sign-in and sign-up when signed out", () => {
+    expect(joinScreenActions(false)).toEqual(["sign-in", "sign-up"]);
+  });
+
+  it("offers studies when signed in", () => {
+    expect(joinScreenActions(true)).toEqual(["studies"]);
+  });
+});
+
+describe("signUpHref", () => {
+  it("keeps a safe invite return path", () => {
+    expect(signUpHref("/join/ABC23XYZ")).toEqual({
+      pathname: "/sign-up",
+      params: { returnTo: "/join/ABC23XYZ" },
+    });
+  });
+
+  it.each([undefined, "//evil.com", "https://evil.com", "/\\evil"])(
+    "drops unsafe returnTo %s",
+    (returnTo) => {
+      expect(signUpHref(returnTo)).toBe("/sign-up");
+    },
+  );
 });
 
 describe("resolveGateDestination", () => {

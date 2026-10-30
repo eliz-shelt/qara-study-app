@@ -74,6 +74,47 @@ export function joinReturnPath(code: string): string {
 }
 
 /**
+ * What the invite stub can offer. Sign-in and sign-up are only for someone
+ * who still needs an account. After that, those links return to this same
+ * invite, so a signed-in person gets Studies instead.
+ */
+export type JoinScreenAction = "sign-in" | "sign-up" | "studies";
+
+/**
+ * Actions for the invite stub at `/join/[code]`.
+ */
+export function joinScreenActions(
+  hasSession: boolean,
+): readonly JoinScreenAction[] {
+  if (hasSession) {
+    return ["studies"];
+  }
+  return ["sign-in", "sign-up"];
+}
+
+/**
+ * Where the sign-in screen sends someone who needs an account.
+ * A safe invite path is kept. Anything else is dropped.
+ */
+export type SignUpHref =
+  | "/sign-up"
+  | {
+      readonly pathname: "/sign-up";
+      readonly params: { readonly returnTo: string };
+    };
+
+/**
+ * Sign-up link from the sign-in screen. Keeps a safe `returnTo` and drops
+ * any other value so the invite path cannot be replaced by an open redirect.
+ */
+export function signUpHref(returnTo: string | undefined): SignUpHref {
+  if (returnTo !== undefined && isSafeReturnPath(returnTo)) {
+    return { pathname: "/sign-up", params: { returnTo } };
+  }
+  return "/sign-up";
+}
+
+/**
  * Removes a trailing slash except on the root path.
  */
 function normalizePath(pathname: string): string {

@@ -4,12 +4,12 @@ import {
   Platform,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/button";
+import { TextField } from "../../src/components/text-field";
 import { BirthdateField } from "../../src/features/auth/birthdate-field";
 import { formatBirthdate } from "../../src/features/auth/model/birthdate";
 import type { BirthdateParts } from "../../src/features/auth/model/birthdate";
@@ -21,30 +21,6 @@ import {
 import { SocialContractField } from "../../src/features/auth/social-contract-field";
 import type { SignUpField } from "../../src/features/auth/model/sign-up";
 import { useSignUp } from "../../src/features/auth/queries";
-
-/**
- * Props for one labeled text field on the sign-up form.
- */
-type SignUpTextFieldProps = {
-  /** Visible label and accessibility name. */
-  readonly label: string;
-  /** Current value. */
-  readonly value: string;
-  /** Called with the field's new text. */
-  readonly onChangeText: (value: string) => void;
-  /** Shown under the field when present. */
-  readonly error?: string | undefined;
-  /** Hides the value when true. */
-  readonly secureTextEntry?: boolean;
-  /** Platform autofill hint. */
-  readonly autoComplete?: "email" | "password-new" | "username" | "off";
-  /** Keyboard layout. */
-  readonly keyboardType?: "default" | "email-address";
-  /** Example shown while the field is empty. */
-  readonly placeholder?: string;
-  /** Extra description for the accessibility tree. */
-  readonly hint?: string;
-};
 
 /**
  * Account creation at `/sign-up`. One Auth call creates both profile rows.
@@ -113,7 +89,7 @@ export default function SignUpScreen() {
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
           <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
             <Text className="text-display text-foreground">Sign up</Text>
-            <SignUpTextField
+            <TextField
               autoComplete="email"
               error={fieldErrors.email}
               keyboardType="email-address"
@@ -125,7 +101,7 @@ export default function SignUpScreen() {
               value={email}
             />
             <View className="gap-xs">
-              <SignUpTextField
+              <TextField
                 autoComplete="password-new"
                 label="Password"
                 onChangeText={(value) => {
@@ -137,7 +113,7 @@ export default function SignUpScreen() {
               />
               <PasswordRequirements password={password} />
             </View>
-            <SignUpTextField
+            <TextField
               autoComplete="username"
               error={fieldErrors.displayName}
               label="Display name"
@@ -203,48 +179,6 @@ function PasswordRequirements({ password }: { readonly password: string }) {
           {check.met ? `✓ ${check.label}` : check.label}
         </Text>
       ))}
-    </View>
-  );
-}
-
-/**
- * Labeled text field used by the sign-up form.
- */
-function SignUpTextField({
-  label,
-  value,
-  onChangeText,
-  error,
-  secureTextEntry = false,
-  autoComplete = "off",
-  keyboardType = "default",
-  placeholder,
-  hint,
-}: SignUpTextFieldProps) {
-  return (
-    <View className="gap-xs">
-      <Text className="text-body text-foreground">{label}</Text>
-      <TextInput
-        accessibilityHint={hint}
-        accessibilityLabel={label}
-        autoCapitalize="none"
-        autoComplete={autoComplete}
-        autoCorrect={false}
-        className="rounded-md border border-line px-md py-sm text-body text-foreground placeholder:text-muted"
-        keyboardType={keyboardType}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        secureTextEntry={secureTextEntry}
-        value={value}
-      />
-      {error ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="text-body text-foreground"
-        >
-          {error}
-        </Text>
-      ) : null}
     </View>
   );
 }

@@ -200,7 +200,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.2 Sign-up and Social Contract
 
-- [~]
+- [x]
 - Depends: 2.1. Human: no. Model: Grok 4.7.
 - Libraries: none. The birthdate is a text field validated by Zod, so no date-picker library.
 - Platforms to verify: web and Expo Go.
@@ -222,7 +222,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.3 Sign-in and sign-out
 
-- [ ]
+- [x]
 - Depends: 2.2, and `fixes.md` steps 24 (native session persistence) and 26 (query cache on sign-out). Human: no. Model: Grok 4.7.
 - Libraries: `@react-native-async-storage/async-storage` (installed by `fixes.md` step 24, decision 010).
 - Platforms to verify: web and Expo Go.
