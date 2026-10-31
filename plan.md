@@ -253,7 +253,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.1 Studies schema
 
-- [ ]
+- [~]
 - Depends: 2.4. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
@@ -291,12 +291,12 @@ Use one local password for all three. Do not commit it.
 - Depends: 3.1. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
-- Requirements: adult creates a study and becomes its admin. Teen UI hides or rejects create. `/studies` lists memberships. `/studies/[studyId]` shows name, description, role.
+- Requirements: adult creates a study and becomes its admin. Teens never see Create Study: no entry point is shown, and the create route redirects a teen to `/studies` (Elizabeth, Oct 30, 2026). RLS still rejects a teen's `create_study`. `/studies` lists memberships. `/studies/[studyId]` shows name, description, role.
 - Do: create form that calls `create_study`, and the list. The server generates the shared invite code; the user never types it.
 - Do not: join flow or email.
 - Verify:
   1. Leader fixture creates "Test Study."
-  2. Teen create fails (UI and RLS).
+  2. The teen fixture sees no Create Study control, opening the create route directly redirects to `/studies`, and a direct `create_study` call fails.
   3. Member fixture sees no studies yet.
 - Done: an adult can create and open a study.
 
