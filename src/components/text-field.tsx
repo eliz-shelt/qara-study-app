@@ -35,6 +35,12 @@ export type TextFieldProps = {
   readonly onSubmitEditing?: () => void;
   /** Label for the keyboard submit key. */
   readonly returnKeyType?: "done" | "next" | "go";
+  /** Shows more than one line when true. */
+  readonly multiline?: boolean;
+  /** Platform capitalization. Defaults to none so emails and passwords stay as typed. */
+  readonly autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  /** Spelling suggestions. Defaults to off so account fields stay as typed. */
+  readonly autoCorrect?: boolean;
 };
 
 /**
@@ -53,6 +59,9 @@ export function TextField({
   textContentType,
   onSubmitEditing,
   returnKeyType,
+  multiline = false,
+  autoCapitalize = "none",
+  autoCorrect = false,
 }: TextFieldProps) {
   return (
     <View className="gap-xs">
@@ -60,16 +69,19 @@ export function TextField({
       <TextInput
         accessibilityHint={hint}
         accessibilityLabel={label}
-        autoCapitalize="none"
+        autoCapitalize={autoCapitalize}
         autoComplete={autoComplete}
-        autoCorrect={false}
+        autoCorrect={autoCorrect}
         className="rounded-md border border-line px-md py-sm text-body text-foreground placeholder:text-muted"
         keyboardType={keyboardType}
+        multiline={multiline}
+        numberOfLines={multiline ? 4 : 1}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmitEditing}
         placeholder={placeholder}
-        returnKeyType={returnKeyType}
+        returnKeyType={multiline ? undefined : returnKeyType}
         secureTextEntry={secureTextEntry}
+        textAlignVertical={multiline ? "top" : undefined}
         textContentType={textContentType}
         value={value}
       />

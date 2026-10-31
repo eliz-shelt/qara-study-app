@@ -1,10 +1,21 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { useState, type ReactNode } from "react";
+import { ScrollView, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Button } from "../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../src/components/coming-soon-screen";
 import { readUuidParam } from "../../../../src/lib/route-params";
+import {
+  STUDIES_MESSAGES,
+  STUDIES_PATH,
+  studyRoleLabel,
+} from "../../../../src/features/studies/model/study-membership";
+import type { StudyMembership } from "../../../../src/features/studies/model/study-membership";
+import { useStudyMembership } from "../../../../src/features/studies/queries";
 
 /**
- * Study home stub at `/studies/[studyId]`.
+ * Study home at `/studies/[studyId]`. Shows the name, description, and role.
  */
 export default function StudyScreen() {
   const params = useLocalSearchParams<{ studyId: string }>();
@@ -19,5 +30,111 @@ export default function StudyScreen() {
     );
   }
 
-  return <ComingSoonScreen title="Study" detail={`Study ${studyId.value}`} />;
+  return <StudyHome studyId={studyId.value} />;
+}
+
+/**
+ * Loads one membership and shows it, or explains why it cannot be shown.
+ */
+function StudyHome({ studyId }: { readonly studyId: string }) {
+  const membership = useStudyMembership(studyId);
+  const router = useRouter();
+  const [retryMessage, setRetryMessage] = useState<string | null>(null);
+
+  /** Returns to the studies list. */
+  function onBack(): void {
+    const href: unknown = STUDIES_PATH;
+    router.replace(href as Href);
+  }
+
+  if (membership.isPending) {
+    return (
+      <StudyFrame onBack={onBack}>
+        <Text className="text-body text-muted">Loading study…</Text>
+      </StudyFrame>
+    );
+  }
+
+  if (membership.isError) {
+    return (
+      <StudyFrame onBack={onBack}>
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {retryMessage ?? STUDIES_MESSAGES.couldNotLoadStudy}
+        </Text>
+        <Button
+          label="Try again"
+          onPress={() => {
+            setRetryMessage(null);
+            membership.refetch().catch(() => {
+              setRetryMessage(STUDIES_MESSAGES.couldNotLoadStudy);
+            });
+          }}
+        />
+      </StudyFrame>
+    );
+  }
+
+  if (membership.data === null || membership.data === undefined) {
+    return (
+      <StudyFrame onBack={onBack}>
+        <Text className="text-body text-foreground">
+          {STUDIES_MESSAGES.unavailable}
+        </Text>
+      </StudyFrame>
+    );
+  }
+
+  return (
+    <StudyFrame onBack={onBack}>
+      <StudyDetails membership={membership.data} />
+    </StudyFrame>
+  );
+}
+
+/**
+ * Name, description, and the signed-in person's role.
+ */
+function StudyDetails({
+  membership,
+}: {
+  readonly membership: StudyMembership;
+}) {
+  return (
+    <View className="gap-sm">
+      <Text className="text-display text-foreground">{membership.name}</Text>
+      {membership.description ? (
+        <Text className="text-body text-foreground">
+          {membership.description}
+        </Text>
+      ) : null}
+      <Text className="text-body text-muted">
+        Your role: {studyRoleLabel(membership.role)}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Shared chrome for the study home: a way back, then the page body.
+ */
+function StudyFrame({
+  onBack,
+  children,
+}: {
+  readonly onBack: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <SafeAreaView className="flex-1 bg-background">
+      <ScrollView className="flex-1">
+        <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
+          <Button label="Studies" onPress={onBack} />
+          {children}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
 }

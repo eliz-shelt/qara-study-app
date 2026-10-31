@@ -253,7 +253,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.1 Studies schema
 
-- [~]
+- [x]
 - Depends: 2.4. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
@@ -287,7 +287,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.2 Create and list studies
 
-- [ ]
+- [x]
 - Depends: 3.1. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
