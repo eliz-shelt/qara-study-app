@@ -237,7 +237,7 @@ Use one local password for all three. Do not commit it.
 
 ### 2.4 Fixture accounts
 
-- [ ]
+- [x]
 - Depends: 2.3. Human: yes (create the three users in the UI). Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: web.
@@ -524,10 +524,10 @@ Use one local password for all three. Do not commit it.
 - Depends: 4.4. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
-- Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md), [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md), [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md), [`docs/decisions/012-text-anchors.md`](docs/decisions/012-text-anchors.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
   - `posts` holds comments and questions: `id`, `session_id` FK `sessions` `on delete cascade`, nullable `author_id` FK `auth.users` `on delete set null`, `kind` `comment` \| `question`, `visibility` `public` \| `private`, `body`, nullable `audio_path` (used in Phase 6), `start_ref`, `start_offset`, `end_ref`, `end_offset`, `created_at`, `updated_at`. Indexes on `session_id` and `author_id`.
-  - CHECKs: `kind = 'comment'` implies `visibility = 'public'`; `start_ref` and `end_ref` are in the same book; (`start_ref`, `start_offset`) is not after (`end_ref`, `end_offset`); offsets are non-negative character offsets into each verse's plain text.
+  - CHECKs: `kind = 'comment'` implies `visibility = 'public'`; `start_ref` and `end_ref` are in the same book; (`start_ref`, `start_offset`) is not after (`end_ref`, `end_offset`); offsets are non-negative character offsets into each verse's plain text, with `end_offset` exclusive. The client sends offsets at word boundaries (decision 012); the database enforces only these character rules.
   - Anchors reference `session_id` plus `verse_ref`, never `passages` or `esv_verses`. `private.session_covers(session_id, verse_ref)` is true when a passage of the session covers the ref.
   - `private.can_read_post(post_id)`: `stable security definer`. In this step: the session is published and the caller is a member. 5.4 adds the private-question rule.
   - RLS in this step: members read public comments of published sessions in their study. Members insert comments with `author_id = (select auth.uid())`, `kind = 'comment'`, on a published session, with both anchor refs covered by the session. Authors update `body` only (column grant). Authors and the study's leaders delete.
@@ -550,11 +550,11 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 5.1, and `fixes.md` step 28 (text-anchor spike). Human: no. Model: Claude Sonnet 5.5.
-- Libraries: none, unless decision 011 names one.
+- Libraries: none (decision 012).
 - Platforms to verify: web and Expo Go (text selection).
-- Decision: [`docs/decisions/011-text-anchors.md`](docs/decisions/011-text-anchors.md) (written by `fixes.md` step 28).
-- Requirements: member selects a subset of displayed text, types a comment, sees it near the anchor with display name. The anchor is `{ startRef, startOffset, endRef, endOffset }`. Posts whose anchor the session no longer covers appear in an "Unanchored" list on the reader instead of disappearing (`spec.md` §8.1).
-- Do: selection + compose + list on the reader, using the interaction chosen in decision 011. Reuse verse components if they already exist.
+- Decision: [`docs/decisions/012-text-anchors.md`](docs/decisions/012-text-anchors.md) (written by `fixes.md` step 28).
+- Requirements: member selects a span by tapping a start word and an end word, types a comment, and sees it near the anchor with display name. Native long-press selection is not used; iOS does not report its range (decision 012). The anchor is `{ startRef, startOffset, endRef, endOffset }`. Posts whose anchor the session no longer covers appear in an "Unanchored" list on the reader instead of disappearing (`spec.md` §8.1).
+- Do: tap selection + compose + list on the reader, as decision 012 describes. Copy the pure model and its tests from branch `spike/text-anchors`. Reuse verse components if they already exist.
 - Do not: replies, questions, or voice.
 - Verify:
   1. Member posts on a phrase in John 1:1; leader sees author display name and the highlighted span.

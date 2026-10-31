@@ -586,14 +586,14 @@ A spike is a short experiment that answers one technical question. Unless a step
 
 ### 28 Spike: text anchors
 
-- [ ]
+- [x]
 - Fixes: S8. Gate: `plan.md` 2.3 is `- [x]`. Depends: 27. Human: yes (device check). Model: Claude Sonnet 5.5.
 - Problem: React Native `<Text selectable>` allows copying, but iOS and Android expose no selection-range events, and `plan.md` 5.2 needs a selected span.
 - Requirements:
   - On branch `spike/text-anchors`, a screen renders five verses of public-domain text (World English Bible, not ESV) as word tokens. The user taps a start word and an end word; the span highlights; the screen prints `{ startRef, startOffset, endRef, endOffset }` as character offsets into each verse's plain text.
   - Also confirm the native long-press limitation directly.
   - Test on web, iOS Expo Go, and Android if available.
-- Do: write `docs/decisions/011-text-anchors.md` with the findings and the chosen interaction. Update `plan.md` 5.1 and 5.2 to match.
+- Do: write `docs/decisions/012-text-anchors.md` (011 was taken by design tokens) with the findings and the chosen interaction. Update `plan.md` 5.1 and 5.2 to match.
 - Verify: Elizabeth selects a phrase on web and in Expo Go and sees correct anchor output.
 - Done: the core interaction is proven before its schema is written.
 
