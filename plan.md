@@ -683,11 +683,11 @@ Use one local password for all three. Do not commit it.
 - Depends: 5.8, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database and storage tests).
-- Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/012-voice-format.md`](docs/decisions/012-voice-format.md) (written by `fixes.md` step 29). Follow `.cursor/rules/supabase-rls.mdc`.
+- Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/013-voice-format.md`](docs/decisions/013-voice-format.md). Follow `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
-  - Private bucket `voice`. Path `{study_id}/{session_id}/{post_or_reply_id}.{ext}`, with the extension from decision 012 (AAC/M4A is the starting hypothesis).
+  - Private bucket `voice`. Path `{study_id}/{session_id}/{post_or_reply_id}.{ext}`, with the extension from decision 013 (`m4a`; AAC audio, `audio/mp4`).
   - Read: a member who can read the post or reply the object belongs to (`private.can_read_post`), so a private question's audio is as private as its text.
-  - Upload: the author of that post or reply, who is a member and `private.is_adult`. Teens cannot upload.
+  - Upload: the author of that post or reply, who is a member and `private.is_adult`. Teens cannot upload. The bucket allows only `audio/mp4` and sets a file size limit that fits 90 seconds of AAC.
   - Delete: the author or the study's leaders.
   - The author sets `audio_path` through a column grant after upload. A CHECK requires `body` or `audio_path` on posts and replies.
   - Storage objects do not cascade. Before deleting a post, reply, session, or study, the client removes its voice objects; a failed object delete stops the row delete.
@@ -700,11 +700,11 @@ Use one local password for all three. Do not commit it.
 
 - [ ]
 - Depends: 6.1, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Sonnet 5.5.
-- Decision: [`docs/decisions/012-voice-format.md`](docs/decisions/012-voice-format.md) (written by `fixes.md` step 29).
-- Libraries: `expo-audio`. The web recorder uses the browser `MediaRecorder` API, with the fallback decision 012 names.
+- Decision: [`docs/decisions/013-voice-format.md`](docs/decisions/013-voice-format.md).
+- Libraries: `expo-audio`. The web recorder uses the browser `MediaRecorder` API, with the fallback decision 013 names.
 - Platforms to verify: web (Chrome and Safari) and Expo Go.
-- Requirements: adult can attach a short voice memo to a comment, question, or reply, and play it back. Format and maximum duration (90 seconds or less) come from decision 012. Text still allowed.
-- Do: `expo-audio` on native; web `MediaRecorder` per decision 012. Upload after the post or reply row exists.
+- Requirements: adult can attach a short voice memo to a comment, question, or reply, and play it back. Format is AAC/M4A (`audio/mp4`) on every platform and the maximum duration is 90 seconds (decision 013). Text still allowed.
+- Do: `expo-audio` with the `HIGH_QUALITY` preset on native; web `MediaRecorder` with `mimeType: "audio/mp4"`. Hide the record control and show a text-only message when `MediaRecorder.isTypeSupported("audio/mp4")` is false. Stop recording at 90 seconds. Upload after the post or reply row exists.
 - Do not: teen recorder. Do not images.
 - Verify: adult member records on a comment; adult leader plays it on web or device.
 - Done: adult voice works.

@@ -599,7 +599,7 @@ A spike is a short experiment that answers one technical question. Unless a step
 
 ### 29 Spike: voice format across platforms
 
-- [ ]
+- [x]
 - Fixes: P4. Gate: `plan.md` 2.3 is `- [x]`. Depends: 28. Human: yes (devices, temporary bucket). Model: Claude Sonnet 5.5.
 - Libraries: `expo-audio` (spike branch only).
 - Problem: web `MediaRecorder` produces WebM/Opus on Chrome and MP4/AAC on Safari, and WebM/Opus playback on iOS is unreliable.
@@ -607,7 +607,7 @@ A spike is a short experiment that answers one technical question. Unless a step
   - On branch `spike/voice`, record 10 seconds on iOS Expo Go, Chrome, Safari, and Android if available. Play every recording on every other platform.
   - Record `MediaRecorder.isTypeSupported("audio/mp4")` for Chrome and Safari.
   - Move files through a temporary private bucket that Elizabeth creates in the dashboard and deletes after the spike. No keys in code.
-- Do: write `docs/decisions/012-voice-format.md` with the full record-versus-playback matrix, the chosen format (AAC/M4A everywhere is the starting hypothesis), the maximum duration (90 seconds or less), and the web fallback when MP4 recording is unsupported. Update `plan.md` 6.1 and 6.2.
+- Do: write `docs/decisions/013-voice-format.md` (012 was taken by text anchors) with the full record-versus-playback matrix, the chosen format (AAC/M4A everywhere is the starting hypothesis), the maximum duration (90 seconds or less), and the web fallback when MP4 recording is unsupported. Update `plan.md` 6.1 and 6.2.
 - Verify: every cell of the matrix is filled.
 - Done: voice memos will play for every member.
 - School version: the matrix covers only the platforms evaluators will use: Chrome, Safari, and iOS Expo Go. Add Android only if an evaluator uses it.
