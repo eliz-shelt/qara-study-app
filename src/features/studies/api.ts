@@ -8,6 +8,18 @@ import type {
   CreateStudyFormInput,
   CreateStudyResult,
 } from "./model/create-study";
+import {
+  JOIN_MESSAGES,
+  joinResultFromRows,
+  knownJoinErrorMessage,
+  parseInviteCode,
+  previewResultFromRows,
+} from "./model/join-study";
+import type {
+  JoinStudyInput,
+  JoinStudyResult,
+  PreviewInviteResult,
+} from "./model/join-study";
 import { StudiesRequestError } from "./model/studies-error";
 import {
   sortStudyMemberships,
@@ -148,4 +160,80 @@ export async function createStudy(
   }
 
   return { ok: true, studyId: data };
+}
+
+/**
+ * Shared invite code for a study, or null when this person cannot read one.
+ * Leaders and admins can read it. Members receive no row.
+ */
+export async function fetchSharedInviteCode(
+  studyId: string,
+): Promise<string | null> {
+  const { data, error } = await getSupabase()
+    .from("invites")
+    .select("code")
+    .eq("study_id", studyId)
+    .is("email", null)
+    .is("revoked_at", null)
+    .maybeSingle();
+
+  if (error) {
+    throw new StudiesRequestError(STUDIES_MESSAGES.couldNotLoadInvite);
+  }
+
+  return data?.code ?? null;
+}
+
+/**
+ * Loads the study name and Study Social Contract for a code.
+ * An unusable code returns a message and reveals nothing else.
+ */
+export async function previewInvite(
+  code: string,
+): Promise<PreviewInviteResult> {
+  const parsed = parseInviteCode(code);
+  if (!parsed.ok) {
+    return { ok: false, formMessage: parsed.message };
+  }
+
+  const { data, error } = await getSupabase().rpc("preview_invite", {
+    code: parsed.code,
+  });
+
+  if (error) {
+    const known = knownJoinErrorMessage(error);
+    if (known) {
+      return { ok: false, formMessage: known };
+    }
+    throw new StudiesRequestError(JOIN_MESSAGES.couldNotPreview);
+  }
+
+  return previewResultFromRows(data);
+}
+
+/**
+ * Joins the study for a code. The database writes the membership.
+ */
+export async function joinStudy(
+  input: JoinStudyInput,
+): Promise<JoinStudyResult> {
+  const parsed = parseInviteCode(input.code);
+  if (!parsed.ok) {
+    return { ok: false, formMessage: parsed.message };
+  }
+
+  const { data, error } = await getSupabase().rpc("join_study", {
+    code: parsed.code,
+    acknowledged_contract: input.acknowledgedContract,
+  });
+
+  if (error) {
+    const known = knownJoinErrorMessage(error);
+    if (known) {
+      return { ok: false, formMessage: known };
+    }
+    throw new StudiesRequestError(JOIN_MESSAGES.couldNotJoin);
+  }
+
+  return joinResultFromRows(data);
 }

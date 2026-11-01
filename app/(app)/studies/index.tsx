@@ -4,10 +4,13 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../src/components/button";
+import { TextField } from "../../../src/components/text-field";
+import { joinReturnPath } from "../../../src/features/auth/model/session-gate";
 import { SIGN_OUT_MESSAGES } from "../../../src/features/auth/model/sign-out";
 import { useSignOut } from "../../../src/features/auth/queries";
 import { useSignedInEmail } from "../../../src/features/auth/use-signed-in-email";
 import { canCreateStudy } from "../../../src/features/studies/model/create-study";
+import { parseInviteCode } from "../../../src/features/studies/model/join-study";
 import {
   CREATE_STUDY_PATH,
   STUDIES_MESSAGES,
@@ -65,6 +68,7 @@ export default function StudiesScreen() {
           {showCreate ? (
             <Button label="Create Study" onPress={onCreate} />
           ) : null}
+          <JoinByCode />
           {birthdate.isError ? (
             <Text
               accessibilityLiveRegion="polite"
@@ -100,6 +104,45 @@ export default function StudiesScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/**
+ * Code field that opens `/join/[code]`. The join screen checks the code.
+ */
+function JoinByCode() {
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  /** Opens the invite screen when the code has the right format. */
+  function onJoin(): void {
+    const parsed = parseInviteCode(code);
+    if (!parsed.ok) {
+      setError(parsed.message);
+      return;
+    }
+    const href: unknown = joinReturnPath(parsed.code);
+    router.push(href as Href);
+  }
+
+  return (
+    <View className="gap-sm">
+      <Text className="text-body text-foreground">Join a study</Text>
+      <TextField
+        autoCapitalize="characters"
+        error={error ?? undefined}
+        label="Invite code"
+        onChangeText={(value) => {
+          setCode(value);
+          setError(null);
+        }}
+        onSubmitEditing={onJoin}
+        returnKeyType="go"
+        value={code}
+      />
+      <Button label="Join" onPress={onJoin} />
+    </View>
   );
 }
 

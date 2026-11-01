@@ -1,18 +1,23 @@
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { Link, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../src/components/coming-soon-screen";
+import { joinReturnPath } from "../../../../src/features/auth/model/session-gate";
 import { readUuidParam } from "../../../../src/lib/route-params";
 import {
+  isStudyLeader,
   STUDIES_MESSAGES,
   STUDIES_PATH,
   studyRoleLabel,
 } from "../../../../src/features/studies/model/study-membership";
 import type { StudyMembership } from "../../../../src/features/studies/model/study-membership";
-import { useStudyMembership } from "../../../../src/features/studies/queries";
+import {
+  useSharedInvite,
+  useStudyMembership,
+} from "../../../../src/features/studies/queries";
 
 /**
  * Study home at `/studies/[studyId]`. Shows the name, description, and role.
@@ -113,6 +118,67 @@ function StudyDetails({
       <Text className="text-body text-muted">
         Your role: {studyRoleLabel(membership.role)}
       </Text>
+      {isStudyLeader(membership.role) ? (
+        <SharedInvite studyId={membership.id} />
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Shared invite code and `/join/<code>` link. Members never mount this.
+ */
+function SharedInvite({ studyId }: { readonly studyId: string }) {
+  const invite = useSharedInvite(studyId, true);
+  const [retryMessage, setRetryMessage] = useState<string | null>(null);
+
+  if (invite.isPending) {
+    return <Text className="text-body text-muted">Loading invite…</Text>;
+  }
+
+  if (invite.isError) {
+    return (
+      <View className="gap-sm">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {retryMessage ?? STUDIES_MESSAGES.couldNotLoadInvite}
+        </Text>
+        <Button
+          label="Try again"
+          onPress={() => {
+            setRetryMessage(null);
+            invite.refetch().catch(() => {
+              setRetryMessage(STUDIES_MESSAGES.couldNotLoadInvite);
+            });
+          }}
+        />
+      </View>
+    );
+  }
+
+  if (!invite.data) {
+    return (
+      <Text className="text-body text-foreground">
+        This study has no shared invite.
+      </Text>
+    );
+  }
+
+  const href: unknown = joinReturnPath(invite.data);
+
+  return (
+    <View className="gap-xs">
+      <Text className="text-body text-foreground">Invite code</Text>
+      <Text className="text-body text-foreground" selectable>
+        {invite.data}
+      </Text>
+      <Link href={href as Href}>
+        <Text className="text-body text-accent">
+          {joinReturnPath(invite.data)}
+        </Text>
+      </Link>
     </View>
   );
 }

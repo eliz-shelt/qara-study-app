@@ -302,7 +302,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.3 Join by code and link
 
-- [ ]
+- [x]
 - Depends: 3.2. Human: no. Model: Claude Opus 5.5 for the migration and database tests, then Grok 4.7 for the UI.
 - Libraries: none.
 - Platforms to verify: web and Expo Go (deep links).

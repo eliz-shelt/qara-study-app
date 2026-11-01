@@ -4,13 +4,17 @@ import { useAuthSession } from "../auth/use-auth-session";
 import {
   createStudy,
   fetchOwnBirthdate,
+  fetchSharedInviteCode,
   fetchStudyMembership,
+  joinStudy,
   listStudyMemberships,
+  previewInvite,
 } from "./api";
 import type {
   CreateStudyFormInput,
   CreateStudyResult,
 } from "./model/create-study";
+import type { JoinStudyInput, JoinStudyResult } from "./model/join-study";
 import { StudiesRequestError } from "./model/studies-error";
 import { STUDIES_MESSAGES } from "./model/study-membership";
 
@@ -108,6 +112,91 @@ export function useOwnBirthdate() {
       return fetchOwnBirthdate(userId);
     },
   });
+}
+
+/**
+ * Query key for one study's shared invite. The user id keeps one person's
+ * cache from being read as another's.
+ */
+export function sharedInviteQueryKey(
+  userId: string,
+  studyId: string,
+): readonly ["shared-invite", string, string] {
+  return ["shared-invite", userId, studyId];
+}
+
+/**
+ * Query key for an invite preview. The code is public, so the key has no user id.
+ */
+export function invitePreviewQueryKey(
+  code: string,
+): readonly ["invite-preview", string] {
+  return ["invite-preview", code];
+}
+
+/**
+ * Shared invite code. Disabled unless the caller is a leader of this study.
+ */
+export function useSharedInvite(studyId: string, enabled: boolean) {
+  const userId = useSignedInUserId();
+  return useQuery({
+    queryKey: userId
+      ? sharedInviteQueryKey(userId, studyId)
+      : ["shared-invite", "signed-out", studyId],
+    enabled: enabled && userId !== null,
+    queryFn: () => {
+      if (userId === null) {
+        throw new StudiesRequestError(STUDIES_MESSAGES.couldNotLoadInvite);
+      }
+      return fetchSharedInviteCode(studyId);
+    },
+  });
+}
+
+/**
+ * Study name and contract for an invite code. Works signed in or out.
+ */
+export function useInvitePreview(code: string) {
+  return useQuery({
+    queryKey: invitePreviewQueryKey(code),
+    queryFn: () => previewInvite(code),
+  });
+}
+
+/**
+ * Join action exposed to the screen.
+ */
+export type UseJoinStudy = {
+  /** True while a join request is in flight. */
+  readonly isSubmitting: boolean;
+  /** Joins the study for a code and returns where to go next. */
+  readonly submit: (input: JoinStudyInput) => Promise<JoinStudyResult>;
+};
+
+/**
+ * Joins a study and refreshes that user's membership list and study home.
+ */
+export function useJoinStudy(): UseJoinStudy {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: joinStudy,
+    onSuccess: (result) => {
+      if (!result.ok) {
+        return;
+      }
+      // Match every membership key. This client holds one user, and the
+      // session id may not be ready in this hook yet.
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["study-memberships"] }),
+        queryClient.invalidateQueries({ queryKey: ["study-membership"] }),
+      ]);
+    },
+  });
+
+  return {
+    isSubmitting: mutation.isPending,
+    submit: (input) => mutation.mutateAsync(input),
+  };
 }
 
 /**

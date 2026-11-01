@@ -1,5 +1,6 @@
 import {
   CREATE_STUDY_PATH,
+  isStudyLeader,
   sortStudyMemberships,
   STUDIES_PATH,
   studyPath,
@@ -81,5 +82,11 @@ describe("study paths and role labels", () => {
     expect(studyRoleLabel("member")).toBe("Member");
     expect(studyRoleLabel("leader")).toBe("Leader");
     expect(studyRoleLabel("admin")).toBe("Admin");
+  });
+
+  it("treats leaders and admins as leaders", () => {
+    expect(isStudyLeader("member")).toBe(false);
+    expect(isStudyLeader("leader")).toBe(true);
+    expect(isStudyLeader("admin")).toBe(true);
   });
 });

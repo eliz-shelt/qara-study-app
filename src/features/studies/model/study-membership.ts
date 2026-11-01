@@ -60,6 +60,7 @@ export const STUDIES_MESSAGES = {
   unavailable: "This study is not available.",
   couldNotCheckAge:
     "Could not check whether you can create a study. Try again.",
+  couldNotLoadInvite: "Could not load the invite code. Try again.",
   empty: "You have no studies yet.",
 } as const;
 
@@ -75,6 +76,14 @@ export function isStudyRole(value: string): value is StudyRole {
  */
 export function studyRoleLabel(role: StudyRole): string {
   return STUDY_ROLE_LABELS[role];
+}
+
+/**
+ * True for a leader or an admin. Admins are leaders with extra powers, and
+ * both can read the shared invite.
+ */
+export function isStudyLeader(role: StudyRole): boolean {
+  return role === "leader" || role === "admin";
 }
 
 /**
