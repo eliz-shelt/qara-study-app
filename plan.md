@@ -329,7 +329,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.4 Roles and removal
 
-- [ ]
+- [x]
 - Depends: 3.3. Human: no. Model: Claude Opus 5.5 for the migration and database tests, then Grok 4.7 for the UI.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
@@ -362,7 +362,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.4a Preview web deploy
 
-- [ ]
+- [x]
 - Depends: 3.4. Human: yes (choose Vercel or EAS Hosting and deploy). Model: Composer 2.5.
 - Libraries: none. If the chosen host needs a CLI, stop and ask before adding it.
 - Platforms to verify: web.

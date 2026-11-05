@@ -203,9 +203,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      allow_rejoin: {
+        Args: { study_id: string; user_id: string }
+        Returns: undefined
+      }
       create_study: {
         Args: { description?: string; name: string; social_contract?: string }
         Returns: string
+      }
+      delete_study: { Args: { study_id: string }; Returns: undefined }
+      grant_admin: {
+        Args: { study_id: string; user_id: string }
+        Returns: undefined
+      }
+      grant_leader: {
+        Args: { study_id: string; user_id: string }
+        Returns: undefined
       }
       is_display_name_available: { Args: { name: string }; Returns: boolean }
       join_study: {
@@ -215,6 +228,15 @@ export type Database = {
           study_id: string
         }[]
       }
+      leave_study: { Args: { study_id: string }; Returns: undefined }
+      list_study_removals: {
+        Args: { study_id: string }
+        Returns: {
+          display_name: string
+          removed_at: string
+          user_id: string
+        }[]
+      }
       preview_invite: {
         Args: { code: string }
         Returns: {
@@ -222,6 +244,15 @@ export type Database = {
           social_contract: string
         }[]
       }
+      remove_member: {
+        Args: { study_id: string; user_id: string }
+        Returns: undefined
+      }
+      revoke_leader: {
+        Args: { study_id: string; user_id: string }
+        Returns: undefined
+      }
+      step_down_admin: { Args: { study_id: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

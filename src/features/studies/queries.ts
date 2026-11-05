@@ -2,12 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthSession } from "../auth/use-auth-session";
 import {
+  changeStudyRole,
   createStudy,
   fetchOwnBirthdate,
   fetchSharedInviteCode,
   fetchStudyMembership,
   joinStudy,
+  listStudyMembers,
   listStudyMemberships,
+  listStudyRemovals,
   previewInvite,
 } from "./api";
 import type {
@@ -17,6 +20,8 @@ import type {
 import type { JoinStudyInput, JoinStudyResult } from "./model/join-study";
 import { StudiesRequestError } from "./model/studies-error";
 import { STUDIES_MESSAGES } from "./model/study-membership";
+import { ROLE_MESSAGES } from "./model/study-roles";
+import type { RoleChange, RoleChangeResult } from "./model/study-roles";
 
 /**
  * Create action exposed to the screen.
@@ -220,6 +225,104 @@ export function useCreateStudy(): UseCreateStudy {
   return {
     isSubmitting: mutation.isPending,
     submit: (input) => mutation.mutateAsync(input),
+  };
+}
+
+/**
+ * Query key for one study's member list.
+ */
+export function studyMembersQueryKey(
+  userId: string,
+  studyId: string,
+): readonly ["study-members", string, string] {
+  return ["study-members", userId, studyId];
+}
+
+/**
+ * Query key for one study's removed list.
+ */
+export function studyRemovalsQueryKey(
+  userId: string,
+  studyId: string,
+): readonly ["study-removals", string, string] {
+  return ["study-removals", userId, studyId];
+}
+
+/**
+ * Everyone in a study. Disabled until the session user id exists.
+ */
+export function useStudyMembers(studyId: string) {
+  const userId = useSignedInUserId();
+  return useQuery({
+    queryKey: userId
+      ? studyMembersQueryKey(userId, studyId)
+      : ["study-members", "signed-out", studyId],
+    enabled: userId !== null,
+    queryFn: () => {
+      if (userId === null) {
+        throw new StudiesRequestError(ROLE_MESSAGES.couldNotLoadMembers);
+      }
+      return listStudyMembers(studyId, userId);
+    },
+  });
+}
+
+/**
+ * People removed from a study. Disabled unless the caller is a leader.
+ */
+export function useStudyRemovals(studyId: string, enabled: boolean) {
+  const userId = useSignedInUserId();
+  return useQuery({
+    queryKey: userId
+      ? studyRemovalsQueryKey(userId, studyId)
+      : ["study-removals", "signed-out", studyId],
+    enabled: enabled && userId !== null,
+    queryFn: () => {
+      if (userId === null) {
+        throw new StudiesRequestError(ROLE_MESSAGES.couldNotLoadRemovals);
+      }
+      return listStudyRemovals(studyId);
+    },
+  });
+}
+
+/**
+ * Role-change action exposed to the screen.
+ */
+export type UseChangeStudyRole = {
+  /** True while a change is in flight. */
+  readonly isSubmitting: boolean;
+  /** Applies one change and returns whether it worked. */
+  readonly submit: (change: RoleChange) => Promise<RoleChangeResult>;
+};
+
+/**
+ * Changes a role or membership, then refreshes every study query that the
+ * change can affect: lists, roles, removals, and the rotated invite.
+ */
+export function useChangeStudyRole(): UseChangeStudyRole {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: changeStudyRole,
+    onSuccess: (result) => {
+      if (!result.ok) {
+        return;
+      }
+      return Promise.all(
+        [
+          "study-memberships",
+          "study-membership",
+          "study-members",
+          "study-removals",
+          "shared-invite",
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      );
+    },
+  });
+
+  return {
+    isSubmitting: mutation.isPending,
+    submit: (change) => mutation.mutateAsync(change),
   };
 }
 

@@ -11,6 +11,7 @@ module.exports = defineConfig([
   eslintConfigPrettier,
   {
     ignores: [
+      "dist/**",
       "node_modules/**",
       ".tools/**",
       ".tmp/**",

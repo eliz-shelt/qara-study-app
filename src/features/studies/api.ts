@@ -1,3 +1,5 @@
+import type { PostgrestError } from "@supabase/supabase-js";
+
 import { getSupabase } from "../../lib/supabase";
 import {
   createStudyRequestFailure,
@@ -27,6 +29,18 @@ import {
   toStudyMembership,
 } from "./model/study-membership";
 import type { StudyMembership } from "./model/study-membership";
+import {
+  knownRoleChangeErrorMessage,
+  ROLE_MESSAGES,
+  toRemovedMembers,
+  toStudyMembers,
+} from "./model/study-roles";
+import type {
+  RemovedMember,
+  RoleChange,
+  RoleChangeResult,
+  StudyMember,
+} from "./model/study-roles";
 
 /**
  * Lists the signed-in user's studies. Members can read every member row of
@@ -236,4 +250,120 @@ export async function joinStudy(
   }
 
   return joinResultFromRows(data);
+}
+
+/**
+ * Lists everyone in a study with their display name and role.
+ * Members read co-members' names, so this needs no privileged call.
+ */
+export async function listStudyMembers(
+  studyId: string,
+  viewerUserId: string,
+): Promise<readonly StudyMember[]> {
+  const supabase = getSupabase();
+  const { data: memberRows, error: memberError } = await supabase
+    .from("study_members")
+    .select("user_id, role")
+    .eq("study_id", studyId);
+
+  if (memberError) {
+    throw new StudiesRequestError(ROLE_MESSAGES.couldNotLoadMembers);
+  }
+
+  const { data: profileRows, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, display_name")
+    .in(
+      "id",
+      memberRows.map((row) => row.user_id),
+    );
+
+  if (profileError) {
+    throw new StudiesRequestError(ROLE_MESSAGES.couldNotLoadMembers);
+  }
+
+  const members = toStudyMembers(memberRows, profileRows, viewerUserId);
+  if (members === null) {
+    throw new StudiesRequestError(ROLE_MESSAGES.couldNotLoadMembers);
+  }
+  return members;
+}
+
+/**
+ * Lists people removed from a study. Only leaders and admins may call this.
+ */
+export async function listStudyRemovals(
+  studyId: string,
+): Promise<readonly RemovedMember[]> {
+  const { data, error } = await getSupabase().rpc("list_study_removals", {
+    study_id: studyId,
+  });
+
+  if (error) {
+    throw new StudiesRequestError(ROLE_MESSAGES.couldNotLoadRemovals);
+  }
+
+  return toRemovedMembers(data);
+}
+
+/**
+ * Applies one role, removal, leave, or delete change through its RPC.
+ */
+export async function changeStudyRole(
+  change: RoleChange,
+): Promise<RoleChangeResult> {
+  const error = await sendRoleChange(change);
+  if (!error) {
+    return { ok: true };
+  }
+
+  const known = knownRoleChangeErrorMessage(error);
+  if (known) {
+    return { ok: false, formMessage: known };
+  }
+  throw new StudiesRequestError(ROLE_MESSAGES.couldNotUpdate);
+}
+
+/**
+ * Calls the RPC for a change and returns its error, or null on success.
+ */
+async function sendRoleChange(
+  change: RoleChange,
+): Promise<PostgrestError | null> {
+  const supabase = getSupabase();
+  switch (change.kind) {
+    case "grantLeader":
+      return (await supabase.rpc("grant_leader", memberArgs(change))).error;
+    case "revokeLeader":
+      return (await supabase.rpc("revoke_leader", memberArgs(change))).error;
+    case "grantAdmin":
+      return (await supabase.rpc("grant_admin", memberArgs(change))).error;
+    case "removeMember":
+      return (await supabase.rpc("remove_member", memberArgs(change))).error;
+    case "allowRejoin":
+      return (await supabase.rpc("allow_rejoin", memberArgs(change))).error;
+    case "stepDownAdmin":
+      return (await supabase.rpc("step_down_admin", studyArgs(change))).error;
+    case "leaveStudy":
+      return (await supabase.rpc("leave_study", studyArgs(change))).error;
+    case "deleteStudy":
+      return (await supabase.rpc("delete_study", studyArgs(change))).error;
+  }
+}
+
+/**
+ * RPC arguments for a change aimed at one person.
+ */
+function memberArgs(change: {
+  readonly studyId: string;
+  readonly userId: string;
+}) {
+  return { study_id: change.studyId, user_id: change.userId };
+}
+
+/**
+ * RPC arguments for a change to the caller's own membership or the study.
+ */
+function studyArgs(change: { readonly studyId: string }) {
+  return { study_id: change.studyId };
 }

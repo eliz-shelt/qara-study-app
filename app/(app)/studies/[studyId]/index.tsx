@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../src/components/coming-soon-screen";
 import { joinReturnPath } from "../../../../src/features/auth/model/session-gate";
+import { MemberTools } from "../../../../src/features/studies/member-tools";
 import { readUuidParam } from "../../../../src/lib/route-params";
 import {
   isStudyLeader,
@@ -20,7 +21,8 @@ import {
 } from "../../../../src/features/studies/queries";
 
 /**
- * Study home at `/studies/[studyId]`. Shows the name, description, and role.
+ * Study home at `/studies/[studyId]`. Shows the name, description, role, and
+ * the member tools that role allows.
  */
 export default function StudyScreen() {
   const params = useLocalSearchParams<{ studyId: string }>();
@@ -95,12 +97,18 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
   return (
     <StudyFrame onBack={onBack}>
       <StudyDetails membership={membership.data} />
+      <MemberTools
+        onLeftStudy={onBack}
+        studyId={membership.data.id}
+        viewerRole={membership.data.role}
+      />
     </StudyFrame>
   );
 }
 
 /**
- * Name, description, and the signed-in person's role.
+ * Name, description, the signed-in person's role, and, for leaders, the
+ * shared invite.
  */
 function StudyDetails({
   membership,
