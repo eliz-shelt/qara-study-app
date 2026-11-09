@@ -6,6 +6,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../src/components/coming-soon-screen";
 import { joinReturnPath } from "../../../../src/features/auth/model/session-gate";
+import {
+  formatMeetingAt,
+  newSessionPath,
+  STUDY_SESSION_MESSAGES,
+} from "../../../../src/features/sessions/model/study-sessions";
+import { useStudySessions } from "../../../../src/features/sessions/queries";
 import { MemberTools } from "../../../../src/features/studies/member-tools";
 import { readUuidParam } from "../../../../src/lib/route-params";
 import {
@@ -84,7 +90,8 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
     );
   }
 
-  if (membership.data === null || membership.data === undefined) {
+  const study = membership.data;
+  if (study === null || study === undefined) {
     return (
       <StudyFrame onBack={onBack}>
         <Text className="text-body text-foreground">
@@ -96,11 +103,19 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
 
   return (
     <StudyFrame onBack={onBack}>
-      <StudyDetails membership={membership.data} />
+      <StudyDetails membership={study} />
+      <StudySessions
+        onNewSession={() => {
+          const href: unknown = newSessionPath(study.id);
+          router.push(href as Href);
+        }}
+        showNewSession={isStudyLeader(study.role)}
+        studyId={study.id}
+      />
       <MemberTools
         onLeftStudy={onBack}
-        studyId={membership.data.id}
-        viewerRole={membership.data.role}
+        studyId={study.id}
+        viewerRole={study.role}
       />
     </StudyFrame>
   );
@@ -187,6 +202,87 @@ function SharedInvite({ studyId }: { readonly studyId: string }) {
           {joinReturnPath(invite.data)}
         </Text>
       </Link>
+    </View>
+  );
+}
+
+/**
+ * Sessions this person may read, plus a way for leaders to author a draft.
+ * Members do not receive draft rows from the database.
+ *
+ * @param props - The study and whether this person can author.
+ * @param props.studyId - Study whose sessions to list.
+ * @param props.showNewSession - True for a leader or admin.
+ * @param props.onNewSession - Opens the draft form.
+ */
+function StudySessions({
+  studyId,
+  showNewSession,
+  onNewSession,
+}: {
+  readonly studyId: string;
+  readonly showNewSession: boolean;
+  readonly onNewSession: () => void;
+}) {
+  const sessions = useStudySessions(studyId);
+  const [retryMessage, setRetryMessage] = useState<string | null>(null);
+
+  return (
+    <View className="gap-sm">
+      <Text className="text-body text-foreground">Sessions</Text>
+      {showNewSession ? (
+        <Button label="New session" onPress={onNewSession} />
+      ) : null}
+      {sessions.isPending ? (
+        <Text className="text-body text-muted">Loading sessions…</Text>
+      ) : null}
+      {sessions.isError ? (
+        <View className="gap-sm">
+          <Text
+            accessibilityLiveRegion="polite"
+            className="text-body text-foreground"
+          >
+            {retryMessage ?? STUDY_SESSION_MESSAGES.couldNotLoad}
+          </Text>
+          <Button
+            label="Try again"
+            onPress={() => {
+              setRetryMessage(null);
+              sessions.refetch().catch(() => {
+                setRetryMessage(STUDY_SESSION_MESSAGES.couldNotLoad);
+              });
+            }}
+          />
+        </View>
+      ) : null}
+      {sessions.isSuccess && sessions.data.length === 0 ? (
+        <Text className="text-body text-muted">
+          {STUDY_SESSION_MESSAGES.empty}
+        </Text>
+      ) : null}
+      {sessions.isSuccess
+        ? sessions.data.map((session) => {
+            const meeting =
+              session.meetingAt === null
+                ? null
+                : formatMeetingAt(session.meetingAt);
+            return (
+              <View className="gap-xs" key={session.id}>
+                <Text className="text-body text-foreground">
+                  {session.title}
+                </Text>
+                {session.status === "draft" ? (
+                  <Text className="text-caption text-muted">
+                    {STUDY_SESSION_MESSAGES.draft}
+                  </Text>
+                ) : null}
+                {meeting ? (
+                  <Text className="text-caption text-muted">{meeting}</Text>
+                ) : null}
+              </View>
+            );
+          })
+        : null}
     </View>
   );
 }

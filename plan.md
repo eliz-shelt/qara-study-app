@@ -480,7 +480,7 @@ Use one local password for all three. Do not commit it.
 
 ### 4.3 Author a draft
 
-- [ ]
+- [x]
 - Depends: 4.2. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
