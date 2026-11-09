@@ -1,8 +1,8 @@
--- Sessions, passages, resources, the ESV verse cache, publishing, and reading
+-- Sessions, passages, resources, scripture text, publishing, and reading
 -- verse text.
--- Decision: docs/decisions/006-verse-identity.md
+-- Decisions: docs/decisions/006-verse-identity.md, docs/decisions/014-web-then-esv.md
 begin;
-select plan(42);
+select plan(63);
 
 -- Users: L (study admin), M (member), and X (outsider) are adults.
 select tests.create_user(
@@ -56,6 +56,11 @@ select is(
   'draft',
   'a new session is a draft'
 );
+select is(
+  (select translation from public.sessions where id = current_setting('tests.session_id')::uuid),
+  'web',
+  'a new session uses the World English Bible'
+);
 select lives_ok(
   $$with inserted as (
       insert into public.sessions (study_id, title)
@@ -78,6 +83,20 @@ select throws_ok(
   '42501',
   null,
   'a leader cannot update status directly'
+);
+select throws_ok(
+  $$update public.sessions set translation = 'esv'
+    where id = current_setting('tests.session_id')::uuid$$,
+  '42501',
+  null,
+  'a leader cannot change a session translation'
+);
+select throws_ok(
+  $$insert into public.sessions (study_id, title, translation)
+    values (current_setting('tests.study_id')::uuid, 'Bad Translation', 'kjv')$$,
+  '23514',
+  null,
+  'a session translation must be web or esv'
 );
 select lives_ok(
   $$insert into public.resources (session_id, type, body, sort)
@@ -104,20 +123,10 @@ select throws_ok(
   'a text resource with a url is rejected'
 );
 
--- Passages and verses arrive through fetch-passage (plan.md 4.2); seed them
--- here as the test runner.
+-- The World English Bible is already seeded. Passages are attached by
+-- add_passage; these rows are inserted here as the test runner so the
+-- visibility tests do not depend on that function.
 reset role;
-insert into public.esv_verses (verse_ref, text)
-values
-  (43001001, 'In the beginning was the Word'),
-  (43001002, 'He was in the beginning with God.'),
-  (43001003, 'All things were made through him'),
-  (43001004, 'In him was life'),
-  (43001005, 'The light shines in the darkness'),
-  (43001050, 'Jesus answered him'),
-  (43001051, 'And he said to him'),
-  (43002001, 'On the third day'),
-  (43002002, 'Jesus also was invited');
 
 with inserted as (
   insert into public.passages (session_id, start_ref, end_ref, sort)
@@ -148,7 +157,8 @@ select throws_ok(
   'a passage that ends before it starts is rejected'
 );
 select throws_ok(
-  $$insert into public.esv_verses (verse_ref, text) values (43000001, 'Chapter zero')$$,
+  $$insert into public.scripture_verses (translation, verse_ref, text)
+    values ('web', 43000001, 'Chapter zero')$$,
   '23514',
   null,
   'a verse ref with chapter 0 is rejected'
@@ -185,10 +195,10 @@ select throws_ok(
   'a leader cannot insert passages directly'
 );
 select throws_ok(
-  $$select 1 from public.esv_verses$$,
+  $$select 1 from public.scripture_verses$$,
   '42501',
   null,
-  'a leader cannot select esv_verses directly'
+  'a leader cannot select scripture_verses directly'
 );
 
 -- A member sees nothing of a draft.
@@ -262,10 +272,10 @@ select is(
   'a member reads a published session''s verses'
 );
 select throws_ok(
-  $$select 1 from public.esv_verses$$,
+  $$select 1 from public.scripture_verses$$,
   '42501',
   null,
-  'a member cannot select esv_verses directly'
+  'a member cannot select scripture_verses directly'
 );
 select throws_ok(
   $$insert into public.resources (session_id, type, body)
@@ -359,10 +369,146 @@ select lives_ok(
 
 reset role;
 select is(
-  (select count(*)::integer from public.esv_verses
-   where verse_ref between 43001001 and 43002002),
+  (select count(*)::integer from public.scripture_verses
+   where translation = 'web'
+     and verse_ref in (
+       43001001, 43001002, 43001003, 43001004, 43001005,
+       43001050, 43001051, 43002001, 43002002
+     )),
   9,
-  'removing a passage keeps its cached verses'
+  'removing a passage keeps its verses'
+);
+select is(
+  (select count(*)::integer from public.scripture_verses where translation = 'web'),
+  31099,
+  'the World English Bible is seeded'
+);
+select is(
+  (select text from public.scripture_verses
+   where translation = 'web' and verse_ref = 64001015),
+  'Peace be to you. The friends greet you. Greet the friends by name.',
+  '3 John 15 is stored under the English verse number'
+);
+select is(
+  (select text like 'Now to him who is able%'
+   from public.scripture_verses
+   where translation = 'web' and verse_ref = 45016025),
+  true,
+  'Romans 16:25 holds the doxology'
+);
+
+insert into public.scripture_verses (translation, verse_ref, text)
+values ('esv', 43001001, 'ESV placeholder');
+
+select tests.authenticate_as('ffffffff-0000-4000-8000-0000000000a1');
+select lives_ok(
+  $$insert into public.sessions (study_id, title)
+    values (current_setting('tests.study_id')::uuid, 'WEB Session')$$,
+  'a leader creates a session for add_passage'
+);
+select set_config(
+  'tests.web_session_id',
+  (select id::text from public.sessions where title = 'WEB Session'),
+  true
+);
+select lives_ok(
+  $$select public.add_passage(
+    current_setting('tests.web_session_id')::uuid, 43001001, 43001005)$$,
+  'a leader adds John 1:1-5'
+);
+select results_eq(
+  $$select verse_ref from public.session_verses(current_setting('tests.web_session_id')::uuid)$$,
+  $$values (43001001), (43001002), (43001003), (43001004), (43001005)$$,
+  'add_passage returns John 1:1-5 in order'
+);
+select is(
+  (select text from public.session_verses(current_setting('tests.web_session_id')::uuid)
+   where verse_ref = 43001001),
+  'In the beginning was the Word, and the Word was with God, and the Word was God.',
+  'a web session reads the World English Bible, not the ESV row'
+);
+select throws_ok(
+  $$select public.add_passage(
+    current_setting('tests.web_session_id')::uuid, 43001052, 43001052)$$,
+  '22023',
+  'invalid_input',
+  'John 1:52 is rejected'
+);
+select lives_ok(
+  $$select public.add_passage(
+    current_setting('tests.web_session_id')::uuid, 42017036, 42017036)$$,
+  'a leader adds a verse the World English Bible omits'
+);
+select is(
+  (select body from public.session_footnotes(current_setting('tests.web_session_id')::uuid)
+   where verse_ref = 42017036),
+  'Some translations include Luke 17:36.',
+  'the passage footnotes an omitted verse'
+);
+select throws_ok(
+  $$select public.add_passage(
+    current_setting('tests.web_session_id')::uuid, 43021025, 44001001)$$,
+  '22023',
+  'invalid_input',
+  'add_passage rejects a range that spans two books'
+);
+select lives_ok(
+  $$insert into public.sessions (study_id, title, translation)
+    values (current_setting('tests.study_id')::uuid, 'ESV Session', 'esv')$$,
+  'a leader can record ESV as the session translation'
+);
+select throws_ok(
+  $$select public.add_passage(
+    (select id from public.sessions where title = 'ESV Session'),
+    43001001,
+    43001005)$$,
+  '0A000',
+  'translation_unavailable',
+  'an ESV session cannot take a passage yet'
+);
+
+reset role;
+delete from public.scripture_verses
+where translation = 'web' and verse_ref = 43001003;
+select tests.authenticate_as('ffffffff-0000-4000-8000-0000000000a1');
+select throws_ok(
+  $$select public.add_passage(
+    current_setting('tests.web_session_id')::uuid, 43001001, 43001005)$$,
+  'P0002',
+  'verse_not_found',
+  'a range missing a seeded verse is rejected'
+);
+
+reset role;
+select tests.authenticate_as('ffffffff-0000-4000-8000-0000000000c1');
+select throws_ok(
+  $$select public.add_passage(
+    current_setting('tests.web_session_id')::uuid, 43001001, 43001001)$$,
+  'P0002',
+  'session_not_found',
+  'a member cannot add a passage'
+);
+select throws_ok(
+  $$select * from public.session_footnotes(current_setting('tests.web_session_id')::uuid)$$,
+  'P0002',
+  'session_not_found',
+  'a member cannot read footnotes on a draft session'
+);
+
+reset role;
+select tests.authenticate_as_anon();
+select throws_ok(
+  $$select public.add_passage(
+    current_setting('tests.web_session_id')::uuid, 43001001, 43001001)$$,
+  '42501',
+  null,
+  'anon cannot add a passage'
+);
+select throws_ok(
+  $$select * from public.session_footnotes(current_setting('tests.web_session_id')::uuid)$$,
+  '42501',
+  null,
+  'anon cannot read passage footnotes'
 );
 
 select * from finish();

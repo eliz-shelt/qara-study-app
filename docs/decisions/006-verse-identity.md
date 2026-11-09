@@ -1,5 +1,7 @@
 # 006 — Verse identity and the ESV cache
 
+Verse numbers in this record stay in force. [Decision 014](014-web-then-esv.md) replaces the `esv_verses` table with `scripture_verses` and seeds the World English Bible until the ESV API key exists.
+
 ## Context
 
 `plan.md` 4.1 keyed `verse_cache` by `passage_id` (`fixes.md` step 17, finding D1):

@@ -47,7 +47,7 @@ The app must not quiz, grade, rank, or otherwise assess biblical knowledge. Lear
 
 - Account creation (email and password, unique display name) and agreement to the app Social Contract.
 - Joining a study as a member (invite code, invite link, or emailed invite).
-- Reading session passages in the ESV.
+- Reading session passages. The school build uses the World English Bible. ESV is a second choice per session once the API key exists ([decision 014](docs/decisions/014-web-then-esv.md)).
 - Adding comments, questions, and reactions anchored to the text.
 - Typed text for all users. Voice memos on comments and questions for adult users.
 
@@ -69,7 +69,7 @@ Independent of any study: guided activities for prayer, Bible verse memorization
 - Additional personal spiritual resources.
 - Optional leader-only session resources (teaching notes not shown to members).
 - Notifications that a session is published, that someone interacted, or that a meeting date is approaching.
-- Additional Bible translations (beyond ESV).
+- Additional Bible translations beyond the World English Bible and ESV.
 
 ### 3.2 Out of scope
 
@@ -219,12 +219,12 @@ Rules:
 ### 6.3 Passage and text presentation
 
 - Scripture is shown as ordered verses, each identifiable by book, chapter, and verse.
-- For this project the Bible text is the **English Standard Version (ESV)**. The app is not paid; ESV use must still follow Crossway’s current license terms (attribution, verse limits, and any other conditions). Those terms must be verified before shipping Bible text, not assumed.
+- The school build shows the **World English Bible**. A session keeps that translation. When the ESV API key exists, a new session may choose the **English Standard Version (ESV)** instead ([decision 014](docs/decisions/014-web-then-esv.md)). The app is not paid; ESV use must still follow Crossway’s current license terms (attribution, verse limits, and any other conditions). Those terms must be verified before shipping ESV text, not assumed.
 - Members can select:
   - A **subset of the displayed text** (phrase, sentence, or span of verses) as an anchor for a comment or question.
   - **One or more whole verses** as an anchor for a reaction.
 - The app must preserve the connection between an interaction and its anchor even if the user later views a different session.
-- Additional translations are a stretch goal (P3+), not part of the initial product.
+- Translations beyond the World English Bible and ESV are a stretch goal (P3+), not part of the initial product.
 
 ### 6.4 Resource
 
@@ -245,7 +245,7 @@ This is the heart of the product.
 
 From a published session, a member can:
 
-- Read the passage in verse form (ESV).
+- Read the passage in verse form, in the session's translation.
 - See member-visible resources associated with the session.
 - See existing public comments and questions in context (near or on their anchors).
 - See per-verse reaction totals for each of the five types.
@@ -305,7 +305,7 @@ Leaders use Qara to author the session, and before the live discussion to interp
 A leader can:
 
 - Create a session, set a title and optional meeting date, and keep it in draft until ready.
-- Search or browse the ESV and add one or more passages.
+- Choose passages in the session's translation and add one or more of them.
 - Add member-visible resources: discussion questions, reflective prompts, brief notes, and links.
 - Publish the session, which makes it available to members for reading and interaction. Published sessions stay interactive; leaders do not close them.
 - Edit a published session (passage list and resources). Existing anchors on removed verses become unresolved and their interactions remain visible in an “unanchored” list rather than disappearing.
@@ -338,7 +338,7 @@ Shared constraints for all three:
 - Private to the user. No social feed and no study-wide sharing unless a later spec says otherwise.
 - No grading, ranking, or knowledge testing.
 - English-language content.
-- Memorization, if it quotes Scripture, uses the ESV and the same license constraints as session passages.
+- Memorization, if it quotes Scripture, uses the same translation and license constraints as session passages.
 
 P3 may add more discipline resources. Those are not required.
 
@@ -390,7 +390,7 @@ Notifications must not reveal private-question content to non-leaders, and must 
 
 ### 11.6 Bible text licensing
 
-ESV text is included on the assumption that a non-paid app can qualify under Crossway’s permitted-use terms. The product must:
+The World English Bible is public domain and is the text the school build ships. ESV text is added later on the assumption that a non-paid app can qualify under Crossway’s permitted-use terms. For ESV, the product must:
 
 - Keep the app unpaid while relying on that assumption, or obtain a different license if the app becomes paid.
 - Display whatever attribution Crossway requires.
@@ -401,7 +401,7 @@ ESV text is included on the assumption that a non-paid app can qualify under Cro
 
 ### 12.1 Decided
 
-1. One Bible translation for now: ESV. More translations later.
+1. World English Bible for the school build. ESV is a second per-session choice once the API key exists. No further translations until that loop works.
 2. Invites: code, link, and email-to-non-users (download → sign up → join).
 3. Meeting date is informational. Sessions are not closed or archived; published sessions stay interactive.
 4. Leader-only resources are P3, not initial.
@@ -430,7 +430,7 @@ The project is successful when a small Bible study can complete this loop:
 
 1. An adult creates a study and invites members by code, by link, and by emailing someone who does not yet have an account.
 2. That invited person can download or open the app, sign up with email and password and a unique display name, accept the app Social Contract, acknowledge a Study Social Contract if one exists, and land in the study.
-3. The leader publishes a session with at least one ESV passage, an optional meeting date, and at least one discussion prompt.
+3. The leader publishes a session with at least one passage, an optional meeting date, and at least one discussion prompt. The school build uses the World English Bible.
 4. Members read the passage, leave comments on a selected span of text, ask at least one public and one private question, and apply reactions to verses.
 5. An adult member can attach a voice memo to a comment or question, and can reply with voice to a text item (and text to a voice item). A teen member can participate in text only.
 6. Other members reply to a public comment or question.

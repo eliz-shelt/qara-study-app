@@ -224,7 +224,7 @@ npm run db:stop                 # optional when finished
 These are **human** steps later; you do not need them to finish Phase B through step 10:
 
 - Resend account and API key in Supabase secrets (`plan.md` 3.4)
-- ESV API key in Supabase function secrets (`plan.md` 4.1)
+- ESV API key in Supabase function secrets (`plan.md` 4.5), after Crossway approves it
 - Preview deploy host (Vercel or EAS Hosting)
 - Test users in the UI (`plan.md` 2.4)
 - Expo Go on a physical device for session persistence checks

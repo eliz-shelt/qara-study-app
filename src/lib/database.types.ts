@@ -39,20 +39,23 @@ export type Database = {
   }
   public: {
     Tables: {
-      esv_verses: {
+      scripture_verses: {
         Row: {
           fetched_at: string
           text: string
+          translation: string
           verse_ref: number
         }
         Insert: {
           fetched_at?: string
           text: string
+          translation: string
           verse_ref: number
         }
         Update: {
           fetched_at?: string
           text?: string
+          translation?: string
           verse_ref?: number
         }
         Relationships: []
@@ -206,6 +209,7 @@ export type Database = {
           status: string
           study_id: string
           title: string
+          translation: string
         }
         Insert: {
           created_at?: string
@@ -214,6 +218,7 @@ export type Database = {
           status?: string
           study_id: string
           title: string
+          translation?: string
         }
         Update: {
           created_at?: string
@@ -222,6 +227,7 @@ export type Database = {
           status?: string
           study_id?: string
           title?: string
+          translation?: string
         }
         Relationships: [
           {
@@ -323,6 +329,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_passage: {
+        Args: { end_ref: number; session_id: string; start_ref: number }
+        Returns: string
+      }
       allow_rejoin: {
         Args: { study_id: string; user_id: string }
         Returns: undefined
@@ -372,6 +382,14 @@ export type Database = {
       revoke_leader: {
         Args: { study_id: string; user_id: string }
         Returns: undefined
+      }
+      session_footnotes: {
+        Args: { session_id: string }
+        Returns: {
+          body: string
+          passage_id: string
+          verse_ref: number
+        }[]
       }
       session_verses: {
         Args: { session_id: string }

@@ -615,7 +615,7 @@ A spike is a short experiment that answers one technical question. Unless a step
 ### 30 ESV response parser
 
 - [ ]
-- Fixes: P4. Gate: Elizabeth has an ESV API key (the Human part of `plan.md` 4.2). Depends: 17. Human: yes (fetch the fixture). Model: Grok 4.7.
+- Fixes: P4. Gate: Elizabeth has an ESV API key (the Human part of `plan.md` 4.5). Depends: 17. Human: yes (fetch the fixture). Model: Grok 4.7.
 - Requirements:
   - Elizabeth fetches John 1:1–5 from the ESV text endpoint in her own terminal and saves the JSON as `supabase/functions/_shared/fixtures/esv-john-1-1-5.json`. The fixture holds no key.
   - A pure parser in `supabase/functions/_shared/` turns the response into `{ verseRef, text }[]`, excluding headings and footnotes, using `src/lib/bible` to build `verseRef`.

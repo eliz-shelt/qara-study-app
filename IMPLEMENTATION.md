@@ -80,18 +80,18 @@ Membership is the permission backbone. Build it before passages or comments.
 
 **Done when:** an adult creates a study, invites by code and by link, emails someone without an account, and that person signs up and joins. A teen cannot create a study.
 
-### Phase 4 — Sessions and ESV (P1)
+### Phase 4 — Sessions and Scripture (P1)
 
-Leaders author; members only see published sessions. This is the first time Scripture appears, so this is when you register the ESV API key and put attribution on the passage screen.
+Leaders author; members only see published sessions. Scripture starts as the World English Bible ([decision 014](docs/decisions/014-web-then-esv.md)). Register the ESV API key when Crossway approves it, then add ESV as a choice for new sessions.
 
-- Versification data, then tables: `sessions`, `passages`, `resources`, bounded `esv_verses` ([decision 006](docs/decisions/006-verse-identity.md)).
+- Versification data, then tables: `sessions`, `passages`, `resources`, `scripture_verses` ([decision 006](docs/decisions/006-verse-identity.md)).
 - Draft vs published. Meeting date is informational only.
-- `fetch-passage` Edge Function. Cache each verse once for the whole app. Keep the whole cache under Crossway's 500-verse and half-book limits.
+- Seed the World English Bible. Leaders attach a passage with `add_passage`. When the ESV key exists, `fetch-passage` fills ESV rows and keeps those rows under Crossway's 500-verse and half-book limits.
 - Leader UI: create a session, pick passages, add a prompt or link, publish.
-- Member UI: read published verses with the required ESV notice and esv.org link.
-- Re-read current Crossway terms before treating this as shippable.
+- Member UI: read published verses with the notice for that session's translation.
+- Re-read current Crossway terms before treating ESV as shippable.
 
-**Done when:** a leader publishes a session with at least one ESV passage and one resource, and a member can read it. Drafts stay invisible to members.
+**Done when:** a leader publishes a session with at least one passage and one resource, and a member can read it. Drafts stay invisible to members.
 
 ### Phase 5 — Collaborative interaction (P0)
 
@@ -152,7 +152,7 @@ Templates, extra translations, leader-only notes, and notifications wait until P
 
 - Do not mock every screen in high fidelity before Auth works.
 - Do not write the full schema on day one. Membership will teach you what sessions and comments need.
-- Do not add push notifications, social login, or a second Bible translation to "get infrastructure out of the way."
+- Do not add push notifications, social login, or another Bible translation to "get infrastructure out of the way."
 - Do not submit to stores so you can "test a real app." Expo Go and a web URL are the real app for this project.
 - Do not start P2 while comments, private questions, or invites are unfinished.
 

@@ -26,7 +26,7 @@ The architecture does not need App Store or Play Store distribution to meet proj
 | Client data  | TanStack Query and `supabase-js`                    |
 | Validation   | Zod                                                 |
 | Backend      | Supabase (Auth, Postgres, Storage, Edge Functions)  |
-| Bible text   | Official ESV API, called only from an Edge Function |
+| Bible text   | World English Bible in Postgres. ESV API from an Edge Function once the key exists |
 | Email        | Resend, called only from an Edge Function           |
 | Deep links   | Expo Linking, with the same paths on web            |
 | Web host     | Vercel or EAS Hosting                               |
@@ -65,11 +65,11 @@ Supabase project
   - Postgres      product data and RLS
   - Storage       voice memos
   - Edge Functions
-        |-- ESV API   passage text
+        |-- ESV API   passage text, once the key exists
         |-- Resend    invite email
 ```
 
-The client never holds the ESV API key or the Resend API key. The client talks to Supabase with the user's session. Edge Functions use the service role only for the narrow jobs that need it (sending mail, fetching Scripture, writing a bounded verse cache).
+The client never holds the ESV API key or the Resend API key. The client talks to Supabase with the user's session. Edge Functions use the service role only for the narrow jobs that need it (sending mail, and later fetching ESV text into the bounded cache).
 
 ## 5. Client
 
@@ -154,7 +154,7 @@ Postgres is the source of truth. Expected core tables (names may change during i
 | Identity        | `profiles`, `profile_private`                           |
 | Groups          | `studies`, `study_members`, `invites`, `study_removals` |
 | Sessions        | `sessions`, `passages`, `resources`                     |
-| Scripture cache | `esv_verses` (bounded; see §7)                          |
+| Scripture cache | `scripture_verses` (WEB seeded; ESV bounded; see §7)    |
 | Interaction     | `posts`, `replies`, `reactions`                         |
 | Safety          | `reports`                                               |
 
@@ -208,7 +208,7 @@ Keep functions few and narrow:
 
 | Function               | Job                                                                                                                                                                                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fetch-passage`        | Call the ESV API, enforce verse limits, upsert the session cache, return structured verses                                                                                                                                                          |
+| `fetch-passage`        | Call the ESV API once the key exists, enforce verse limits, upsert ESV rows, return structured verses                                                                                |
 | `send-invite`          | Create or reuse an invite row and send the join link through Resend                                                                                                                                                                                 |
 | `facilitation-summary` | Optional; use only if a SQL view is not enough                                                                                                                                                                                                      |
 | `delete-account`       | Parked. Refuse while the caller is a study's only admin, delete the caller's voice objects, then delete the Auth user with the service role. Until then, Elizabeth deletes accounts by hand with `docs/runbooks/delete-account.md` (`plan.md` 8.1). |
@@ -225,20 +225,26 @@ Every function follows [`.cursor/rules/edge-functions.mdc`](.cursor/rules/edge-f
 
 Each function's Verify rejects a member JWT, a missing JWT, and a body that names another study's id.
 
-## 7. ESV text
+## 7. Scripture text
 
-Crossway's ESV API is the only Scripture source for this project. The app stays unpaid while it relies on the non-commercial API terms.
+A session has one translation. [Decision 014](docs/decisions/014-web-then-esv.md) seeds the public-domain World English Bible now and adds ESV when the API key exists. Verse numbers stay the ones in [decision 006](docs/decisions/006-verse-identity.md).
 
-Implementation constraints:
+World English Bible:
+
+- `scripture_verses` holds one row per verse, shared by every session, with `translation = 'web'`.
+- Leaders attach a passage with `add_passage`. The text is already in the database.
+- Show "Scripture quotations are from the World English Bible. Public domain." on every screen that displays it.
+
+ESV, after the key exists:
 
 - Register an API key and store it only in Supabase function secrets.
 - Request one passage per call: at most 500 verses and under half its book.
-- Cache verses in `esv_verses`, one row per `verse_ref` shared by every session. Do not store a full Bible. `fetch-passage` checks the whole cache before each fetch: at most 500 verses in total and under half of any book. It refuses a fetch that would exceed either limit; it does not evict in P0.
-- Members read verse text only through `session_verses(session_id)`, which checks membership and draft visibility. `esv_verses` has no client read policy.
-- Show the required Crossway copyright notice and an esv.org link on every screen that displays Scripture.
-- Treat license verification as a release requirement. Re-read the current terms before shipping.
+- Cache those verses in `scripture_verses` with `translation = 'esv'`. Do not store a full ESV Bible. `fetch-passage` counts only ESV rows: at most 500 verses in total and under half of any book. It refuses a fetch that would exceed either limit; it does not evict in P0.
+- Show the required Crossway copyright notice and an esv.org link on every screen that displays ESV text.
+- Treat license verification as a release requirement. Re-read the current terms before shipping ESV.
+- The app stays unpaid while it relies on the non-commercial API terms. If the product later charges money, advertising, or donations, stop using that path and obtain a different license.
 
-If the product later charges money, advertising, or donations, stop using the non-commercial API path and obtain a different license.
+Members read verse text only through `session_verses(session_id)`, which checks membership and draft visibility and returns the session's translation. `scripture_verses` has no client read policy.
 
 ## 8. Email
 
@@ -280,7 +286,7 @@ Automated content filtering is out of scope. Members can report public items; le
 Leave these out of the first implementation unless the spec priority changes:
 
 - Push notifications (P3)
-- Additional Bible translations (P3)
+- Bible translations beyond the World English Bible and ESV (P3)
 - Leader-only session resources (P3)
 - Study templates (P3)
 - App localization

@@ -69,7 +69,7 @@ These steps are marked **Human** in `plan.md`. The agent may prepare files. You 
 | 2.4  | Register the three fixture users in the app: adult leader, adult member, teen. Keep the password out of git.                                                             |
 | 3.4a | Choose Vercel or EAS Hosting and deploy the preview web build. Keep the origin.                                                                                          |
 | 3.5  | Create a Resend account. Put the API key and `APP_ORIGIN` in Supabase function secrets, not in the app. Decide whether to verify a sending domain.                       |
-| 4.2  | Register an ESV API key at api.esv.org. Put it in Supabase function secrets only.                                                                                        |
+| 4.5  | When Crossway approves the ESV API key, register it at api.esv.org. Put it in Supabase function secrets only.                                                            |
 | 8.1  | Delete a throwaway account by hand with `docs/runbooks/delete-account.md`.                                                                                               |
 | 8.2  | Click the full `spec.md` §13 loop on web and once on a phone or simulator.                                                                                               |
 | 8.3  | Promote the 3.4a preview deploy to the evaluation URL and keep the URL.                                                                                                  |
