@@ -547,11 +547,12 @@ function parseClock(
 
 /**
  * Validates one note or link.
+ * The draft form and the published-session editor both use this.
  *
  * @param input - A resource row from the form.
  * @returns The resource to insert, or the field that failed.
  */
-function parseResource(input: ResourceFormInput): ParsedResource {
+export function parseResource(input: ResourceFormInput): ParsedResource {
   if (!isResourceType(input.type)) {
     return {
       ok: false,

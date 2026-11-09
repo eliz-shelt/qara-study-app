@@ -89,7 +89,7 @@ describe("World English Bible alignment", () => {
     expect(aligned.rows).toEqual([
       {
         verseRef: encodeVerseRef(1, 1, 14),
-        text: "but I hope to see you soon. Then we will speak face to face.",
+        text: "but I hope to see you soon. Then we will speak face to face.\n",
       },
       {
         verseRef: encodeVerseRef(1, 1, 15),
@@ -140,6 +140,192 @@ describe("World English Bible alignment", () => {
         [["Obadiah", [21]]],
       ),
     ).toThrow("does not fit our verse numbers");
+  });
+
+  it("keeps a space where a footnote marker sat", () => {
+    const books = loadHelloAoBooks({
+      books: [
+        {
+          id: "GEN",
+          commonName: "Genesis",
+          order: 1,
+          chapters: [
+            {
+              chapter: {
+                number: 1,
+                content: [
+                  {
+                    type: "verse",
+                    number: 1,
+                    content: [
+                      "In the beginning, God",
+                      { noteId: 0 },
+                      "created the heavens and the earth.",
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const aligned = alignWebVerses(books, [["Genesis", [1]]]);
+
+    expect(aligned.rows[0]?.text).toBe(
+      "In the beginning, God created the heavens and the earth.",
+    );
+  });
+
+  it("keeps a psalm acrostic label on the verse that carries it", () => {
+    const books = loadHelloAoBooks({
+      books: [
+        {
+          id: "PSA",
+          commonName: "Psalms",
+          order: 19,
+          chapters: [
+            {
+              chapter: {
+                number: 1,
+                content: [
+                  {
+                    type: "verse",
+                    number: 1,
+                    content: [
+                      { text: "I will observe your statutes.", poem: 1 },
+                      { text: "Don’t utterly forsake me.", poem: 2 },
+                      { text: "BETH", descriptive: true },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const aligned = alignWebVerses(books, [["Psalms", [1]]]);
+
+    expect(aligned.rows[0]?.text).toBe(
+      "I will observe your statutes.\nDon’t utterly forsake me.BETH",
+    );
+  });
+
+  it("stores a following paragraph break on the preceding verse", () => {
+    const books = loadHelloAoBooks({
+      books: [
+        {
+          id: "JHN",
+          commonName: "John",
+          order: 43,
+          chapters: [
+            {
+              chapter: {
+                number: 1,
+                content: [
+                  { type: "line_break", paragraph: "p" },
+                  { type: "verse", number: 1, text: "In the beginning." },
+                  { type: "line_break", paragraph: "p" },
+                  {
+                    type: "verse",
+                    number: 2,
+                    text: "The same was in the beginning.",
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const aligned = alignWebVerses(books, [["John", [2]]]);
+
+    expect(aligned.rows).toEqual([
+      {
+        verseRef: encodeVerseRef(1, 1, 1),
+        text: "In the beginning.\n\n",
+      },
+      {
+        verseRef: encodeVerseRef(1, 1, 2),
+        text: "The same was in the beginning.",
+      },
+    ]);
+  });
+
+  it("stores the next poetry line's break on the preceding verse", () => {
+    const books = loadHelloAoBooks({
+      books: [
+        {
+          id: "PSA",
+          commonName: "Psalms",
+          order: 19,
+          chapters: [
+            {
+              chapter: {
+                number: 1,
+                content: [
+                  { type: "verse", number: 1, text: "Yahweh is my shepherd." },
+                  {
+                    type: "verse",
+                    number: 2,
+                    content: [
+                      {
+                        text: "He makes me lie down in green pastures.",
+                        poem: 1,
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const aligned = alignWebVerses(books, [["Psalms", [2]]]);
+
+    expect(aligned.rows.map((row) => row.text)).toEqual([
+      "Yahweh is my shepherd.\n",
+      "He makes me lie down in green pastures.",
+    ]);
+  });
+
+  it("keeps a poetry line inside the verse", () => {
+    const books = loadHelloAoBooks({
+      books: [
+        {
+          id: "PSA",
+          commonName: "Psalms",
+          order: 19,
+          chapters: [
+            {
+              chapter: {
+                number: 1,
+                content: [
+                  {
+                    type: "verse",
+                    number: 1,
+                    content: [
+                      { text: "Yahweh is my shepherd;", poem: 1 },
+                      { text: "I shall lack nothing.", poem: 2 },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const aligned = alignWebVerses(books, [["Psalms", [1]]]);
+
+    expect(aligned.rows).toEqual([
+      {
+        verseRef: encodeVerseRef(1, 1, 1),
+        text: "Yahweh is my shepherd;\nI shall lack nothing.",
+      },
+    ]);
   });
 
   it("reads the 3 John split from the helloao document", () => {

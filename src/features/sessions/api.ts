@@ -2,6 +2,7 @@ import { getSupabase } from "../../lib/supabase";
 import {
   knownPassageErrorMessage,
   parseDraftSession,
+  parseResource,
   toAddPassageArgs,
   toResourceInsert,
   toSessionInsert,
@@ -11,8 +12,17 @@ import type {
   DraftSessionFailure,
   DraftSessionFormInput,
   NewDraftSession,
+  ResourceFormInput,
   SaveDraftResult,
 } from "./model/draft-session";
+import { parsePassageCitation } from "./model/passage-citation";
+import {
+  assembleSessionReader,
+  nextSort,
+  publishErrorMessage,
+  SESSION_READER_MESSAGES,
+} from "./model/session-reader";
+import type { SessionEditResult, SessionReader } from "./model/session-reader";
 import { SessionsRequestError } from "./model/sessions-error";
 import {
   sortStudySessions,
@@ -183,4 +193,242 @@ function emptyFailure(
     formMessage,
     ...(sessionId ? { sessionId } : {}),
   };
+}
+
+/**
+ * Loads one session the caller may read, with verses, footnotes, and resources.
+ *
+ * @param studyId - Study named in the route.
+ * @param sessionId - Session to read.
+ * @returns The reader model.
+ * @throws {SessionsRequestError} When the session cannot be loaded or is not in this study.
+ */
+export async function readSession(
+  studyId: string,
+  sessionId: string,
+): Promise<SessionReader> {
+  const supabase = getSupabase();
+  const session = await supabase
+    .from("sessions")
+    .select("id, study_id, title, meeting_at, status, translation")
+    .eq("id", sessionId)
+    .maybeSingle();
+
+  if (session.error) {
+    throw new SessionsRequestError(SESSION_READER_MESSAGES.couldNotLoad);
+  }
+  if (!session.data || session.data.study_id !== studyId) {
+    throw new SessionsRequestError(SESSION_READER_MESSAGES.unavailable);
+  }
+
+  const [passages, resources, verses, footnotes] = await Promise.all([
+    supabase
+      .from("passages")
+      .select("id, sort, start_ref, end_ref")
+      .eq("session_id", sessionId),
+    supabase
+      .from("resources")
+      .select("id, type, body, url, sort")
+      .eq("session_id", sessionId),
+    supabase.rpc("session_verses", { session_id: sessionId }),
+    supabase.rpc("session_footnotes", { session_id: sessionId }),
+  ]);
+
+  if (
+    passages.error ||
+    !passages.data ||
+    resources.error ||
+    !resources.data ||
+    verses.error ||
+    !verses.data ||
+    footnotes.error ||
+    !footnotes.data
+  ) {
+    throw new SessionsRequestError(SESSION_READER_MESSAGES.couldNotLoad);
+  }
+
+  const reader = assembleSessionReader({
+    studyId,
+    session: session.data,
+    passages: passages.data,
+    verses: verses.data,
+    footnotes: footnotes.data,
+    resources: resources.data,
+  });
+  if (!reader) {
+    throw new SessionsRequestError(SESSION_READER_MESSAGES.couldNotLoad);
+  }
+  return reader;
+}
+
+/**
+ * Publishes a draft. Members can then read it. Publishing again leaves it published.
+ *
+ * @param sessionId - Draft a leader is publishing.
+ * @returns Whether the session is published.
+ */
+export async function publishSession(
+  sessionId: string,
+): Promise<SessionEditResult> {
+  const { error } = await getSupabase().rpc("publish_session", {
+    session_id: sessionId,
+  });
+  if (error) {
+    return { ok: false, message: publishErrorMessage(error) };
+  }
+  return { ok: true };
+}
+
+/**
+ * Adds a passage to a session the leader can edit, then stores its order.
+ *
+ * @param sessionId - Session that will own the passage.
+ * @param citation - Passage the leader typed.
+ * @returns Whether the passage was added.
+ */
+export async function addSessionPassage(
+  sessionId: string,
+  citation: string,
+): Promise<SessionEditResult> {
+  const parsed = parsePassageCitation(citation);
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.message };
+  }
+
+  const supabase = getSupabase();
+  const existing = await supabase
+    .from("passages")
+    .select("sort")
+    .eq("session_id", sessionId);
+  if (existing.error || !existing.data) {
+    return { ok: false, message: SESSION_READER_MESSAGES.couldNotAddPassage };
+  }
+
+  const added = await supabase.rpc(
+    "add_passage",
+    toAddPassageArgs(sessionId, parsed.value),
+  );
+  if (
+    added.error ||
+    typeof added.data !== "string" ||
+    added.data.length === 0
+  ) {
+    return {
+      ok: false,
+      message:
+        knownPassageErrorMessage(added.error) ??
+        SESSION_READER_MESSAGES.couldNotAddPassage,
+    };
+  }
+
+  const sorted = await supabase
+    .from("passages")
+    .update({ sort: nextSort(existing.data.map((row) => row.sort)) })
+    .eq("id", added.data);
+  if (sorted.error) {
+    return { ok: false, message: SESSION_READER_MESSAGES.couldNotAddPassage };
+  }
+  return { ok: true };
+}
+
+/**
+ * Removes a passage. Verse text stays in the shared scripture table.
+ *
+ * @param passageId - Passage to delete.
+ * @returns Whether the passage was removed.
+ */
+export async function removeSessionPassage(
+  passageId: string,
+): Promise<SessionEditResult> {
+  const { error } = await getSupabase()
+    .from("passages")
+    .delete()
+    .eq("id", passageId);
+  if (error) {
+    return {
+      ok: false,
+      message: SESSION_READER_MESSAGES.couldNotRemovePassage,
+    };
+  }
+  return { ok: true };
+}
+
+/**
+ * Inserts a resource, or updates the body and URL of one that already exists.
+ *
+ * @param sessionId - Session that owns the resource.
+ * @param resourceId - Resource to update, or null to insert one.
+ * @param input - Note or link from the editor.
+ * @returns Whether the resource was saved.
+ */
+export async function saveSessionResource(
+  sessionId: string,
+  resourceId: string | null,
+  input: ResourceFormInput,
+): Promise<SessionEditResult> {
+  const parsed = parseResource(input);
+  if (!parsed.ok) {
+    return { ok: false, message: parsed.error.message };
+  }
+
+  const supabase = getSupabase();
+  if (resourceId === null) {
+    const existing = await supabase
+      .from("resources")
+      .select("sort")
+      .eq("session_id", sessionId);
+    if (existing.error || !existing.data) {
+      return {
+        ok: false,
+        message: SESSION_READER_MESSAGES.couldNotSaveResource,
+      };
+    }
+    const created = await supabase
+      .from("resources")
+      .insert(
+        toResourceInsert(
+          sessionId,
+          parsed.value,
+          nextSort(existing.data.map((row) => row.sort)),
+        ),
+      );
+    if (created.error) {
+      return {
+        ok: false,
+        message: SESSION_READER_MESSAGES.couldNotSaveResource,
+      };
+    }
+    return { ok: true };
+  }
+
+  const updated = await supabase
+    .from("resources")
+    .update({ body: parsed.value.body, url: parsed.value.url })
+    .eq("id", resourceId);
+  if (updated.error) {
+    return { ok: false, message: SESSION_READER_MESSAGES.couldNotSaveResource };
+  }
+  return { ok: true };
+}
+
+/**
+ * Removes a member-visible resource.
+ *
+ * @param resourceId - Resource to delete.
+ * @returns Whether the resource was removed.
+ */
+export async function removeSessionResource(
+  resourceId: string,
+): Promise<SessionEditResult> {
+  const { error } = await getSupabase()
+    .from("resources")
+    .delete()
+    .eq("id", resourceId);
+  if (error) {
+    return {
+      ok: false,
+      message: SESSION_READER_MESSAGES.couldNotRemoveResource,
+    };
+  }
+  return { ok: true };
 }

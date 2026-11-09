@@ -18,7 +18,7 @@ Option 1, chosen by Elizabeth on Nov 8, 2026.
 
 - `sessions.translation` is `web` or `esv`, default `web`. The client sets it on insert. Nothing updates it afterward.
 - `scripture_verses` replaces `esv_verses`. One row is one verse of one translation. Primary key (`translation`, `verse_ref`). Clients have no policies on it. `session_verses` joins the session's translation.
-- The seed is the World English Bible Classic from [eBible.org](https://ebible.org/Scriptures/details.php?id=eng-web), loaded from the helloao `eng_web` complete text. Line breaks inside a verse become spaces.
+- The seed is the World English Bible Classic from [eBible.org](https://ebible.org/Scriptures/details.php?id=eng-web), loaded from the helloao `eng_web` complete text. A paragraph or line break is stored at the end of the preceding verse. The reader joins the verses and trims the passage once, so that break appears only when the passage also includes the next verse. A break inside a verse stays with that verse.
 - Romans 14:24–26 is stored as Romans 16:25–27. The source's footnote says the Textus Receptus numbers that doxology as 16:25–27. 3 John 14 is split at its paragraph break into 3 John 14 and 3 John 15.
 - The Classic edition has no text for Luke 17:36, Acts 8:37, Acts 15:34, or Acts 24:7. A passage that covers one of those verses is saved, and `session_footnotes` returns "Some translations include Luke 17:36." (using that verse's citation). A range missing any other verse is still rejected.
 - `add_passage(session_id, start_ref, end_ref)` inserts a passage for a leader of a `web` session. An `esv` session gets `translation_unavailable` until `plan.md` 4.5.

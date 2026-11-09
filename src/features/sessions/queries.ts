@@ -1,11 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthSession } from "../auth/use-auth-session";
-import { listStudySessions, saveDraftSession } from "./api";
+import {
+  addSessionPassage,
+  listStudySessions,
+  publishSession,
+  readSession,
+  removeSessionPassage,
+  removeSessionResource,
+  saveDraftSession,
+  saveSessionResource,
+} from "./api";
 import type {
   DraftSessionFormInput,
+  ResourceFormInput,
   SaveDraftResult,
 } from "./model/draft-session";
+import { SESSION_READER_MESSAGES } from "./model/session-reader";
+import type { SessionEditResult } from "./model/session-reader";
 import { SessionsRequestError } from "./model/sessions-error";
 import { STUDY_SESSION_MESSAGES } from "./model/study-sessions";
 
@@ -83,6 +95,164 @@ export function useSaveDraftSession(): UseSaveDraftSession {
   return {
     isSubmitting: mutation.isPending,
     submit: (studyId, input) => mutation.mutateAsync({ studyId, input }),
+  };
+}
+
+/**
+ * Query key for one session. The user id keeps one person's cache
+ * from being read as another's.
+ *
+ * @param userId - Signed-in user.
+ * @param studyId - Study named in the route.
+ * @param sessionId - Session being read.
+ * @returns The TanStack query key.
+ */
+export function sessionQueryKey(
+  userId: string,
+  studyId: string,
+  sessionId: string,
+): readonly ["session", string, string, string] {
+  return ["session", userId, studyId, sessionId];
+}
+
+/**
+ * One session, its verses, footnotes, and resources.
+ *
+ * @param studyId - Study named in the route.
+ * @param sessionId - Session to read.
+ * @returns The query for that session.
+ */
+export function useSession(studyId: string, sessionId: string) {
+  const userId = useSignedInUserId();
+  return useQuery({
+    queryKey: userId
+      ? sessionQueryKey(userId, studyId, sessionId)
+      : ["session", "signed-out", studyId, sessionId],
+    enabled: userId !== null,
+    queryFn: () => {
+      if (userId === null) {
+        throw new SessionsRequestError(SESSION_READER_MESSAGES.couldNotLoad);
+      }
+      return readSession(studyId, sessionId);
+    },
+  });
+}
+
+/**
+ * Publish, passage, and resource actions for a leader on one session.
+ */
+export type PublishedSessionEdits = {
+  /** True while publish is in flight. */
+  readonly isPublishing: boolean;
+  /** True while a passage or resource write is in flight. */
+  readonly isSaving: boolean;
+  /** Publishes the draft. */
+  readonly publish: () => Promise<SessionEditResult>;
+  /** Adds a passage citation. */
+  readonly addPassage: (citation: string) => Promise<SessionEditResult>;
+  /** Removes a passage. */
+  readonly removePassage: (passageId: string) => Promise<SessionEditResult>;
+  /** Inserts a resource, or updates one. */
+  readonly saveResource: (
+    resourceId: string | null,
+    input: ResourceFormInput,
+  ) => Promise<SessionEditResult>;
+  /** Removes a resource. */
+  readonly removeResource: (resourceId: string) => Promise<SessionEditResult>;
+};
+
+/**
+ * Leader edits for one session. A successful write refreshes the reader
+ * and the study home list.
+ *
+ * @param studyId - Study named in the route.
+ * @param sessionId - Session being edited.
+ * @returns Publish and edit actions.
+ */
+export function usePublishedSessionEdits(
+  studyId: string,
+  sessionId: string,
+): PublishedSessionEdits {
+  const queryClient = useQueryClient();
+  const userId = useSignedInUserId();
+
+  /** Drops cached copies of this session and its study list. */
+  function refresh(): Promise<void> {
+    if (userId === null) {
+      return Promise.resolve();
+    }
+    return Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: sessionQueryKey(userId, studyId, sessionId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: studySessionsQueryKey(userId, studyId),
+      }),
+    ]).then(() => undefined);
+  }
+
+  const publish = useMutation({
+    mutationFn: () => publishSession(sessionId),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return refresh();
+      }
+      return undefined;
+    },
+  });
+  const addPassage = useMutation({
+    mutationFn: (citation: string) => addSessionPassage(sessionId, citation),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return refresh();
+      }
+      return undefined;
+    },
+  });
+  const removePassage = useMutation({
+    mutationFn: (passageId: string) => removeSessionPassage(passageId),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return refresh();
+      }
+      return undefined;
+    },
+  });
+  const saveResource = useMutation({
+    mutationFn: (args: {
+      resourceId: string | null;
+      input: ResourceFormInput;
+    }) => saveSessionResource(sessionId, args.resourceId, args.input),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return refresh();
+      }
+      return undefined;
+    },
+  });
+  const removeResource = useMutation({
+    mutationFn: (resourceId: string) => removeSessionResource(resourceId),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return refresh();
+      }
+      return undefined;
+    },
+  });
+
+  return {
+    isPublishing: publish.isPending,
+    isSaving:
+      addPassage.isPending ||
+      removePassage.isPending ||
+      saveResource.isPending ||
+      removeResource.isPending,
+    publish: () => publish.mutateAsync(),
+    addPassage: (citation) => addPassage.mutateAsync(citation),
+    removePassage: (passageId) => removePassage.mutateAsync(passageId),
+    saveResource: (resourceId, input) =>
+      saveResource.mutateAsync({ resourceId, input }),
+    removeResource: (resourceId) => removeResource.mutateAsync(resourceId),
   };
 }
 

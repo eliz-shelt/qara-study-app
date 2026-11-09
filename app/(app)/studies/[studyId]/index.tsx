@@ -11,6 +11,7 @@ import {
   newSessionPath,
   STUDY_SESSION_MESSAGES,
 } from "../../../../src/features/sessions/model/study-sessions";
+import { sessionPath } from "../../../../src/features/sessions/model/session-reader";
 import { useStudySessions } from "../../../../src/features/sessions/queries";
 import { MemberTools } from "../../../../src/features/studies/member-tools";
 import { readUuidParam } from "../../../../src/lib/route-params";
@@ -266,11 +267,12 @@ function StudySessions({
               session.meetingAt === null
                 ? null
                 : formatMeetingAt(session.meetingAt);
+            const href: unknown = sessionPath(studyId, session.id);
             return (
               <View className="gap-xs" key={session.id}>
-                <Text className="text-body text-foreground">
-                  {session.title}
-                </Text>
+                <Link href={href as Href}>
+                  <Text className="text-body text-accent">{session.title}</Text>
+                </Link>
                 {session.status === "draft" ? (
                   <Text className="text-caption text-muted">
                     {STUDY_SESSION_MESSAGES.draft}

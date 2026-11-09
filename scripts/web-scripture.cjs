@@ -104,6 +104,121 @@ function plainVerseText(text) {
 }
 
 /**
+ * Keeps paragraph and line breaks, and collapses other whitespace.
+ * Trailing breaks stay, so a passage can trim them when the next verse is absent.
+ *
+ * @param {string} text - Source verse text.
+ * @returns {string} Text with breaks preserved.
+ */
+function preserveBreaks(text) {
+  return text
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n");
+}
+
+/**
+ * The break characters a source line break stores on the preceding verse.
+ *
+ * @param {{ paragraph?: string }} item - A helloao line break.
+ * @returns {string} A blank line for a paragraph, or one line break for poetry.
+ */
+function breakSuffix(item) {
+  if (
+    item.paragraph === "p" ||
+    item.paragraph === "m" ||
+    item.paragraph === "pi1" ||
+    item.paragraph === "mi"
+  ) {
+    return "\n\n";
+  }
+  return "\n";
+}
+
+/**
+ * A poem line at the start of a verse is a break after the verse before it.
+ *
+ * @param {Record<string, unknown>} item - A helloao verse.
+ * @returns {boolean} True when the verse opens on a new poetry line.
+ */
+function verseStartsWithPoem(item) {
+  if (!Array.isArray(item.content)) {
+    return false;
+  }
+  for (const part of item.content) {
+    if (typeof part === "string") {
+      return false;
+    }
+    if (!part || typeof part !== "object") {
+      continue;
+    }
+    if (part.noteId != null && part.text == null) {
+      continue;
+    }
+    if (part.lineBreak === true) {
+      return false;
+    }
+    if (typeof part.text === "string") {
+      return part.poem != null && part.descriptive !== true;
+    }
+  }
+  return false;
+}
+/**
+ * Turns one verse's content into text, keeping breaks inside the verse.
+ *
+ * @param {Record<string, unknown>} item - A helloao verse.
+ * @returns {string} The verse text.
+ */
+function renderVerseText(item) {
+  if (!Array.isArray(item.content)) {
+    return String(item.text ?? "");
+  }
+  let text = "";
+  let atBreak = false;
+  for (const part of item.content) {
+    if (typeof part === "string") {
+      text += part;
+      atBreak = false;
+      continue;
+    }
+    if (!part || typeof part !== "object") {
+      continue;
+    }
+    if (part.noteId != null && part.text == null) {
+      if (text.length > 0 && !/\s$/u.test(text)) {
+        text += " ";
+      }
+      continue;
+    }
+    if (part.lineBreak === true) {
+      text += breakSuffix(part);
+      atBreak = true;
+      continue;
+    }
+    if (typeof part.text === "string") {
+      if (part.descriptive === true) {
+        // Psalm 119 stores the next letter on the previous stanza, with no space.
+        text += part.text;
+        atBreak = false;
+        continue;
+      }
+      if (
+        part.poem != null &&
+        text.length > 0 &&
+        !atBreak &&
+        !text.endsWith("\n")
+      ) {
+        text += "\n";
+      }
+      text += part.text;
+      atBreak = false;
+    }
+  }
+  return text;
+}
+
+/**
  * Turns the helloao complete-simple document into source books.
  * The 3 John paragraph break is the English Standard Version's verse 15.
  *
@@ -125,17 +240,47 @@ function loadHelloAoBooks(document) {
           );
         return {
           number: body.number,
-          verses: body.content
-            .filter((item) => item.type === "verse")
-            .map((item) => ({
-              number: Number(item.number),
-              text: String(item.text ?? ""),
-              splitAt: splitOffset(book, body.number, item),
-            })),
+          verses: versesFromContent(book, body.number, body.content),
         };
       },
     ),
   }));
+}
+
+/**
+ * Reads verses in chapter order and stores each following break on the verse
+ * before it.
+ *
+ * @param {Record<string, unknown>} book - helloao book.
+ * @param {number} chapterNumber - Chapter number.
+ * @param {Array<Record<string, unknown>>} content - Chapter content.
+ * @returns {SourceVerse[]} Verses with their trailing breaks.
+ */
+function versesFromContent(book, chapterNumber, content) {
+  /** @type {SourceVerse[]} */
+  const verses = [];
+  for (const item of content) {
+    if (item.type === "line_break") {
+      const current = verses.at(-1);
+      if (current && current.splitAt == null) {
+        current.text += breakSuffix(item);
+      }
+      continue;
+    }
+    if (item.type !== "verse") {
+      continue;
+    }
+    const previous = verses.at(-1);
+    if (previous && verseStartsWithPoem(item) && !/\s$/u.test(previous.text)) {
+      previous.text += "\n";
+    }
+    verses.push({
+      number: Number(item.number),
+      text: renderVerseText(item),
+      splitAt: splitOffset(book, chapterNumber, item),
+    });
+  }
+  return verses;
 }
 
 /**
@@ -154,10 +299,15 @@ function splitOffset(book, chapterNumber, item) {
     item.paragraphs
   );
   const offset = paragraphs?.[0]?.offset;
-  if (offset == null) {
+  if (offset != null) {
+    return offset;
+  }
+  const text = renderVerseText(item);
+  const index = text.search(/\n/);
+  if (index < 0) {
     throw new Error("3 John 14 is missing the paragraph split.");
   }
-  return offset;
+  return index;
 }
 
 /**
@@ -241,19 +391,22 @@ function alignWebVerses(sourceBooks, bookData) {
  * @returns {Array<{ verse: number, text: string }>} One or two plain verses.
  */
 function splitVerse(verse) {
-  if (verse.splitAt == null) {
-    return [{ verse: verse.number, text: plainVerseText(verse.text) }];
+  const text = preserveBreaks(verse.text);
+  if (!text.trim()) {
+    return [];
   }
+  if (verse.splitAt == null) {
+    return [{ verse: verse.number, text }];
+  }
+
+  const after = verse.text.slice(verse.splitAt);
+  const leading = /^\s*/.exec(after)?.[0] ?? "";
+  const first = preserveBreaks(verse.text.slice(0, verse.splitAt) + leading);
+  const second = preserveBreaks(after.slice(leading.length));
   return [
-    {
-      verse: verse.number,
-      text: plainVerseText(verse.text.slice(0, verse.splitAt)),
-    },
-    {
-      verse: verse.number + 1,
-      text: plainVerseText(verse.text.slice(verse.splitAt)),
-    },
-  ];
+    { verse: verse.number, text: first },
+    { verse: verse.number + 1, text: second },
+  ].filter((piece) => piece.text.trim());
 }
 
 /**
@@ -289,6 +442,29 @@ function isValidVerse(counts, chapter, verse) {
  */
 function sqlText(value) {
   return `'${value.replaceAll("'", "''")}'`;
+}
+
+/**
+ * Renders updates that store paragraph and line breaks on the preceding verse.
+ *
+ * @param {ScriptureRow[]} rows - Verses whose text changed.
+ * @returns {string} The migration SQL.
+ */
+function renderTextUpdates(rows) {
+  const batches = [];
+  for (let index = 0; index < rows.length; index += 400) {
+    const values = rows
+      .slice(index, index + 400)
+      .map((row) => `  (${row.verseRef}, ${sqlText(row.text)})`);
+    batches.push(`update public.scripture_verses as verse
+set text = incoming.text
+from (values
+${values.join(",\n")}
+) as incoming(verse_ref, text)
+where verse.translation = 'web'
+  and verse.verse_ref = incoming.verse_ref;`);
+  }
+  return `${batches.join("\n\n")}\n`;
 }
 
 /**
@@ -602,6 +778,7 @@ module.exports = {
   plainVerseText,
   readBookData,
   renderMigration,
+  renderTextUpdates,
 };
 
 if (require.main === module) {

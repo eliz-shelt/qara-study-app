@@ -1,10 +1,44 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { useState, type ReactNode } from "react";
+import {
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Button } from "../../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
+import {
+  formatPassageReading,
+  SESSION_READER_MESSAGES,
+} from "../../../../../../src/features/sessions/model/session-reader";
+import type {
+  ReaderPassage,
+  ReaderResource,
+} from "../../../../../../src/features/sessions/model/session-reader";
+import {
+  formatMeetingAt,
+  STUDY_SESSION_MESSAGES,
+} from "../../../../../../src/features/sessions/model/study-sessions";
+import { PublishedSessionEditor } from "../../../../../../src/features/sessions/published-session-editor";
+import {
+  usePublishedSessionEdits,
+  useSession,
+} from "../../../../../../src/features/sessions/queries";
+import {
+  isStudyLeader,
+  studyPath,
+} from "../../../../../../src/features/studies/model/study-membership";
+import { useStudyMembership } from "../../../../../../src/features/studies/queries";
 import { readUuidParam } from "../../../../../../src/lib/route-params";
 
 /**
- * Session reader stub at `/studies/[studyId]/sessions/[sessionId]`.
+ * Session reader at `/studies/[studyId]/sessions/[sessionId]`.
  */
 export default function SessionScreen() {
   const params = useLocalSearchParams<{
@@ -32,10 +66,286 @@ export default function SessionScreen() {
     );
   }
 
+  return <SessionGate sessionId={sessionId.value} studyId={studyId.value} />;
+}
+
+/**
+ * Loads the session and the caller's role.
+ *
+ * @param props - Route ids.
+ * @param props.studyId - Study named in the route.
+ * @param props.sessionId - Session to read.
+ */
+function SessionGate({
+  studyId,
+  sessionId,
+}: {
+  readonly studyId: string;
+  readonly sessionId: string;
+}) {
+  const router = useRouter();
+  const session = useSession(studyId, sessionId);
+  const membership = useStudyMembership(studyId);
+  const edits = usePublishedSessionEdits(studyId, sessionId);
+  const [message, setMessage] = useState<string | null>(null);
+  const [linkMessage, setLinkMessage] = useState<string | null>(null);
+
+  /** Returns to the study home. */
+  function onBack(): void {
+    const href: unknown = studyPath(studyId);
+    router.replace(href as Href);
+  }
+
+  /** Publishes the draft. */
+  function onPublish(): void {
+    setMessage(null);
+    edits
+      .publish()
+      .then((result) => {
+        if (!result.ok) {
+          setMessage(result.message);
+        }
+      })
+      .catch(() => {
+        setMessage(SESSION_READER_MESSAGES.couldNotPublish);
+      });
+  }
+
+  /** Removes a passage from a published session. */
+  function onRemovePassage(passageId: string): void {
+    setMessage(null);
+    edits
+      .removePassage(passageId)
+      .then((result) => {
+        if (!result.ok) {
+          setMessage(result.message);
+        }
+      })
+      .catch(() => {
+        setMessage(SESSION_READER_MESSAGES.couldNotRemovePassage);
+      });
+  }
+
+  /** Opens a resource link. */
+  function onOpenLink(url: string): void {
+    setLinkMessage(null);
+    Linking.openURL(url).catch(() => {
+      setLinkMessage(SESSION_READER_MESSAGES.couldNotOpenLink);
+    });
+  }
+
+  if (session.isPending) {
+    return (
+      <ReaderFrame onBack={onBack}>
+        <Text className="text-body text-muted">Loading session…</Text>
+      </ReaderFrame>
+    );
+  }
+
+  if (session.isError || !session.data) {
+    const detail =
+      session.error instanceof Error
+        ? session.error.message
+        : SESSION_READER_MESSAGES.couldNotLoad;
+    return (
+      <ReaderFrame onBack={onBack}>
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {message ?? detail}
+        </Text>
+        <Button
+          label="Try again"
+          onPress={() => {
+            setMessage(null);
+            session.refetch().catch(() => {
+              setMessage(SESSION_READER_MESSAGES.couldNotLoad);
+            });
+          }}
+        />
+      </ReaderFrame>
+    );
+  }
+
+  const reader = session.data;
+  const canLead =
+    membership.data !== null &&
+    membership.data !== undefined &&
+    isStudyLeader(membership.data.role);
+  const canEdit = canLead && reader.status === "published";
+  const meeting =
+    reader.meetingAt === null ? null : formatMeetingAt(reader.meetingAt);
+
   return (
-    <ComingSoonScreen
-      title="Session"
-      detail={`Study ${studyId.value} · Session ${sessionId.value}`}
-    />
+    <ReaderFrame onBack={onBack}>
+      <Text className="text-body text-foreground">{reader.title}</Text>
+      {reader.status === "draft" ? (
+        <Text className="text-caption text-muted">
+          {STUDY_SESSION_MESSAGES.draft}
+        </Text>
+      ) : null}
+      {meeting ? (
+        <Text className="text-body text-foreground">{meeting}</Text>
+      ) : null}
+      {canLead && reader.status === "draft" ? (
+        <Button
+          disabled={edits.isPublishing}
+          label={edits.isPublishing ? "Publishing…" : "Publish"}
+          onPress={onPublish}
+        />
+      ) : null}
+      {message ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {message}
+        </Text>
+      ) : null}
+      {reader.notice ? (
+        <Text className="text-body text-foreground">{reader.notice}</Text>
+      ) : null}
+      {reader.passages.map((passage) => (
+        <PassageView
+          canRemove={canEdit && !edits.isSaving}
+          key={passage.id}
+          onRemove={() => {
+            onRemovePassage(passage.id);
+          }}
+          passage={passage}
+        />
+      ))}
+      {canEdit ? (
+        <PublishedSessionEditor edits={edits} resources={reader.resources} />
+      ) : (
+        reader.resources.map((resource) => (
+          <ResourceView
+            key={resource.id}
+            onOpenLink={onOpenLink}
+            resource={resource}
+          />
+        ))
+      )}
+      {linkMessage ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {linkMessage}
+        </Text>
+      ) : null}
+    </ReaderFrame>
+  );
+}
+
+/**
+ * One passage: its citation, verses, footnotes, and a leader remove control.
+ *
+ * @param props - The passage and whether a leader can remove it.
+ * @param props.passage - Verses and footnotes in reading order.
+ * @param props.canRemove - True for a leader on a published session.
+ * @param props.onRemove - Deletes this passage.
+ */
+function PassageView({
+  passage,
+  canRemove,
+  onRemove,
+}: {
+  readonly passage: ReaderPassage;
+  readonly canRemove: boolean;
+  readonly onRemove: () => void;
+}) {
+  return (
+    <View className="gap-sm">
+      <Text className="text-body text-foreground">{passage.label}</Text>
+      {passage.verses.length > 0 ? (
+        <Text className="text-body text-foreground" selectable>
+          {formatPassageReading(passage.verses)}
+        </Text>
+      ) : null}
+      {passage.footnotes.map((footnote) => (
+        <Text className="text-body text-foreground" key={footnote.verseRef}>
+          {footnote.body}
+        </Text>
+      ))}
+      {canRemove ? (
+        <Pressable accessibilityRole="button" onPress={onRemove}>
+          <Text className="text-body text-accent">Remove passage</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A note or link a member can read.
+ *
+ * @param props - The resource and a way to open its URL.
+ * @param props.resource - Note or link.
+ * @param props.onOpenLink - Opens a link URL.
+ */
+function ResourceView({
+  resource,
+  onOpenLink,
+}: {
+  readonly resource: ReaderResource;
+  readonly onOpenLink: (url: string) => void;
+}) {
+  if (resource.type === "link" && resource.url) {
+    const url = resource.url;
+    return (
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => {
+          onOpenLink(url);
+        }}
+      >
+        <Text className="text-body text-accent">
+          {resource.body ?? resource.url}
+        </Text>
+      </Pressable>
+    );
+  }
+
+  if (!resource.body) {
+    return null;
+  }
+
+  return (
+    <Text className="text-body text-foreground" selectable>
+      {resource.body}
+    </Text>
+  );
+}
+
+/**
+ * Shared chrome for the reader: a way back to the study, then the page body.
+ *
+ * @param props - Back handler and body.
+ * @param props.onBack - Returns to the study home.
+ * @param props.children - Reader content.
+ */
+function ReaderFrame({
+  onBack,
+  children,
+}: {
+  readonly onBack: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <SafeAreaView className="flex-1 bg-background">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        className="flex-1"
+      >
+        <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+          <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
+            <Button label="Study" onPress={onBack} />
+            {children}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

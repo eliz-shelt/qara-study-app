@@ -146,6 +146,6 @@ export function formatMeetingAt(iso: string): string | null {
  * @param value - Status text from the database.
  * @returns Whether the study home can label this status.
  */
-function isSessionStatus(value: string): value is SessionStatus {
+export function isSessionStatus(value: string): value is SessionStatus {
   return (SESSION_STATUSES as readonly string[]).includes(value);
 }
