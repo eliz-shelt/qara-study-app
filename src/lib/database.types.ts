@@ -39,6 +39,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      esv_verses: {
+        Row: {
+          fetched_at: string
+          text: string
+          verse_ref: number
+        }
+        Insert: {
+          fetched_at?: string
+          text: string
+          verse_ref: number
+        }
+        Update: {
+          fetched_at?: string
+          text?: string
+          verse_ref?: number
+        }
+        Relationships: []
+      }
       invites: {
         Row: {
           code: string
@@ -80,6 +98,38 @@ export type Database = {
           },
         ]
       }
+      passages: {
+        Row: {
+          end_ref: number
+          id: string
+          session_id: string
+          sort: number
+          start_ref: number
+        }
+        Insert: {
+          end_ref: number
+          id?: string
+          session_id: string
+          sort?: number
+          start_ref: number
+        }
+        Update: {
+          end_ref?: number
+          id?: string
+          session_id?: string
+          sort?: number
+          start_ref?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "passages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_private: {
         Row: {
           birthdate: string
@@ -112,6 +162,76 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      resources: {
+        Row: {
+          body: string | null
+          id: string
+          session_id: string
+          sort: number
+          type: string
+          url: string | null
+        }
+        Insert: {
+          body?: string | null
+          id?: string
+          session_id: string
+          sort?: number
+          type: string
+          url?: string | null
+        }
+        Update: {
+          body?: string | null
+          id?: string
+          session_id?: string
+          sort?: number
+          type?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resources_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sessions: {
+        Row: {
+          created_at: string
+          id: string
+          meeting_at: string | null
+          status: string
+          study_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          meeting_at?: string | null
+          status?: string
+          study_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          meeting_at?: string | null
+          status?: string
+          study_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessions_study_id_fkey"
+            columns: ["study_id"]
+            isOneToOne: false
+            referencedRelation: "studies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       studies: {
         Row: {
@@ -244,6 +364,7 @@ export type Database = {
           social_contract: string
         }[]
       }
+      publish_session: { Args: { session_id: string }; Returns: undefined }
       remove_member: {
         Args: { study_id: string; user_id: string }
         Returns: undefined
@@ -251,6 +372,14 @@ export type Database = {
       revoke_leader: {
         Args: { study_id: string; user_id: string }
         Returns: undefined
+      }
+      session_verses: {
+        Args: { session_id: string }
+        Returns: {
+          passage_id: string
+          text: string
+          verse_ref: number
+        }[]
       }
       step_down_admin: { Args: { study_id: string }; Returns: undefined }
     }

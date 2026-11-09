@@ -377,7 +377,7 @@ Use one local password for all three. Do not commit it.
 ### 3.5 Email invite
 
 - [SKIP]
-- Depends: 3.4a. Human: yes (Resend account, API key and `APP_ORIGIN` in Supabase secrets; decision on sending domain). Model: Claude Opus 5.5.
+- Depends: 3.4a. Human: yes (Resend account, API key and `APP_ORIGIN` in Supabase secrets; decision on sending domain). Model: Grok 4.7.
 - Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno and calls the Resend REST API with `fetch` (no Resend SDK).
 - Platforms to verify: web.
 - Decision: [`docs/decisions/005-membership-and-invites.md`](docs/decisions/005-membership-and-invites.md). Follow `.cursor/rules/supabase-rls.mdc` and `.cursor/rules/edge-functions.mdc`.
@@ -428,17 +428,17 @@ Use one local password for all three. Do not commit it.
 
 ### 4.1 Sessions schema
 
-- [ ]
+- [x]
 - Depends: 4.0. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
   - `sessions` (`id`, `study_id` FK `studies` `on delete cascade`, `title`, nullable `meeting_at`, `status` `draft` \| `published`, `created_at`). Index on `study_id`.
-  - `passages` (`id`, `session_id` FK `sessions` `on delete cascade`, `start_ref`, `end_ref`, `sort`). CHECKs: `start_ref <= end_ref` and both refs in the same book (`start_ref / 1000000 = end_ref / 1000000`). A passage may cross chapters. Unique (`session_id`, `sort`). Index on `session_id`.
-  - `resources` (`id`, `session_id` FK `sessions` `on delete cascade`, `type` `text` \| `link`, nullable `body`, nullable `url`, `sort`). A CHECK requires `body` for `text` and `url` for `link`.
+  - `passages` (`id`, `session_id` FK `sessions` `on delete cascade`, `start_ref`, `end_ref`, `sort`). CHECKs: `start_ref <= end_ref` and both refs in the same book (`start_ref / 1000000 = end_ref / 1000000`). A passage may cross chapters. `sort` is not unique, so reordering is a plain update; readers order by `sort`, then `id` (Elizabeth, Nov 8, 2026). Index on (`session_id`, `sort`).
+  - `resources` (`id`, `session_id` FK `sessions` `on delete cascade`, `type` `text` \| `link`, nullable `body`, nullable `url`, `sort`). A CHECK requires `body` and no `url` for `text`, and `url` for `link`; a link's optional `body` is its label. Text bodies stay in Postgres, not Storage (Elizabeth, Nov 8, 2026). Index on (`session_id`, `sort`).
   - `esv_verses` (`verse_ref` PK, `text`, `fetched_at`). One row per verse, shared by every session. RLS on with no client policies. Nothing references it by foreign key.
-  - `private.can_read_session(session_id)`: `stable security definer`. True for a leader of the session's study, or a member when the session is `published`.
+  - `private.can_read_session(session_id)`: `stable security definer`. True for a leader of the session's study, or a member when the session is `published`. `private.can_lead_session(session_id)` is true for a leader of the session's study; `passages` and `resources` write policies call it.
   - RLS: `sessions`, `passages`, and `resources` are readable when `can_read_session` is true. Leaders insert `sessions` and `resources`, update `sessions (title, meeting_at)` and `resources (body, url, sort)` and `passages (sort)` through column grants, and delete all three. Clients never write `status` or insert `passages`; `fetch-passage` (4.2) inserts passages with their verses.
   - `publish_session(session_id)`: security definer, leaders only, sets `status = 'published'`. There is no unpublish.
   - `session_verses(session_id)`: security definer, executable by `authenticated`. Raises unless `can_read_session` is true. Returns `passage_id`, `verse_ref`, and `text` for every verse its passages cover, ordered by passage `sort` then `verse_ref`.
@@ -460,7 +460,7 @@ Use one local password for all three. Do not commit it.
 ### 4.2 Fetch passage
 
 - [ ]
-- Depends: 4.1, and `fixes.md` step 30 (ESV response parser). Human: yes (ESV API key in function secrets). Model: Claude Opus 5.5.
+- Depends: 4.1, and `fixes.md` step 30 (ESV response parser). Human: yes (ESV API key in function secrets). Model: Grok 4.7.
 - Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno.
 - Platforms to verify: none (function calls through `npx supabase functions serve` or the deployed function).
 - External prerequisites: an ESV API key from api.esv.org, set with `npx supabase secrets set` in Elizabeth's terminal.
@@ -549,7 +549,7 @@ Use one local password for all three. Do not commit it.
 ### 5.2 Comment on a span
 
 - [ ]
-- Depends: 5.1, and `fixes.md` step 28 (text-anchor spike). Human: no. Model: Claude Sonnet 5.5.
+- Depends: 5.1, and `fixes.md` step 28 (text-anchor spike). Human: no. Model: Grok 4.7.
 - Libraries: none (decision 012).
 - Platforms to verify: web and Expo Go (text selection).
 - Decision: [`docs/decisions/012-text-anchors.md`](docs/decisions/012-text-anchors.md) (written by `fixes.md` step 28).
@@ -564,7 +564,7 @@ Use one local password for all three. Do not commit it.
 ### 5.3 Replies
 
 - [ ]
-- Depends: 5.2. Human: no. Model: Claude Sonnet 5.5.
+- Depends: 5.2. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -618,7 +618,7 @@ Use one local password for all three. Do not commit it.
 ### 5.6 Reactions schema
 
 - [ ]
-- Depends: 5.5. Human: no. Model: Claude Opus 5.5.
+- Depends: 5.5. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/008-reaction-counts.md`](docs/decisions/008-reaction-counts.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -656,7 +656,7 @@ Use one local password for all three. Do not commit it.
 ### 5.8 Filter and moderate
 
 - [ ]
-- Depends: 5.7. Human: no. Model: Claude Sonnet 5.5.
+- Depends: 5.7. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
@@ -730,7 +730,7 @@ Use one local password for all three. Do not commit it.
 ### 7.1 Summary query
 
 - [ ]
-- Depends: 6.3. Human: no. Model: Claude Opus 5.5.
+- Depends: 6.3. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Requirements: security-definer function, **leaders only**: verses ranked by comments/questions/reactions; reaction type totals; public items by location; private questions separated, with only those whose asker is still a member listed as active (decision 009); current members with vs without attributed posts (comments/questions only, never reactions). No `user_id` from `reactions`.
