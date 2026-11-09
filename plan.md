@@ -376,7 +376,7 @@ Use one local password for all three. Do not commit it.
 
 ### 3.5 Email invite
 
-- [ ]
+- [SKIP]
 - Depends: 3.4a. Human: yes (Resend account, API key and `APP_ORIGIN` in Supabase secrets; decision on sending domain). Model: Claude Opus 5.5.
 - Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno and calls the Resend REST API with `fetch` (no Resend SDK).
 - Platforms to verify: web.
@@ -411,7 +411,7 @@ Use one local password for all three. Do not commit it.
 
 ### 4.0 Versification data
 
-- [ ]
+- [x]
 - Depends: 3.5. Human: no. Model: Claude Sonnet 5.5.
 - Libraries: none.
 - Platforms to verify: none (unit tests).
