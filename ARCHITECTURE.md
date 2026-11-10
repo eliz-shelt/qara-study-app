@@ -168,7 +168,7 @@ Rules that the schema must make cheap to enforce:
 - Published sessions stay open; there is no archive or close flag in P0/P1.
 - A verse is identified by an integer `verse_ref`, `BBCCCVVV` (John 1:1 = `43001001`). The versification module in `supabase/functions/_shared/bible/` (re-exported as `src/lib/bible`) encodes, decodes, and validates refs ([decision 006](docs/decisions/006-verse-identity.md)).
 - A passage is a `start_ref`–`end_ref` range within one book. It may cross chapters.
-- Comments and questions are one `posts` table with `kind` and `visibility`; a CHECK keeps comments public. Replies and reports reference `posts` by a plain foreign key ([decision 007](docs/decisions/007-posts-model.md)).
+- Comments and questions are one `posts` table with `kind` and `is_public`; a CHECK keeps comments public. Replies and reports reference `posts` by a plain foreign key ([decision 007](docs/decisions/007-posts-model.md)).
 - Posts store an anchor: `session_id` plus start/end `verse_ref` and character offsets inside those verses. Anchors never reference `passages` or cached verse rows, so editing a published session's passages leaves interactions intact. A post whose verses no passage covers is listed as "unanchored."
 - Reactions store `session_id` and a whole `verse_ref`. One type per user per verse.
 - Public questions cannot become private after others can see them. A trigger enforces it, because RLS cannot see the old row.

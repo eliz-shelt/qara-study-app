@@ -11,16 +11,16 @@
 
 ## Decision
 
-Option 1, chosen by Elizabeth on Oct 25, 2026.
+Option 1, chosen by Elizabeth on Oct 25, 2026. On Nov 9, 2026, she replaced the `visibility` text column with a boolean `is_public` (default true).
 
-| Table     | Key columns                                                                                          | Notes                                                     |
-| --------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `posts`   | `id`, `session_id`, `author_id`, `kind`, `visibility`, `body`, `audio_path`, anchor refs and offsets | CHECK: `kind = 'comment'` implies `visibility = 'public'` |
+| Table     | Key columns                                                                                         | Notes                                        |
+| --------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `posts`   | `id`, `session_id`, `author_id`, `kind`, `is_public`, `body`, `audio_path`, anchor refs and offsets | CHECK: `kind = 'comment'` implies `is_public` |
 | `replies` | `id`, `post_id`, `author_id`, `body`, `audio_path`                                                   | One level deep. Visibility comes from the parent post.    |
 | `reports` | `id`, `post_id`, `reporter_id`, `reason`                                                             | Public posts only. Leaders of the study read them.        |
 
 - **Visibility.** `private.can_read_post(post_id)` decides who reads a post: members for public posts; the asker and the study's leaders for private questions. Replies, voice objects, and reports reuse it, so a reply to a private question is as private as the question.
-- **Public to private.** A `before update` trigger on `posts` raises when `visibility` changes from `public` to `private`. RLS `WITH CHECK` sees only the new row, so it cannot enforce this. Private to public is allowed.
+- **Public to private.** A `before update` trigger on `posts` raises when `is_public` changes from true to false. RLS `WITH CHECK` sees only the new row, so it cannot enforce this. Private to public is allowed.
 - **Voice paths.** Objects live at `{study_id}/{session_id}/{post_or_reply_id}.{ext}`. Post and reply ids are both UUIDs, so one id segment names exactly one row.
 - **Authors.** `author_id` is nullable with `on delete set null` ([decision 009](009-deletion-semantics.md)). The UI shows "Former member" for a null author.
 

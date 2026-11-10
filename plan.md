@@ -543,14 +543,14 @@ Use one local password for all three. Do not commit it.
 
 ### 5.1 Posts schema
 
-- [ ]
+- [~]
 - Depends: 4.4. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md), [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/009-deletion-semantics.md`](docs/decisions/009-deletion-semantics.md), [`docs/decisions/012-text-anchors.md`](docs/decisions/012-text-anchors.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
-  - `posts` holds comments and questions: `id`, `session_id` FK `sessions` `on delete cascade`, nullable `author_id` FK `auth.users` `on delete set null`, `kind` `comment` \| `question`, `visibility` `public` \| `private`, `body`, nullable `audio_path` (used in Phase 6), `start_ref`, `start_offset`, `end_ref`, `end_offset`, `created_at`, `updated_at`. Indexes on `session_id` and `author_id`.
-  - CHECKs: `kind = 'comment'` implies `visibility = 'public'`; `start_ref` and `end_ref` are in the same book; (`start_ref`, `start_offset`) is not after (`end_ref`, `end_offset`); offsets are non-negative character offsets into each verse's plain text, with `end_offset` exclusive. The client sends offsets at word boundaries (decision 012); the database enforces only these character rules.
+  - `posts` holds comments and questions: `id`, `session_id` FK `sessions` `on delete cascade`, nullable `author_id` FK `auth.users` `on delete set null`, `kind` `comment` \| `question`, `is_public` boolean default true, `body`, nullable `audio_path` (used in Phase 6), `start_ref`, `start_offset`, `end_ref`, `end_offset`, `created_at`, `updated_at`. Indexes on `session_id` and `author_id`.
+  - CHECKs: `kind = 'comment'` implies `is_public`; `start_ref` and `end_ref` are in the same book; (`start_ref`, `start_offset`) is not after (`end_ref`, `end_offset`); offsets are non-negative character offsets into each verse's plain text, with `end_offset` exclusive. The client sends offsets at word boundaries (decision 012); the database enforces only these character rules.
   - Anchors reference `session_id` plus `verse_ref`, never `passages` or `scripture_verses`. `private.session_covers(session_id, verse_ref)` is true when a passage of the session covers the ref.
   - `private.can_read_post(post_id)`: `stable security definer`. In this step: the session is published and the caller is a member. 5.4 adds the private-question rule.
   - RLS in this step: members read public comments of published sessions in their study. Members insert comments with `author_id = (select auth.uid())`, `kind = 'comment'`, on a published session, with both anchor refs covered by the session. Authors update `body` only (column grant). Authors and the study's leaders delete.
@@ -612,7 +612,7 @@ Use one local password for all three. Do not commit it.
 - Requirements:
   - Questions are `posts` rows with `kind = 'question'`. Members insert public or private questions under the same anchor rules as comments.
   - `private.can_read_post` and the `posts` SELECT policy: a private question is readable only by its asker and the study's leaders. Other members cannot tell it exists. Its replies follow, through `can_read_post`.
-  - Authors may update `visibility` (column grant) in addition to `body`. A `before update` trigger raises when `visibility` changes from `public` to `private`; RLS `WITH CHECK` cannot see the old row. `kind` never changes.
+  - Authors may update `is_public` (column grant) in addition to `body`. A `before update` trigger raises when `is_public` changes from true to false; RLS `WITH CHECK` cannot see the old row. `kind` never changes.
 - Do: migration + `supabase/tests/questions.test.sql`.
 - Do not: UI in this step.
 - Verify: `npm run check` passes, including `npm run test:db` with these tests:

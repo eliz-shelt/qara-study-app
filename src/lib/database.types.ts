@@ -39,27 +39,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      scripture_verses: {
-        Row: {
-          fetched_at: string
-          text: string
-          translation: string
-          verse_ref: number
-        }
-        Insert: {
-          fetched_at?: string
-          text: string
-          translation: string
-          verse_ref: number
-        }
-        Update: {
-          fetched_at?: string
-          text?: string
-          translation?: string
-          verse_ref?: number
-        }
-        Relationships: []
-      }
       invites: {
         Row: {
           code: string
@@ -126,6 +105,62 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "passages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          audio_path: string | null
+          author_id: string | null
+          body: string
+          created_at: string
+          end_offset: number
+          end_ref: number
+          id: string
+          is_public: boolean
+          kind: string
+          session_id: string
+          start_offset: number
+          start_ref: number
+          updated_at: string
+        }
+        Insert: {
+          audio_path?: string | null
+          author_id?: string | null
+          body: string
+          created_at?: string
+          end_offset: number
+          end_ref: number
+          id?: string
+          is_public?: boolean
+          kind: string
+          session_id: string
+          start_offset: number
+          start_ref: number
+          updated_at?: string
+        }
+        Update: {
+          audio_path?: string | null
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          end_offset?: number
+          end_ref?: number
+          id?: string
+          is_public?: boolean
+          kind?: string
+          session_id?: string
+          start_offset?: number
+          start_ref?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "sessions"
@@ -200,6 +235,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      scripture_verses: {
+        Row: {
+          fetched_at: string
+          text: string
+          translation: string
+          verse_ref: number
+        }
+        Insert: {
+          fetched_at?: string
+          text: string
+          translation: string
+          verse_ref: number
+        }
+        Update: {
+          fetched_at?: string
+          text?: string
+          translation?: string
+          verse_ref?: number
+        }
+        Relationships: []
       }
       sessions: {
         Row: {
@@ -330,7 +386,7 @@ export type Database = {
     }
     Functions: {
       add_passage: {
-        Args: { end_ref: number; session_id: string; start_ref: number }
+        Args: { end_ref: unknown; session_id: string; start_ref: unknown }
         Returns: string
       }
       allow_rejoin: {
