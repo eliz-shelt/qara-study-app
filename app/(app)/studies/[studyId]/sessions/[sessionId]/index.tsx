@@ -13,6 +13,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
+import { PublishedPassageList } from "../../../../../../src/features/interaction/published-passage-list";
+import {
+  useCreateSessionComment,
+  useSessionComments,
+} from "../../../../../../src/features/interaction/queries";
 import {
   formatPassageReading,
   SESSION_READER_MESSAGES,
@@ -87,6 +92,11 @@ function SessionGate({
   const session = useSession(studyId, sessionId);
   const membership = useStudyMembership(studyId);
   const edits = usePublishedSessionEdits(studyId, sessionId);
+  const comments = useSessionComments(
+    sessionId,
+    session.data?.status === "published",
+  );
+  const createComment = useCreateSessionComment(sessionId);
   const [message, setMessage] = useState<string | null>(null);
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
 
@@ -206,16 +216,28 @@ function SessionGate({
       {reader.notice ? (
         <Text className="text-body text-foreground">{reader.notice}</Text>
       ) : null}
-      {reader.passages.map((passage) => (
-        <PassageView
+      {reader.status === "published" ? (
+        <PublishedPassageList
           canRemove={canEdit && !edits.isSaving}
-          key={passage.id}
-          onRemove={() => {
-            onRemovePassage(passage.id);
-          }}
-          passage={passage}
+          comments={comments.data ?? []}
+          commentsStatus={
+            comments.isError
+              ? "error"
+              : comments.data === undefined
+                ? "loading"
+                : "ready"
+          }
+          isPosting={createComment.isPosting}
+          onPost={createComment.post}
+          onRemovePassage={onRemovePassage}
+          onRetryComments={() => comments.refetch()}
+          passages={reader.passages}
         />
-      ))}
+      ) : (
+        reader.passages.map((passage) => (
+          <PassageView key={passage.id} passage={passage} />
+        ))
+      )}
       {canEdit ? (
         <PublishedSessionEditor edits={edits} resources={reader.resources} />
       ) : (
@@ -240,22 +262,13 @@ function SessionGate({
 }
 
 /**
- * One passage: its citation, verses, footnotes, and a leader remove control.
+ * One draft passage: its citation, verses, and footnotes.
+ * Published passages use word taps instead.
  *
- * @param props - The passage and whether a leader can remove it.
+ * @param props - The passage.
  * @param props.passage - Verses and footnotes in reading order.
- * @param props.canRemove - True for a leader on a published session.
- * @param props.onRemove - Deletes this passage.
  */
-function PassageView({
-  passage,
-  canRemove,
-  onRemove,
-}: {
-  readonly passage: ReaderPassage;
-  readonly canRemove: boolean;
-  readonly onRemove: () => void;
-}) {
+function PassageView({ passage }: { readonly passage: ReaderPassage }) {
   return (
     <View className="gap-sm">
       <Text className="text-body text-foreground">{passage.label}</Text>
@@ -269,11 +282,6 @@ function PassageView({
           {footnote.body}
         </Text>
       ))}
-      {canRemove ? (
-        <Pressable accessibilityRole="button" onPress={onRemove}>
-          <Text className="text-body text-accent">Remove passage</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }

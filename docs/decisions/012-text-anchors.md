@@ -23,7 +23,7 @@ The spike on branch `spike/text-anchors` rendered John 1:1–5 (World English Bi
 Option 1, the only interaction that works on both tested platforms.
 
 - **Words.** A verse splits into word tokens: runs of non-whitespace characters. Punctuation stays with its word, so `Word,` is one token.
-- **Taps.** The first tap sets the start word. The second tap sets the end word. A third tap starts a new span. Tapping one word twice selects that word. Words tapped in reverse order are put in reading order.
+- **Taps.** The first tap selects that word. Tapping it again clears the selection. A tap on a different word sets the end of the span. A tap after a finished span starts a new one. Words tapped in reverse order are put in reading order.
 - **Anchor.** `startOffset` is the start of the first word. `endOffset` is the end of the last word. A span may cross verses within the passages shown.
 - **Highlight.** A word is highlighted when it lies wholly inside the anchor.
 - **Code.** The spike's pure model, `src/features/interaction/model/text-anchor.ts` (`tokenizeVerse`, `selectTappedWord`, `anchorFromTapSelection`, `isTokenInAnchor`, `anchorText`), and its tests may be copied from the spike branch in `plan.md` 5.2. Drop the joined-range helpers, which only option C used.

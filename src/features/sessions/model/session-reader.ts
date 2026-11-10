@@ -59,6 +59,10 @@ export type ReaderPassage = {
   readonly id: string;
   /** Citation for the whole range, such as `John 1:1–5`. */
   readonly label: string;
+  /** First verse the passage covers, including a verse with no stored text. */
+  readonly startRef: number;
+  /** Last verse the passage covers. */
+  readonly endRef: number;
   /** Verses in canonical order. */
   readonly verses: readonly ReaderVerse[];
   /** Footnotes for verses this passage covers, in canonical order. */
@@ -251,7 +255,7 @@ const SUPERSCRIPT_DIGITS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷",
  * @param value - Verse number.
  * @returns The number in superscript digits.
  */
-function superscriptNumber(value: number): string {
+export function superscriptVerseNumber(value: number): string {
   return String(value)
     .split("")
     .map((digit) => SUPERSCRIPT_DIGITS[Number(digit)] ?? digit)
@@ -274,7 +278,7 @@ export function formatPassageReading(
   let reading = "";
   for (const verse of verses) {
     const parts = decodeVerseRef(verse.verseRef);
-    const numeral = superscriptNumber(parts.verse);
+    const numeral = superscriptVerseNumber(parts.verse);
     let piece = `${numeral} ${verse.text}`;
     if (previousChapter === null) {
       reading = piece;
@@ -441,6 +445,8 @@ function toReaderPassage(
   return {
     id: passage.id,
     label: formatPassageCitation(passage.start_ref, passage.end_ref),
+    startRef: passage.start_ref,
+    endRef: passage.end_ref,
     verses: passageVerses,
     footnotes: passageFootnotes,
   };

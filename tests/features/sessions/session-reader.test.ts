@@ -153,6 +153,8 @@ describe("assembleSessionReader", () => {
 
     expect(reader?.notice).toBe(WEB_SCRIPTURE_NOTICE);
     expect(reader?.passages[0]?.label).toBe("John 1:1–5");
+    expect(reader?.passages[0]?.startRef).toBe(john(1));
+    expect(reader?.passages[0]?.endRef).toBe(john(5));
     expect(reader?.passages[0]?.verses.map((verse) => verse.text)).toEqual([
       "first",
       "last",

@@ -543,7 +543,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.1 Posts schema
 
-- [~]
+- [x]
 - Depends: 4.4. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
@@ -571,7 +571,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.2 Comment on a span
 
-- [ ]
+- [x]
 - Depends: 5.1, and `fixes.md` step 28 (text-anchor spike). Human: no. Model: Grok 4.7.
 - Libraries: none (decision 012).
 - Platforms to verify: web and Expo Go (text selection).
