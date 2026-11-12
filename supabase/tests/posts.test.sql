@@ -2,7 +2,7 @@
 -- authors who leave or delete their account.
 -- Decisions: docs/decisions/007-posts-model.md, docs/decisions/009-deletion-semantics.md
 begin;
-select plan(46);
+select plan(43);
 
 -- Users: L (study admin), M and N (members), and X (outsider) are adults.
 select tests.create_user(
@@ -172,36 +172,6 @@ select throws_ok(
   null,
   'a member cannot comment with a start ref outside the session'
 );
-select throws_ok(
-  $$insert into public.posts
-      (session_id, author_id, kind, body, start_ref, start_offset, end_ref, end_offset)
-    values (
-      current_setting('tests.session_id')::uuid,
-      'abcdabcd-0000-4000-8000-0000000000c1',
-      'question',
-      'Not yet',
-      43001001, 0, 43001001, 2
-    )$$,
-  '42501',
-  null,
-  'a member cannot post a question yet'
-);
-select throws_ok(
-  $$insert into public.posts
-      (session_id, author_id, kind, is_public, body, start_ref, start_offset, end_ref, end_offset)
-    values (
-      current_setting('tests.session_id')::uuid,
-      'abcdabcd-0000-4000-8000-0000000000c1',
-      'comment',
-      false,
-      'Hidden',
-      43001001, 0, 43001001, 2
-    )$$,
-  '42501',
-  null,
-  'a member cannot set is_public'
-);
-
 reset role;
 select set_config(
   'tests.post_id',
@@ -305,13 +275,6 @@ select throws_ok(
   '42501',
   null,
   'an author cannot change kind'
-);
-select throws_ok(
-  $$update public.posts set is_public = false
-    where id = current_setting('tests.post_id')::uuid$$,
-  '42501',
-  null,
-  'an author cannot change is_public yet'
 );
 select throws_ok(
   $$update public.posts set start_ref = 43001002, end_ref = 43001002

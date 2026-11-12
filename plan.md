@@ -605,7 +605,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.4 Question visibility
 
-- [ ]
+- [x]
 - Depends: 5.3. Human: no. Model: Claude Opus 5.5.
 - Libraries: none.
 - Platforms to verify: none (database tests).
