@@ -118,6 +118,7 @@ export type Database = {
           author_id: string | null
           body: string
           created_at: string
+          deleted_at: string | null
           end_offset: number
           end_ref: number
           id: string
@@ -133,6 +134,7 @@ export type Database = {
           author_id?: string | null
           body: string
           created_at?: string
+          deleted_at?: string | null
           end_offset: number
           end_ref: number
           id?: string
@@ -148,6 +150,7 @@ export type Database = {
           author_id?: string | null
           body?: string
           created_at?: string
+          deleted_at?: string | null
           end_offset?: number
           end_ref?: number
           id?: string
@@ -232,6 +235,57 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      replies: {
+        Row: {
+          audio_path: string | null
+          author_id: string | null
+          body: string
+          created_at: string
+          deleted_at: string | null
+          id: string
+          parent_reply_id: string | null
+          post_id: string
+          updated_at: string
+        }
+        Insert: {
+          audio_path?: string | null
+          author_id?: string | null
+          body: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          parent_reply_id?: string | null
+          post_id: string
+          updated_at?: string
+        }
+        Update: {
+          audio_path?: string | null
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          parent_reply_id?: string | null
+          post_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "replies_parent_reply_id_fkey"
+            columns: ["parent_reply_id"]
+            isOneToOne: false
+            referencedRelation: "replies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "replies_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
             referencedColumns: ["id"]
           },
         ]

@@ -1,15 +1,20 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Button } from "../../components/button";
 import type { ReaderPassage } from "../sessions/model/session-reader";
-import { AnchoredPassage, CommentCard } from "./anchored-passage";
+import { AnchoredPassage } from "./anchored-passage";
 import { CommentComposer } from "./comment-composer";
+import { CommentThread } from "./reply-thread";
+import type { ThreadActions } from "./reply-thread";
 import { COMMENT_MESSAGES, placeComments } from "./model/session-comments";
 import type {
   PostCommentResult,
+  ReaderComment,
   SessionComment,
 } from "./model/session-comments";
+import { nestReplies } from "./model/session-replies";
+import type { SessionReply } from "./model/session-replies";
 import {
   anchorFromTapSelection,
   anchorText,
@@ -28,6 +33,8 @@ export type CommentListStatus = "loading" | "error" | "ready";
 export function PublishedPassageList({
   passages,
   comments,
+  replies,
+  actions,
   commentsStatus,
   onRetryComments,
   isPosting,
@@ -39,6 +46,10 @@ export function PublishedPassageList({
   readonly passages: readonly ReaderPassage[];
   /** Comments the caller can read. Ignored until `commentsStatus` is ready. */
   readonly comments: readonly SessionComment[];
+  /** Replies on those comments. Ignored until `commentsStatus` is ready. */
+  readonly replies: readonly SessionReply[];
+  /** Reply and delete actions. */
+  readonly actions: ThreadActions;
   /** Loading, error, or ready. */
   readonly commentsStatus: CommentListStatus;
   /** Loads the comments again. */
@@ -61,6 +72,7 @@ export function PublishedPassageList({
     passages,
     commentsStatus === "ready" ? comments : [],
   );
+  const threads = nestReplies(commentsStatus === "ready" ? replies : []);
   const composer = composerState(passages, selection);
   const composerPassageId = composerPassage(
     passages,
@@ -108,6 +120,17 @@ export function PublishedPassageList({
       />
     );
 
+  /** Draws one comment and the replies that stay on its span. */
+  function renderComment(comment: ReaderComment): ReactNode {
+    return (
+      <CommentThread
+        actions={actions}
+        comment={comment}
+        replies={threads.get(comment.id) ?? []}
+      />
+    );
+  }
+
   return (
     <View className="gap-md">
       <Text className="text-caption text-muted">
@@ -139,6 +162,7 @@ export function PublishedPassageList({
             }
             onTapWord={onTapWord}
             passage={passage}
+            renderComment={renderComment}
             selection={selection}
           />
           {canRemove ? (
@@ -156,7 +180,7 @@ export function PublishedPassageList({
             {COMMENT_MESSAGES.unanchored}
           </Text>
           {placed.unanchored.map((comment) => (
-            <CommentCard comment={comment} key={comment.id} />
+            <Fragment key={comment.id}>{renderComment(comment)}</Fragment>
           ))}
         </View>
       ) : null}

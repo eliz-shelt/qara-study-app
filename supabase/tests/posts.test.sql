@@ -43,12 +43,22 @@ values
 reset role;
 select set_config(
   'tests.session_id',
-  (select id::text from public.sessions where title = 'Published Session'),
+  (
+    select id::text
+    from public.sessions
+    where study_id = current_setting('tests.study_id')::uuid
+      and title = 'Published Session'
+  ),
   true
 );
 select set_config(
   'tests.draft_id',
-  (select id::text from public.sessions where title = 'Draft Session'),
+  (
+    select id::text
+    from public.sessions
+    where study_id = current_setting('tests.study_id')::uuid
+      and title = 'Draft Session'
+  ),
   true
 );
 select set_config(
@@ -195,7 +205,12 @@ select throws_ok(
 reset role;
 select set_config(
   'tests.post_id',
-  (select id::text from public.posts where body = 'What beginning is this?'),
+  (
+    select id::text
+    from public.posts
+    where session_id = current_setting('tests.session_id')::uuid
+      and body = 'What beginning is this?'
+  ),
   true
 );
 
@@ -361,13 +376,17 @@ values
    'comment', 'Leader removes this', 43001003, 0, 43001003, 4);
 
 select lives_ok(
-  $$delete from public.posts where body = 'Mine to remove'$$,
+  $$delete from public.posts
+    where session_id = current_setting('tests.session_id')::uuid
+      and body = 'Mine to remove'$$,
   'an author deletes their comment'
 );
 
 reset role;
 select is_empty(
-  $$select 1 from public.posts where body = 'Mine to remove'$$,
+  $$select 1 from public.posts
+    where session_id = current_setting('tests.session_id')::uuid
+      and body = 'Mine to remove'$$,
   'the author''s comment is gone'
 );
 select is(
@@ -378,13 +397,17 @@ select is(
 
 select tests.authenticate_as('abcdabcd-0000-4000-8000-0000000000a1');
 select lives_ok(
-  $$delete from public.posts where body = 'Leader removes this'$$,
+  $$delete from public.posts
+    where session_id = current_setting('tests.session_id')::uuid
+      and body = 'Leader removes this'$$,
   'a leader deletes a member''s comment'
 );
 
 reset role;
 select is_empty(
-  $$select 1 from public.posts where body = 'Leader removes this'$$,
+  $$select 1 from public.posts
+    where session_id = current_setting('tests.session_id')::uuid
+      and body = 'Leader removes this'$$,
   'the leader removed the comment'
 );
 

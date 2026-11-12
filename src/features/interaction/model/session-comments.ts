@@ -17,6 +17,7 @@ export const COMMENT_MESSAGES = {
   tooLong: "That comment is too long.",
   sameBook: "Choose words in the same book.",
   formerMember: "Former member.",
+  deleted: "This comment has been deleted",
   unanchored: "Unanchored",
   selectHint:
     "Tap a start word, then an end word. Tap a selected word again to clear it.",
@@ -42,10 +43,12 @@ export type SessionComment = {
   readonly id: string;
   /** Comment text. */
   readonly body: string;
-  /** Author, or null after the account is deleted. */
+  /** Author, or null after the account is deleted or the comment is removed. */
   readonly authorId: string | null;
   /** Display name, or null when the author is gone or the name is missing. */
   readonly displayName: string | null;
+  /** True when the comment was removed and replies still hold its place. */
+  readonly deleted: boolean;
   /** Span the comment is attached to. */
   readonly anchor: TextAnchor;
   /** ISO timestamp used to order the list. */
@@ -58,10 +61,14 @@ export type SessionComment = {
 export type ReaderComment = {
   /** Post id. */
   readonly id: string;
-  /** Comment text. */
+  /** Comment text, or the deleted placeholder. */
   readonly body: string;
-  /** Display name, or "Former member." */
-  readonly authorLabel: string;
+  /** Display name, "Former member.", or null when the comment was removed. */
+  readonly authorLabel: string | null;
+  /** Author, or null when the account or the comment was removed. */
+  readonly authorId: string | null;
+  /** True when the comment was removed and replies still hold its place. */
+  readonly deleted: boolean;
   /** Span the comment is attached to. */
   readonly anchor: TextAnchor;
   /** ISO timestamp. */
@@ -92,20 +99,34 @@ export type PostCommentResult =
   { readonly ok: true } | { readonly ok: false; readonly message: string };
 
 /**
+ * Trims text and checks it against the comment length rule.
+ *
+ * @param value - Text from a field.
+ * @param messages - What to show when the text is empty or too long.
+ * @returns The stored body, or a message to show under the field.
+ */
+export function parseBoundedText(
+  value: string,
+  messages: { readonly empty: string; readonly tooLong: string },
+): CommentBodyResult {
+  const body = value.trim();
+  if (body.length === 0) {
+    return { ok: false, message: messages.empty };
+  }
+  if (body.length > MAX_COMMENT_BODY_LENGTH) {
+    return { ok: false, message: messages.tooLong };
+  }
+  return { ok: true, body };
+}
+
+/**
  * Trims a comment and checks it against the database length rule.
  *
  * @param value - Text from the comment field.
  * @returns The stored body, or a message to show under the field.
  */
 export function parseCommentBody(value: string): CommentBodyResult {
-  const body = value.trim();
-  if (body.length === 0) {
-    return { ok: false, message: COMMENT_MESSAGES.empty };
-  }
-  if (body.length > MAX_COMMENT_BODY_LENGTH) {
-    return { ok: false, message: COMMENT_MESSAGES.tooLong };
-  }
-  return { ok: true, body };
+  return parseBoundedText(value, COMMENT_MESSAGES);
 }
 
 /**
@@ -289,10 +310,23 @@ function sortComments(
  * @returns The same comment with a display label.
  */
 function toReaderComment(comment: SessionComment): ReaderComment {
+  if (comment.deleted) {
+    return {
+      id: comment.id,
+      body: COMMENT_MESSAGES.deleted,
+      authorLabel: null,
+      authorId: null,
+      deleted: true,
+      anchor: comment.anchor,
+      createdAt: comment.createdAt,
+    };
+  }
   return {
     id: comment.id,
     body: comment.body,
     authorLabel: commentAuthorLabel(comment.authorId, comment.displayName),
+    authorId: comment.authorId,
+    deleted: false,
     anchor: comment.anchor,
     createdAt: comment.createdAt,
   };

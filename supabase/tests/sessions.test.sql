@@ -48,7 +48,12 @@ select lives_ok(
 );
 select set_config(
   'tests.session_id',
-  (select id::text from public.sessions where title = 'Draft Session'),
+  (
+    select id::text
+    from public.sessions
+    where study_id = current_setting('tests.study_id')::uuid
+      and title = 'Draft Session'
+  ),
   true
 );
 select is(
@@ -408,7 +413,12 @@ select lives_ok(
 );
 select set_config(
   'tests.web_session_id',
-  (select id::text from public.sessions where title = 'WEB Session'),
+  (
+    select id::text
+    from public.sessions
+    where study_id = current_setting('tests.study_id')::uuid
+      and title = 'WEB Session'
+  ),
   true
 );
 select lives_ok(
@@ -459,7 +469,12 @@ select lives_ok(
 );
 select throws_ok(
   $$select public.add_passage(
-    (select id from public.sessions where title = 'ESV Session'),
+    (
+      select id
+      from public.sessions
+      where study_id = current_setting('tests.study_id')::uuid
+        and title = 'ESV Session'
+    ),
     43001001,
     43001005)$$,
   '0A000',

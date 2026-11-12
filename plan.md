@@ -586,20 +586,21 @@ Use one local password for all three. Do not commit it.
 
 ### 5.3 Replies
 
-- [ ]
+- [x]
 - Depends: 5.2. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
-  - `replies`: `id`, `post_id` FK `posts` `on delete cascade`, nullable `author_id` FK `auth.users` `on delete set null`, `body`, nullable `audio_path`, `created_at`, `updated_at`. Index on `post_id` and `author_id`.
+  - `replies`: `id`, `post_id` FK `posts` `on delete cascade`, nullable `parent_reply_id` FK `replies` `on delete cascade`, nullable `author_id` FK `auth.users` `on delete set null`, `body`, nullable `audio_path`, nullable `deleted_at`, `created_at`, `updated_at`. Indexes on `post_id`, `parent_reply_id`, and `author_id`. `parent_reply_id` is another reply on the same post, so replies may nest. A reply with no parent sits on the post.
   - A reply inherits the visibility of its post: it is readable exactly when `private.can_read_post(post_id)` is true. Members who can read the post insert replies as themselves. Authors update `body` only. Authors and the study's leaders delete.
-  - Thread stays on the post's anchor. Replies are one level deep.
+  - The thread stays on the post's anchor.
+  - Deleting a post or reply that still has replies keeps the row, clears `author_id`, `body`, and `audio_path`, and sets `deleted_at`. The reader shows "This comment has been deleted" in italics and no username. A post or reply with nothing under it is removed. Deleting a session or study still removes the thread. `posts` gains nullable `deleted_at` for the same marker.
 - Do: propose the schema and stop for approval, then the migration, `supabase/tests/replies.test.sql`, and reply UI.
 - Do not: a general study chat.
 - Verify:
-  1. `npm run check` passes. Tests: a non-member cannot read or insert replies; a member cannot reply as another user; deleting a post deletes its replies.
-  2. Second member replies; thread stays under the same span.
+  1. `npm run check` passes. Tests: a non-member cannot read or insert replies; a member cannot reply as another user; deleting a post that has replies keeps them and leaves the post with no author and an empty body; deleting a post with no replies removes it.
+  2. Second member replies, including under another reply; the thread stays under the same span. Deleting that post shows "This comment has been deleted" in italics with no username, and the replies remain.
 - Done: comment threads work.
 
 ### 5.4 Question visibility

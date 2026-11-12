@@ -13,10 +13,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
+import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
 import { PublishedPassageList } from "../../../../../../src/features/interaction/published-passage-list";
 import {
   useCreateSessionComment,
-  useSessionComments,
+  useReplyMutations,
+  useSessionDiscussion,
 } from "../../../../../../src/features/interaction/queries";
 import {
   formatPassageReading,
@@ -92,11 +94,13 @@ function SessionGate({
   const session = useSession(studyId, sessionId);
   const membership = useStudyMembership(studyId);
   const edits = usePublishedSessionEdits(studyId, sessionId);
-  const comments = useSessionComments(
+  const auth = useAuthSession();
+  const discussion = useSessionDiscussion(
     sessionId,
     session.data?.status === "published",
   );
   const createComment = useCreateSessionComment(sessionId);
+  const replies = useReplyMutations(sessionId);
   const [message, setMessage] = useState<string | null>(null);
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
 
@@ -218,20 +222,29 @@ function SessionGate({
       ) : null}
       {reader.status === "published" ? (
         <PublishedPassageList
+          actions={{
+            canModerate: canLead,
+            isSaving: replies.isSaving,
+            onDeleteComment: replies.deleteComment,
+            onDeleteReply: replies.deleteReply,
+            onReply: replies.reply,
+            viewerId: auth.status === "loading" ? null : auth.userId,
+          }}
           canRemove={canEdit && !edits.isSaving}
-          comments={comments.data ?? []}
+          comments={discussion.data?.comments ?? []}
           commentsStatus={
-            comments.isError
+            discussion.isError
               ? "error"
-              : comments.data === undefined
+              : discussion.data === undefined
                 ? "loading"
                 : "ready"
           }
           isPosting={createComment.isPosting}
           onPost={createComment.post}
           onRemovePassage={onRemovePassage}
-          onRetryComments={() => comments.refetch()}
+          onRetryComments={() => discussion.refetch()}
           passages={reader.passages}
+          replies={discussion.data?.replies ?? []}
         />
       ) : (
         reader.passages.map((passage) => (

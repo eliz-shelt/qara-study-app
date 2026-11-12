@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { decodeVerseRef } from "../../lib/bible";
@@ -22,6 +22,7 @@ export function AnchoredPassage({
   onTapWord,
   composerVerseRef,
   composer,
+  renderComment,
 }: {
   /** Passage text, in reading order. */
   readonly passage: ReaderPassage;
@@ -35,6 +36,8 @@ export function AnchoredPassage({
   readonly composerVerseRef: number | null;
   /** The comment field, rendered after `composerVerseRef`. */
   readonly composer: ReactNode;
+  /** Draws one comment and the replies that stay on its span. */
+  readonly renderComment: (comment: ReaderComment) => ReactNode;
 }) {
   return (
     <View className="gap-sm">
@@ -55,7 +58,7 @@ export function AnchoredPassage({
               {verseWords(verse, selection, comments, onTapWord)}
             </Text>
             {verseComments.map((comment) => (
-              <CommentCard comment={comment} key={comment.id} />
+              <Fragment key={comment.id}>{renderComment(comment)}</Fragment>
             ))}
             {verse.verseRef === composerVerseRef ? composer : null}
           </View>
@@ -66,21 +69,6 @@ export function AnchoredPassage({
           {footnote.body}
         </Text>
       ))}
-    </View>
-  );
-}
-
-/**
- * A comment and the name of the person who wrote it.
- *
- * @param props - The comment to show.
- * @param props.comment - Author label and body.
- */
-export function CommentCard({ comment }: { readonly comment: ReaderComment }) {
-  return (
-    <View className="gap-xs rounded-md border border-line px-md py-sm">
-      <Text className="text-caption text-muted">{comment.authorLabel}</Text>
-      <Text className="text-body text-foreground">{comment.body}</Text>
     </View>
   );
 }

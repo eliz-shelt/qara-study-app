@@ -35,6 +35,7 @@ function comment(overrides: Partial<SessionComment> = {}): SessionComment {
     body: "The Word was already there.",
     authorId: "member-1",
     displayName: "Ada",
+    deleted: false,
     anchor: {
       startRef: JOHN_1_1,
       startOffset: 0,
@@ -92,6 +93,23 @@ describe("commentAuthorLabel", () => {
     expect(commentAuthorLabel("member-1", null)).toBe(
       COMMENT_MESSAGES.formerMember,
     );
+  });
+
+  it("hides the author of a deleted comment and shows the placeholder", () => {
+    const placed = placeComments(JOHN, [
+      comment({
+        deleted: true,
+        authorId: "member-1",
+        displayName: "Ada",
+        body: "secret",
+      }),
+    ]);
+    expect(placed.anchored[0]).toMatchObject({
+      deleted: true,
+      authorId: null,
+      authorLabel: null,
+      body: COMMENT_MESSAGES.deleted,
+    });
   });
 });
 
