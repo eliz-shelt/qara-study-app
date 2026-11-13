@@ -47,7 +47,7 @@ A step that names two models splits at the database tests. The first model stops
 | Study roles    | `member` \| `leader` \| `admin`. Admin is a leader who manages roles. Adults lead.   |
 | Invite code    | 8-character `A-Z2-9` (no `O`, `0`, `I`, `1`).                                        |
 | Session status | `draft` \| `published`. No archive.                                                  |
-| Reactions      | `love` `sad` `angry` `confused` `curious`. One type per user per verse. Counts only. |
+| Reactions      | `happy` `sad` `angry` `confused` `curious`. One type per user per verse. Counts only. |
 | Voice          | Adults only. Teens text only. No images.                                             |
 | Scripture      | World English Bible now. ESV per session when the API key exists. One translation per session. |
 
@@ -641,13 +641,13 @@ Use one local password for all three. Do not commit it.
 
 ### 5.6 Reactions schema
 
-- [ ]
+- [x]
 - Depends: 5.5. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: none (database tests).
 - Decision: [`docs/decisions/008-reaction-counts.md`](docs/decisions/008-reaction-counts.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
-  - `reactions`: `session_id` FK `sessions` `on delete cascade`, `verse_ref`, `user_id` FK `auth.users` `on delete cascade`, `type` (`love` `sad` `angry` `confused` `curious`), `created_at`, `updated_at`. Primary key (`session_id`, `verse_ref`, `user_id`), so one type per user per verse. Index on `user_id`.
+  - `reactions`: `session_id` FK `sessions` `on delete cascade`, `verse_ref`, `user_id` FK `auth.users` `on delete cascade`, `type` (`happy` `sad` `angry` `confused` `curious`), `created_at`, `updated_at`. Primary key (`session_id`, `verse_ref`, `user_id`), so one type per user per verse. Index on `user_id`.
   - Members insert, update `type` (column grant), and delete their own rows, on a published session in their study, for a `verse_ref` the session covers.
   - **No view over `reactions`.** The only SELECT policy is own rows: `user_id = (select auth.uid())`. It supports `my_reactions`, so the UI can highlight the caller's own choice.
   - `reaction_counts(session_id)`: `stable security definer`, executable by `authenticated`. Raises unless the caller is a member and the session is published. Returns only `verse_ref`, `type`, and `count`, for verses the session covers.
@@ -672,7 +672,7 @@ Use one local password for all three. Do not commit it.
 - Do: verse reaction controls bound to `reaction_counts` and the caller's own rows.
 - Do not: show who else reacted. Highlighting your own selection is allowed. Do not show copy that combines your reaction with others, such as "you and 3 others."
 - Verify:
-  1. Two members react Love to the same verse → count 2, no names.
+  1. Two members react Happy to the same verse → count 2, no names.
   2. One changes to Confused → counts update.
   3. Network tab / query result never includes another user's `user_id` from `reactions`.
 - Done: anonymous reactions work.

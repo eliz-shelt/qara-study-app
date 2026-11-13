@@ -277,7 +277,7 @@ From a published session, a member can:
 
 - Anonymous. The system must not reveal, even to leaders, which user reacted.
 - Exactly five types, each with a stable label and emoticon:
-  - Love
+  - Happy
   - Sad
   - Angry
   - Confused
@@ -315,7 +315,7 @@ A leader can:
 For a published session, leaders get a summary that supports formative judgment without scoring anyone. It includes:
 
 - Which verses have the most comments, questions, and reactions.
-- Breakdown of reaction types by verse (especially Confused, Angry, Sad vs Love/Curious).
+- Breakdown of reaction types by verse (especially Confused, Angry, Sad vs Happy/Curious).
 - List of public questions and comments, grouped by passage location.
 - Private questions, clearly separated from public ones.
 - Which members have and have not posted any **attributed** interaction (comment or question) in this session. This must **not** use reaction data, because reactions are anonymous.
