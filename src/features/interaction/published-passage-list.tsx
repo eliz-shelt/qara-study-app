@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Button } from "../../components/button";
 import type { ReaderPassage } from "../sessions/model/session-reader";
+import type { SessionReactions } from "./api";
 import { AnchoredPassage } from "./anchored-passage";
 import { QuestionThread } from "./question-thread";
 import { CommentThread } from "./reply-thread";
@@ -33,6 +34,20 @@ import {
   selectTappedWord,
 } from "./model/text-anchor";
 import type { TapSelection, TextAnchor, WordToken } from "./model/text-anchor";
+import {
+  countsForVerse,
+  ownReactionType,
+  planReactionWrites,
+  REACTION_MESSAGES,
+  reactionTargets,
+  toggleVerseSelection,
+} from "./model/verse-reactions";
+import type {
+  ReactionType,
+  ReactionWriteResult,
+  VerseReactionWrite,
+} from "./model/verse-reactions";
+import { VerseReactions } from "./verse-reactions";
 
 /**
  * Whether the comment list has arrived.
@@ -59,6 +74,11 @@ export function PublishedPassageList({
   onMakePublic,
   canRemove,
   onRemovePassage,
+  reactions,
+  reactionsStatus,
+  onRetryReactions,
+  isSavingReactions,
+  onSaveReactions,
 }: {
   /** Passages in leader order. */
   readonly passages: readonly ReaderPassage[];
@@ -102,9 +122,23 @@ export function PublishedPassageList({
   readonly canRemove: boolean;
   /** Removes one passage. */
   readonly onRemovePassage: (passageId: string) => void;
+  /** Counts and the caller's own reactions. Ignored until `reactionsStatus` is ready. */
+  readonly reactions: SessionReactions;
+  /** Loading, error, or ready. */
+  readonly reactionsStatus: CommentListStatus;
+  /** Loads reactions again. */
+  readonly onRetryReactions: () => Promise<unknown>;
+  /** True while a reaction save is in flight. */
+  readonly isSavingReactions: boolean;
+  /** Saves the planned writes. */
+  readonly onSaveReactions: (
+    writes: readonly VerseReactionWrite[],
+  ) => Promise<ReactionWriteResult>;
 }) {
   const [selection, setSelection] = useState<TapSelection | null>(null);
+  const [selectedVerses, setSelectedVerses] = useState<readonly number[]>([]);
   const [retryMessage, setRetryMessage] = useState<string | null>(null);
+  const [reactionMessage, setReactionMessage] = useState<string | null>(null);
   const ready = commentsStatus === "ready";
   const placed = placeComments(passages, ready ? comments : []);
   const placedQuestions = placeQuestions(
@@ -151,6 +185,66 @@ export function PublishedPassageList({
       }
       return result;
     });
+  }
+
+  /** Loads reactions again and shows a message when that request itself fails. */
+  function onRetryReactionsPress(): void {
+    setReactionMessage(null);
+    onRetryReactions().catch((error: unknown) => {
+      setReactionMessage(
+        error instanceof Error ? error.message : REACTION_MESSAGES.couldNotLoad,
+      );
+    });
+  }
+
+  /**
+   * Sets or clears the chosen type. A verse in a multi-verse selection
+   * changes every selected verse.
+   */
+  function onChooseReaction(verseRef: number, type: ReactionType): void {
+    const targets = reactionTargets(selectedVerses, verseRef);
+    const writes = planReactionWrites(
+      targets,
+      reactionsStatus === "ready" ? reactions.own : [],
+      type,
+    );
+    setReactionMessage(null);
+    onSaveReactions(writes)
+      .then((result) => {
+        if (!result.ok) {
+          setReactionMessage(result.message);
+          return;
+        }
+        if (targets.length > 1) {
+          setSelectedVerses([]);
+        }
+      })
+      .catch(() => {
+        setReactionMessage(REACTION_MESSAGES.couldNotSave);
+      });
+  }
+
+  /** Draws the reaction controls under one verse. */
+  function renderReactions(verseRef: number): ReactNode {
+    if (reactionsStatus !== "ready") {
+      return null;
+    }
+    return (
+      <VerseReactions
+        disabled={isSavingReactions}
+        onChoose={(type) => {
+          onChooseReaction(verseRef, type);
+        }}
+        onToggleSelect={() => {
+          setSelectedVerses((current) =>
+            toggleVerseSelection(current, verseRef),
+          );
+        }}
+        ownType={ownReactionType(verseRef, reactions.own)}
+        selected={selectedVerses.includes(verseRef)}
+        totals={countsForVerse(verseRef, reactions.counts)}
+      />
+    );
   }
 
   /** Loads comments again and shows a message when that request itself fails. */
@@ -205,6 +299,38 @@ export function PublishedPassageList({
       <Text className="text-caption text-muted">
         {COMMENT_MESSAGES.selectHint}
       </Text>
+      <Text className="text-caption text-muted">
+        {REACTION_MESSAGES.selectHint}
+      </Text>
+      {reactionsStatus === "loading" ? (
+        <Text className="text-body text-muted">
+          {REACTION_MESSAGES.loading}
+        </Text>
+      ) : null}
+      {reactionsStatus === "error" ? (
+        <View className="gap-sm">
+          <Text
+            accessibilityLiveRegion="polite"
+            className="text-body text-foreground"
+          >
+            {reactionMessage ?? REACTION_MESSAGES.couldNotLoad}
+          </Text>
+          <Button label="Try again" onPress={onRetryReactionsPress} />
+        </View>
+      ) : null}
+      {reactionMessage && reactionsStatus === "ready" ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {reactionMessage}
+        </Text>
+      ) : null}
+      {selectedVerses.length > 1 ? (
+        <Text className="text-caption text-muted">
+          {REACTION_MESSAGES.multiVerse}
+        </Text>
+      ) : null}
       {commentsStatus === "loading" ? (
         <Text className="text-body text-muted">{COMMENT_MESSAGES.loading}</Text>
       ) : null}
@@ -234,6 +360,7 @@ export function PublishedPassageList({
             questions={placedQuestions.publicAnchored}
             renderComment={renderComment}
             renderQuestion={(question) => renderQuestion(question, "")}
+            renderReactions={renderReactions}
             selection={selection}
           />
           {canRemove ? (

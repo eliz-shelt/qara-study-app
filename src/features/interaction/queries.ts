@@ -8,7 +8,9 @@ import {
   deleteReply,
   deleteSessionComment,
   listSessionDiscussion,
+  listSessionReactions,
   makeQuestionPublic,
+  saveVerseReactions,
 } from "./api";
 import { CommentsRequestError } from "./model/comments-error";
 import { COMMENT_MESSAGES } from "./model/session-comments";
@@ -18,6 +20,14 @@ import type { QuestionWriteResult } from "./model/session-questions";
 import { REPLY_MESSAGES } from "./model/session-replies";
 import type { ReplyResult } from "./model/session-replies";
 import type { TextAnchor } from "./model/text-anchor";
+import {
+  REACTION_MESSAGES,
+  ReactionsRequestError,
+} from "./model/verse-reactions";
+import type {
+  ReactionWriteResult,
+  VerseReactionWrite,
+} from "./model/verse-reactions";
 
 /**
  * Query key for one session's comments and replies. The user id keeps one
@@ -213,6 +223,92 @@ export function useMakeQuestionPublic(
   return {
     isPublishing: mutation.isPending,
     makePublic: (postId) => mutation.mutateAsync(postId),
+  };
+}
+
+/**
+ * Query key for one session's reaction counts and the caller's own choices.
+ *
+ * @param userId - Signed-in user.
+ * @param sessionId - Session whose reactions are cached.
+ * @returns The TanStack query key.
+ */
+export function sessionReactionsQueryKey(
+  userId: string,
+  sessionId: string,
+): readonly ["session-reactions", string, string] {
+  return ["session-reactions", userId, sessionId];
+}
+
+/**
+ * Reaction counts and the caller's own choices on one published session.
+ *
+ * @param sessionId - Session being read.
+ * @param enabled - False on a draft, where reactions cannot be read.
+ * @returns The query for that session's reactions.
+ */
+export function useSessionReactions(sessionId: string, enabled: boolean) {
+  const userId = useSignedInUserId();
+  return useQuery({
+    queryKey: userId
+      ? sessionReactionsQueryKey(userId, sessionId)
+      : ["session-reactions", "signed-out", sessionId],
+    enabled: enabled && userId !== null,
+    queryFn: () => {
+      if (userId === null) {
+        throw new ReactionsRequestError(REACTION_MESSAGES.couldNotLoad);
+      }
+      return listSessionReactions(sessionId);
+    },
+  });
+}
+
+/**
+ * Save action for verse reactions.
+ */
+export type UseSaveVerseReactions = {
+  /** True while a save is in flight. */
+  readonly isSaving: boolean;
+  /** Writes each verse, then refreshes counts and the caller's rows. */
+  readonly save: (
+    writes: readonly VerseReactionWrite[],
+  ) => Promise<ReactionWriteResult>;
+};
+
+/**
+ * Saves verse reactions and refreshes this session's reaction query.
+ *
+ * @param sessionId - Session that owns the verses.
+ * @returns The save action.
+ */
+export function useSaveVerseReactions(
+  sessionId: string,
+): UseSaveVerseReactions {
+  const queryClient = useQueryClient();
+  const userId = useSignedInUserId();
+  const mutation = useMutation({
+    mutationFn: (writes: readonly VerseReactionWrite[]) => {
+      if (userId === null) {
+        return Promise.resolve({
+          ok: false as const,
+          message: REACTION_MESSAGES.couldNotSave,
+        });
+      }
+      return saveVerseReactions(sessionId, userId, writes);
+    },
+    onSuccess: (result) => {
+      if (!result.ok || userId === null) {
+        return undefined;
+      }
+      return queryClient.invalidateQueries({
+        queryKey: sessionReactionsQueryKey(userId, sessionId),
+      });
+    },
+  });
+
+  return {
+    isSaving: mutation.isPending,
+    save: (writes) => mutation.mutateAsync(writes),
   };
 }
 

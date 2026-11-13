@@ -1,6 +1,20 @@
 import { getSupabase } from "../../lib/supabase";
 import { CommentsRequestError } from "./model/comments-error";
 import {
+  OWN_REACTION_COLUMNS,
+  parseOwnReactions,
+  parseReactionCounts,
+  REACTION_MESSAGES,
+  ReactionsRequestError,
+} from "./model/verse-reactions";
+import type {
+  OwnReaction,
+  ReactionCount,
+  ReactionType,
+  ReactionWriteResult,
+  VerseReactionWrite,
+} from "./model/verse-reactions";
+import {
   COMMENT_MESSAGES,
   commentAnchorError,
   parseCommentBody,
@@ -502,4 +516,156 @@ function toSessionReply(
     deleted: row.deleted_at !== null,
     createdAt: row.created_at,
   };
+}
+
+/**
+ * Counts and the caller's own reactions for one published session.
+ */
+export type SessionReactions = {
+  /** Totals from `reaction_counts`. */
+  readonly counts: readonly ReactionCount[];
+  /** The caller's rows. */
+  readonly own: readonly OwnReaction[];
+};
+
+/**
+ * Loads reaction counts and the caller's own choices. Counts never include a
+ * user id. The own-row query asks only for the verse and the type.
+ *
+ * @param sessionId - Session being read.
+ * @returns Counts and the caller's reactions.
+ * @throws {ReactionsRequestError} When either read fails or a row is unusable.
+ */
+export async function listSessionReactions(
+  sessionId: string,
+): Promise<SessionReactions> {
+  if (sessionId.length === 0) {
+    throw new ReactionsRequestError(REACTION_MESSAGES.couldNotLoad);
+  }
+
+  try {
+    const supabase = getSupabase();
+    const [counts, own] = await Promise.all([
+      supabase.rpc("reaction_counts", { session_id: sessionId }),
+      supabase
+        .from("reactions")
+        .select(OWN_REACTION_COLUMNS)
+        .eq("session_id", sessionId),
+    ]);
+    if (counts.error || !counts.data || own.error || !own.data) {
+      throw new ReactionsRequestError(REACTION_MESSAGES.couldNotLoad);
+    }
+    const parsedCounts = parseReactionCounts(counts.data);
+    const parsedOwn = parseOwnReactions(own.data);
+    if (!parsedCounts || !parsedOwn) {
+      throw new ReactionsRequestError(REACTION_MESSAGES.couldNotLoad);
+    }
+    return { counts: parsedCounts, own: parsedOwn };
+  } catch (error) {
+    if (error instanceof ReactionsRequestError) {
+      throw error;
+    }
+    throw new ReactionsRequestError(REACTION_MESSAGES.couldNotLoad);
+  }
+}
+
+/**
+ * Saves the caller's reaction on each verse. A null type clears it. An
+ * existing row is updated; a new type is inserted with the caller's id.
+ *
+ * @param sessionId - Session that owns the verses.
+ * @param userId - Signed-in member. Stored only on insert.
+ * @param writes - One change per verse.
+ * @returns Whether every write was saved.
+ */
+export async function saveVerseReactions(
+  sessionId: string,
+  userId: string,
+  writes: readonly VerseReactionWrite[],
+): Promise<ReactionWriteResult> {
+  if (sessionId.length === 0 || userId.length === 0 || writes.length === 0) {
+    return { ok: false, message: REACTION_MESSAGES.couldNotSave };
+  }
+
+  try {
+    const supabase = getSupabase();
+    for (const write of writes) {
+      const saved =
+        write.type === null
+          ? await clearVerseReaction(supabase, sessionId, write.verseRef)
+          : await setVerseReaction(
+              supabase,
+              sessionId,
+              userId,
+              write.verseRef,
+              write.type,
+            );
+      if (!saved) {
+        return { ok: false, message: REACTION_MESSAGES.couldNotSave };
+      }
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, message: REACTION_MESSAGES.couldNotSave };
+  }
+}
+
+/**
+ * Sets the caller's type on one verse, updating the existing row when there is one.
+ *
+ * @param supabase - Client for this request.
+ * @param sessionId - Session that owns the verse.
+ * @param userId - Signed-in member, sent only when inserting.
+ * @param verseRef - Verse to react to.
+ * @param type - Type to store.
+ * @returns Whether the row was updated or inserted.
+ */
+async function setVerseReaction(
+  supabase: ReturnType<typeof getSupabase>,
+  sessionId: string,
+  userId: string,
+  verseRef: number,
+  type: ReactionType,
+): Promise<boolean> {
+  const updated = await supabase
+    .from("reactions")
+    .update({ type })
+    .eq("session_id", sessionId)
+    .eq("verse_ref", verseRef)
+    .select(OWN_REACTION_COLUMNS);
+  if (updated.error || !updated.data) {
+    return false;
+  }
+  if (updated.data.length > 0) {
+    return true;
+  }
+
+  const inserted = await supabase.from("reactions").insert({
+    session_id: sessionId,
+    verse_ref: verseRef,
+    user_id: userId,
+    type,
+  });
+  return !inserted.error;
+}
+
+/**
+ * Removes the caller's reaction on one verse. Other members' rows stay.
+ *
+ * @param supabase - Client for this request.
+ * @param sessionId - Session that owns the verse.
+ * @param verseRef - Verse to clear.
+ * @returns Whether the delete was accepted.
+ */
+async function clearVerseReaction(
+  supabase: ReturnType<typeof getSupabase>,
+  sessionId: string,
+  verseRef: number,
+): Promise<boolean> {
+  const deleted = await supabase
+    .from("reactions")
+    .delete()
+    .eq("session_id", sessionId)
+    .eq("verse_ref", verseRef);
+  return !deleted.error;
 }

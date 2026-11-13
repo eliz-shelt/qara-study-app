@@ -663,7 +663,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.7 React to verses
 
-- [ ]
+- [x]
 - Depends: 5.6. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
@@ -679,7 +679,7 @@ Use one local password for all three. Do not commit it.
 
 ### 5.8 Filter and moderate
 
-- [ ]
+- [SKIP]
 - Depends: 5.7. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.

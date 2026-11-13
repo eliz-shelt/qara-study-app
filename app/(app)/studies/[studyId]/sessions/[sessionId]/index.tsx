@@ -20,7 +20,9 @@ import {
   useCreateSessionQuestion,
   useMakeQuestionPublic,
   useReplyMutations,
+  useSaveVerseReactions,
   useSessionDiscussion,
+  useSessionReactions,
 } from "../../../../../../src/features/interaction/queries";
 import {
   formatPassageReading,
@@ -102,10 +104,10 @@ function SessionGate({
   const members = useStudyMembers(studyId);
   const edits = usePublishedSessionEdits(studyId, sessionId);
   const auth = useAuthSession();
-  const discussion = useSessionDiscussion(
-    sessionId,
-    session.data?.status === "published",
-  );
+  const published = session.data?.status === "published";
+  const discussion = useSessionDiscussion(sessionId, published);
+  const reactions = useSessionReactions(sessionId, published);
+  const saveReactions = useSaveVerseReactions(sessionId);
   const createComment = useCreateSessionComment(sessionId);
   const createQuestion = useCreateSessionQuestion(sessionId);
   const publishQuestion = useMakeQuestionPublic(sessionId);
@@ -267,9 +269,23 @@ function SessionGate({
           onPostQuestion={createQuestion.post}
           onRemovePassage={onRemovePassage}
           onRetryComments={() => discussion.refetch()}
+          onRetryReactions={() => reactions.refetch()}
+          onSaveReactions={saveReactions.save}
           passages={reader.passages}
           questions={discussion.data?.questions ?? []}
+          reactions={{
+            counts: reactions.data?.counts ?? [],
+            own: reactions.data?.own ?? [],
+          }}
+          reactionsStatus={
+            reactions.isError
+              ? "error"
+              : reactions.data === undefined
+                ? "loading"
+                : "ready"
+          }
           replies={discussion.data?.replies ?? []}
+          isSavingReactions={saveReactions.isSaving}
         />
       ) : (
         reader.passages.map((passage) => (

@@ -204,6 +204,41 @@ export type Database = {
         }
         Relationships: []
       }
+      reactions: {
+        Row: {
+          created_at: string
+          session_id: string
+          type: string
+          updated_at: string
+          user_id: string
+          verse_ref: number
+        }
+        Insert: {
+          created_at?: string
+          session_id: string
+          type: string
+          updated_at?: string
+          user_id: string
+          verse_ref: number
+        }
+        Update: {
+          created_at?: string
+          session_id?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+          verse_ref?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reactions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resources: {
         Row: {
           body: string | null
@@ -485,6 +520,14 @@ export type Database = {
         }[]
       }
       publish_session: { Args: { session_id: string }; Returns: undefined }
+      reaction_counts: {
+        Args: { session_id: string }
+        Returns: {
+          count: number
+          type: string
+          verse_ref: number
+        }[]
+      }
       remove_member: {
         Args: { study_id: string; user_id: string }
         Returns: undefined

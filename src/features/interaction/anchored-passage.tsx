@@ -27,6 +27,7 @@ export function AnchoredPassage({
   composer,
   renderComment,
   renderQuestion,
+  renderReactions,
 }: {
   /** Passage text, in reading order. */
   readonly passage: ReaderPassage;
@@ -46,6 +47,8 @@ export function AnchoredPassage({
   readonly renderComment: (comment: ReaderComment) => ReactNode;
   /** Draws one public question and the replies that stay on its span. */
   readonly renderQuestion: (question: ReaderQuestion) => ReactNode;
+  /** Draws the reaction controls for one verse. */
+  readonly renderReactions: (verseRef: number) => ReactNode;
 }) {
   return (
     <View className="gap-sm">
@@ -65,6 +68,7 @@ export function AnchoredPassage({
               {superscriptVerseNumber(parts.verse)}{" "}
               {verseWords(verse, selection, comments, questions, onTapWord)}
             </Text>
+            {renderReactions(verse.verseRef)}
             {versePosts.map((post) =>
               post.kind === "comment" ? (
                 <Fragment key={`comment-${post.comment.id}`}>
