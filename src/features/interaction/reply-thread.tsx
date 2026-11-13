@@ -33,6 +33,8 @@ export type ThreadActions = {
   readonly onDeleteComment: (postId: string) => Promise<ReplyResult>;
   /** Deletes a reply. */
   readonly onDeleteReply: (replyId: string) => Promise<ReplyResult>;
+  /** False for a teen, or until the viewer's age is known. */
+  readonly mayRecord: boolean;
 };
 
 /**
@@ -213,6 +215,7 @@ function ThreadNode({
       {open ? (
         <ReplyComposer
           isSaving={actions.isSaving}
+          mayRecord={actions.mayRecord}
           onPost={(body, recording) =>
             onReply(body, recording).then((result) => {
               if (result.ok) {
@@ -276,13 +279,17 @@ function ItemBody({
  *
  * @param props - The save handler.
  * @param props.isSaving - True while a reply or delete is in flight.
+ * @param props.mayRecord - False for a teen, or until the viewer's age is known.
  * @param props.onPost - Saves the reply text and an optional voice memo.
  */
 function ReplyComposer({
   isSaving,
+  mayRecord,
   onPost,
 }: {
   readonly isSaving: boolean;
+  /** False for a teen, or until the viewer's age is known. */
+  readonly mayRecord: boolean;
   readonly onPost: (
     body: string,
     recording: VoiceRecording | null,
@@ -295,7 +302,11 @@ function ReplyComposer({
 
   /** Posts the reply and clears the field when it is saved. */
   function onPress(): void {
-    const parsed = parseDiscussionContent(body, recording, REPLY_MESSAGES);
+    const parsed = parseDiscussionContent(
+      body,
+      mayRecord ? recording : null,
+      REPLY_MESSAGES,
+    );
     if (!parsed.ok) {
       setMessage(parsed.message);
       return;
@@ -332,6 +343,7 @@ function ReplyComposer({
       />
       <VoiceMemoField
         disabled={isSaving}
+        mayRecord={mayRecord}
         onCaptureState={(phase) => {
           setCapturing(phase === "recording");
         }}

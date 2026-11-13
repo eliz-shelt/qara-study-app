@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
 import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
+import { mayRecordVoice } from "../../../../../../src/features/interaction/model/voice-memo";
 import { PublishedPassageList } from "../../../../../../src/features/interaction/published-passage-list";
 import {
   useCreateSessionComment,
@@ -47,6 +48,7 @@ import {
 } from "../../../../../../src/features/studies/model/study-membership";
 import { ROLE_MESSAGES } from "../../../../../../src/features/studies/model/study-roles";
 import {
+  useOwnBirthdate,
   useStudyMembers,
   useStudyMembership,
 } from "../../../../../../src/features/studies/queries";
@@ -112,6 +114,8 @@ function SessionGate({
   const createQuestion = useCreateSessionQuestion(studyId, sessionId);
   const publishQuestion = useMakeQuestionPublic(sessionId);
   const replies = useReplyMutations(studyId, sessionId);
+  const birthdate = useOwnBirthdate();
+  const mayRecord = mayRecordVoice(birthdate.isSuccess ? birthdate.data : null);
   const [message, setMessage] = useState<string | null>(null);
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
 
@@ -236,6 +240,7 @@ function SessionGate({
           actions={{
             canModerate: canLead,
             isSaving: replies.isSaving,
+            mayRecord,
             onDeleteComment: replies.deleteComment,
             onDeleteReply: replies.deleteReply,
             onReply: replies.reply,

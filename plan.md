@@ -686,7 +686,7 @@ Use one local password for all three. Do not commit it.
 
 ### 6.3 Teen restriction and mixed replies
 
-- [ ]
+- [x]
 - Depends: 6.2. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.

@@ -133,8 +133,8 @@ export async function fetchStudyMembership(
 }
 
 /**
- * Birthdate of the signed-in user, used only to decide whether to show
- * Create Study. Returns null when the private profile row is missing.
+ * Birthdate of the signed-in user, used to decide whether to show
+ * Create Study and the voice recorder. Returns null when the private profile row is missing.
  */
 export async function fetchOwnBirthdate(
   userId: string,

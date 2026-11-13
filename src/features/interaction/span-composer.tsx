@@ -44,6 +44,7 @@ export function SpanComposer({
   phrase,
   isPosting,
   onPost,
+  mayRecord,
 }: {
   /** The selected words, shown so the post is tied to them. */
   readonly phrase: string;
@@ -51,6 +52,8 @@ export function SpanComposer({
   readonly isPosting: boolean;
   /** Saves the trimmed comment or question. */
   readonly onPost: (draft: SpanDraft) => Promise<PostCommentResult>;
+  /** False for a teen, or until the viewer's age is known. */
+  readonly mayRecord: boolean;
 }) {
   const [mode, setMode] = useState<ComposerMode>("comment");
   const [visibility, setVisibility] = useState<QuestionVisibility>("public");
@@ -70,7 +73,11 @@ export function SpanComposer({
 
   /** Posts the draft and clears the field when it is saved. */
   function onPress(): void {
-    const parsed = parseDiscussionContent(body, recording, messages);
+    const parsed = parseDiscussionContent(
+      body,
+      mayRecord ? recording : null,
+      messages,
+    );
     if (!parsed.ok) {
       setMessage(parsed.message);
       return;
@@ -174,6 +181,7 @@ export function SpanComposer({
       <VoiceMemoField
         key={mode}
         disabled={isPosting}
+        mayRecord={mayRecord}
         onCaptureState={(phase) => {
           setCapturing(phase === "recording");
         }}

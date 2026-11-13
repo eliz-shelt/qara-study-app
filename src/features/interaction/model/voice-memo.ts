@@ -1,3 +1,4 @@
+import { isTeen } from "../../../lib/age";
 import { parseBoundedText } from "./session-comments";
 import type { CommentBodyResult } from "./session-comments";
 
@@ -103,6 +104,29 @@ export function voiceRecordingOffer(
     return { kind: "record" };
   }
   return { kind: "text-only", message: VOICE_MESSAGES.unavailable };
+}
+
+/**
+ * True when this member may see the record control.
+ * Teens use typed text only. A missing or invalid birthdate hides the control
+ * until age is known. The database still rejects a non-adult upload.
+ *
+ * @param birthdate - The signed-in member's birthdate, or null while it is unknown.
+ * @param today - Comparison date. Defaults to now.
+ * @returns Whether the record control is shown.
+ */
+export function mayRecordVoice(
+  birthdate: string | null,
+  today: Date = new Date(),
+): boolean {
+  if (birthdate === null || birthdate.trim() === "") {
+    return false;
+  }
+  try {
+    return !isTeen(birthdate, today);
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -32,6 +32,8 @@ type VoiceCapturePhase = "idle" | "recording" | "ready";
 export type VoiceMemoFieldProps = {
   /** True while a post is in flight. */
   readonly disabled: boolean;
+  /** False for a teen, or until the viewer's age is known. */
+  readonly mayRecord: boolean;
   /** The take that will be posted, or null. */
   readonly recording: VoiceRecording | null;
   /** Replaces the take. Null clears it. */
@@ -46,10 +48,14 @@ export type VoiceMemoFieldProps = {
  */
 export function VoiceMemoField({
   disabled,
+  mayRecord,
   recording,
   onRecording,
   onCaptureState,
 }: VoiceMemoFieldProps) {
+  if (!mayRecord) {
+    return null;
+  }
   const offer = voiceRecordingOffer(
     Platform.OS === "web" ? "web" : "native",
     Platform.OS === "web" && mediaRecorderSupportsMp4(),
@@ -186,6 +192,11 @@ function MemoButton({
 }
 
 /**
+ * Props for one platform recorder. Age is decided before these render.
+ */
+type VoiceRecorderProps = Omit<VoiceMemoFieldProps, "mayRecord">;
+
+/**
  * True when the browser refused the microphone.
  *
  * @param error - A rejection from `getUserMedia` or `MediaRecorder`.
@@ -208,7 +219,7 @@ function WebVoiceRecorder({
   recording,
   onRecording,
   onCaptureState,
-}: VoiceMemoFieldProps) {
+}: VoiceRecorderProps) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef(0);
@@ -349,7 +360,7 @@ function NativeVoiceRecorder({
   recording,
   onRecording,
   onCaptureState,
-}: VoiceMemoFieldProps) {
+}: VoiceRecorderProps) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 200);
   const [phase, setPhase] = useState<VoiceCapturePhase>("idle");

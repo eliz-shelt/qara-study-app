@@ -264,6 +264,7 @@ export function PublishedPassageList({
     composer === null ? null : (
       <SpanComposer
         isPosting={isPosting}
+        mayRecord={actions.mayRecord}
         onPost={onPostSelection}
         phrase={composer.phrase}
       />

@@ -4,6 +4,7 @@ import {
   isStoredVoicePath,
   keptRecordingDuration,
   MAX_VOICE_BYTES,
+  mayRecordVoice,
   newVoiceOwnerId,
   parseDiscussionContent,
   shouldRestartVoicePlayback,
@@ -50,6 +51,23 @@ describe("voiceRecordingOffer", () => {
       kind: "text-only",
       message: VOICE_MESSAGES.unavailable,
     });
+  });
+});
+
+describe("mayRecordVoice", () => {
+  const today = new Date("2026-11-13T00:00:00Z");
+
+  it("hides the recorder for a teen and until the birthdate is known", () => {
+    expect(mayRecordVoice("2011-03-15", today)).toBe(false);
+    expect(mayRecordVoice("2008-11-14", today)).toBe(false);
+    expect(mayRecordVoice(null, today)).toBe(false);
+    expect(mayRecordVoice("  ", today)).toBe(false);
+    expect(mayRecordVoice("not-a-date", today)).toBe(false);
+  });
+
+  it("shows the recorder for an adult", () => {
+    expect(mayRecordVoice("2008-11-13", today)).toBe(true);
+    expect(mayRecordVoice("1991-02-02", today)).toBe(true);
   });
 });
 
