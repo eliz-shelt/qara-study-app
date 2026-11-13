@@ -17,6 +17,8 @@ import { useAuthSession } from "../../../../../../src/features/auth/use-auth-ses
 import { PublishedPassageList } from "../../../../../../src/features/interaction/published-passage-list";
 import {
   useCreateSessionComment,
+  useCreateSessionQuestion,
+  useMakeQuestionPublic,
   useReplyMutations,
   useSessionDiscussion,
 } from "../../../../../../src/features/interaction/queries";
@@ -41,7 +43,11 @@ import {
   isStudyLeader,
   studyPath,
 } from "../../../../../../src/features/studies/model/study-membership";
-import { useStudyMembership } from "../../../../../../src/features/studies/queries";
+import { ROLE_MESSAGES } from "../../../../../../src/features/studies/model/study-roles";
+import {
+  useStudyMembers,
+  useStudyMembership,
+} from "../../../../../../src/features/studies/queries";
 import { readUuidParam } from "../../../../../../src/lib/route-params";
 
 /**
@@ -93,6 +99,7 @@ function SessionGate({
   const router = useRouter();
   const session = useSession(studyId, sessionId);
   const membership = useStudyMembership(studyId);
+  const members = useStudyMembers(studyId);
   const edits = usePublishedSessionEdits(studyId, sessionId);
   const auth = useAuthSession();
   const discussion = useSessionDiscussion(
@@ -100,6 +107,8 @@ function SessionGate({
     session.data?.status === "published",
   );
   const createComment = useCreateSessionComment(sessionId);
+  const createQuestion = useCreateSessionQuestion(sessionId);
+  const publishQuestion = useMakeQuestionPublic(sessionId);
   const replies = useReplyMutations(sessionId);
   const [message, setMessage] = useState<string | null>(null);
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
@@ -239,11 +248,27 @@ function SessionGate({
                 ? "loading"
                 : "ready"
           }
-          isPosting={createComment.isPosting}
-          onPost={createComment.post}
+          isPosting={createComment.isPosting || createQuestion.isPosting}
+          isPublishing={publishQuestion.isPublishing}
+          memberIds={
+            members.isPending
+              ? null
+              : (members.data ?? []).map((member) => member.userId)
+          }
+          membersMessage={
+            members.isError
+              ? members.error instanceof Error
+                ? members.error.message
+                : ROLE_MESSAGES.couldNotLoadMembers
+              : null
+          }
+          onMakePublic={publishQuestion.makePublic}
+          onPostComment={createComment.post}
+          onPostQuestion={createQuestion.post}
           onRemovePassage={onRemovePassage}
           onRetryComments={() => discussion.refetch()}
           passages={reader.passages}
+          questions={discussion.data?.questions ?? []}
           replies={discussion.data?.replies ?? []}
         />
       ) : (

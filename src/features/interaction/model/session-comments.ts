@@ -11,7 +11,7 @@ export const MAX_COMMENT_BODY_LENGTH = 4000;
  * Messages the reader shows for comments.
  */
 export const COMMENT_MESSAGES = {
-  couldNotLoad: "Could not load comments. Try again.",
+  couldNotLoad: "Could not load the discussion. Try again.",
   couldNotPost: "Could not post that comment. Try again.",
   empty: "Write a comment before posting.",
   tooLong: "That comment is too long.",
@@ -21,7 +21,7 @@ export const COMMENT_MESSAGES = {
   unanchored: "Unanchored",
   selectHint:
     "Tap a start word, then an end word. Tap a selected word again to clear it.",
-  loading: "Loading comments…",
+  loading: "Loading discussion…",
 } as const;
 
 /**
@@ -309,7 +309,7 @@ function sortComments(
  * @param comment - A stored comment.
  * @returns The same comment with a display label.
  */
-function toReaderComment(comment: SessionComment): ReaderComment {
+export function toReaderComment(comment: SessionComment): ReaderComment {
   if (comment.deleted) {
     return {
       id: comment.id,

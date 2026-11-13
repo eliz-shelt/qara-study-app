@@ -9,6 +9,14 @@ import type {
   PostCommentResult,
   SessionComment,
 } from "./model/session-comments";
+import {
+  parseQuestionBody,
+  QUESTION_MESSAGES,
+} from "./model/session-questions";
+import type {
+  QuestionWriteResult,
+  SessionQuestion,
+} from "./model/session-questions";
 import { parseReplyBody, REPLY_MESSAGES } from "./model/session-replies";
 import type {
   ReplyResult,
@@ -18,10 +26,11 @@ import type {
 import type { TextAnchor } from "./model/text-anchor";
 
 /**
- * Lists public comments on one session and the replies on those comments.
+ * Lists comments and questions on one session, and the replies on those posts.
+ * The database hides a private question from members who are not the asker or a leader.
  *
  * @param sessionId - Session whose discussion to read.
- * @returns Comments and replies the caller can read.
+ * @returns Comments, questions, and replies the caller can read.
  * @throws {CommentsRequestError} When the discussion or names cannot be loaded.
  */
 export async function listSessionDiscussion(
@@ -36,27 +45,41 @@ export async function listSessionDiscussion(
     const posts = await supabase
       .from("posts")
       .select(
-        "id, body, author_id, deleted_at, start_ref, start_offset, end_ref, end_offset, created_at",
+        "id, body, author_id, deleted_at, start_ref, start_offset, end_ref, end_offset, created_at, kind, is_public",
       )
       .eq("session_id", sessionId)
-      .eq("kind", "comment")
       .order("created_at", { ascending: true });
 
     if (posts.error || !posts.data) {
       throw new CommentsRequestError(COMMENT_MESSAGES.couldNotLoad);
     }
 
-    const replyRows = await listReplyRows(posts.data.map((row) => row.id));
+    const comments: PostRow[] = [];
+    const questions: PostRow[] = [];
+    for (const row of posts.data) {
+      if (row.kind === "comment") {
+        comments.push(row);
+      } else if (row.kind === "question") {
+        questions.push(row);
+      } else {
+        throw new CommentsRequestError(COMMENT_MESSAGES.couldNotLoad);
+      }
+    }
+
+    const replyRows = await listReplyRows(
+      [...comments, ...questions].map((row) => row.id),
+    );
     const authorIds = [
       ...new Set(
-        [...posts.data, ...replyRows].flatMap((row) =>
+        [...comments, ...questions, ...replyRows].flatMap((row) =>
           row.author_id ? [row.author_id] : [],
         ),
       ),
     ];
     const names = await readDisplayNames(authorIds);
     return {
-      comments: posts.data.map((row) => toSessionComment(row, names)),
+      comments: comments.map((row) => toSessionComment(row, names)),
+      questions: questions.map((row) => toSessionQuestion(row, names)),
       replies: replyRows.map((row) => toSessionReply(row, names)),
     };
   } catch (error) {
@@ -116,7 +139,105 @@ export async function createSessionComment(
 }
 
 /**
- * Inserts a reply on a comment, or under another reply on that comment.
+ * Inserts a question on a span. `isPublic` false is visible only to the asker
+ * and the study's leaders. The database allows this only for a member of a
+ * published session, on verses a passage still covers.
+ *
+ * @param sessionId - Session that will own the question.
+ * @param authorId - Signed-in asker. Stored as `author_id`.
+ * @param anchor - Span chosen by two word taps.
+ * @param body - Text from the question field.
+ * @param isPublic - True when every member may read the question.
+ * @returns Whether the question was saved.
+ */
+export async function createSessionQuestion(
+  sessionId: string,
+  authorId: string,
+  anchor: TextAnchor,
+  body: string,
+  isPublic: boolean,
+): Promise<PostCommentResult> {
+  const parsed = parseQuestionBody(body);
+  if (!parsed.ok) {
+    return parsed;
+  }
+  const anchorError = commentAnchorError(anchor);
+  if (anchorError === COMMENT_MESSAGES.sameBook) {
+    return { ok: false, message: anchorError };
+  }
+  if (anchorError) {
+    return { ok: false, message: QUESTION_MESSAGES.couldNotPost };
+  }
+  if (sessionId.length === 0 || authorId.length === 0) {
+    return { ok: false, message: QUESTION_MESSAGES.couldNotPost };
+  }
+
+  try {
+    const { error } = await getSupabase().from("posts").insert({
+      session_id: sessionId,
+      author_id: authorId,
+      kind: "question",
+      is_public: isPublic,
+      body: parsed.body,
+      start_ref: anchor.startRef,
+      start_offset: anchor.startOffset,
+      end_ref: anchor.endRef,
+      end_offset: anchor.endOffset,
+    });
+    if (error) {
+      return { ok: false, message: QUESTION_MESSAGES.couldNotPost };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, message: QUESTION_MESSAGES.couldNotPost };
+  }
+}
+
+/**
+ * Makes one private question public. Only the asker can change visibility,
+ * and a public question cannot be made private again.
+ *
+ * @param postId - Question to publish.
+ * @returns Whether the question is now public.
+ */
+export async function makeQuestionPublic(
+  postId: string,
+): Promise<QuestionWriteResult> {
+  if (postId.length === 0) {
+    return { ok: false, message: QUESTION_MESSAGES.couldNotPublish };
+  }
+
+  try {
+    const supabase = getSupabase();
+    const updated = await supabase
+      .from("posts")
+      .update({ is_public: true })
+      .eq("id", postId)
+      .eq("kind", "question");
+    if (updated.error) {
+      return { ok: false, message: QUESTION_MESSAGES.couldNotPublish };
+    }
+    const after = await supabase
+      .from("posts")
+      .select("is_public, kind")
+      .eq("id", postId)
+      .maybeSingle();
+    if (
+      after.error ||
+      after.data === null ||
+      !after.data.is_public ||
+      after.data.kind !== "question"
+    ) {
+      return { ok: false, message: QUESTION_MESSAGES.couldNotPublish };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, message: QUESTION_MESSAGES.couldNotPublish };
+  }
+}
+
+/**
+ * Inserts a reply on a comment or question, or under another reply on that post.
  *
  * @param postId - Comment that will own the reply.
  * @param parentReplyId - Reply to nest under, or null to sit on the comment.
@@ -279,6 +400,34 @@ async function readDisplayNames(
 }
 
 /**
+ * Columns selected from `posts` for the reader.
+ */
+type PostRow = {
+  /** Post id. */
+  readonly id: string;
+  /** Comment or question text. */
+  readonly body: string;
+  /** Author, or null when the account or the post was removed. */
+  readonly author_id: string | null;
+  /** Set when the post is a tombstone. */
+  readonly deleted_at: string | null;
+  /** Verse where the span starts. */
+  readonly start_ref: number;
+  /** Inclusive offset in the start verse. */
+  readonly start_offset: number;
+  /** Verse where the span ends. */
+  readonly end_ref: number;
+  /** Exclusive offset in the end verse. */
+  readonly end_offset: number;
+  /** ISO timestamp. */
+  readonly created_at: string;
+  /** `comment` or `question`. */
+  readonly kind: string;
+  /** False for a private question. */
+  readonly is_public: boolean;
+};
+
+/**
  * Maps one post row to a comment. A missing profile becomes a null display name.
  *
  * @param row - Columns selected from `posts`.
@@ -286,17 +435,7 @@ async function readDisplayNames(
  * @returns The comment the placement model accepts.
  */
 function toSessionComment(
-  row: {
-    readonly id: string;
-    readonly body: string;
-    readonly author_id: string | null;
-    readonly deleted_at: string | null;
-    readonly start_ref: number;
-    readonly start_offset: number;
-    readonly end_ref: number;
-    readonly end_offset: number;
-    readonly created_at: string;
-  },
+  row: PostRow,
   names: ReadonlyMap<string, string>,
 ): SessionComment {
   return {
@@ -313,6 +452,23 @@ function toSessionComment(
       endOffset: row.end_offset,
     },
     createdAt: row.created_at,
+  };
+}
+
+/**
+ * Maps one post row to a question. A missing profile becomes a null display name.
+ *
+ * @param row - Columns selected from `posts`.
+ * @param names - Display names for authors still on the posts.
+ * @returns The question the placement model accepts.
+ */
+function toSessionQuestion(
+  row: PostRow,
+  names: ReadonlyMap<string, string>,
+): SessionQuestion {
+  return {
+    ...toSessionComment(row, names),
+    isPublic: row.is_public,
   };
 }
 

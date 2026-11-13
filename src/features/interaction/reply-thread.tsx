@@ -42,6 +42,7 @@ export function CommentThread({
   comment,
   replies,
   actions,
+  header,
 }: {
   /** The comment at the top of the thread. */
   readonly comment: ReaderComment;
@@ -49,9 +50,12 @@ export function CommentThread({
   readonly replies: readonly ReaderReply[];
   /** Reply and delete actions. */
   readonly actions: ThreadActions;
+  /** Optional label or action shown above the comment. Questions use this. */
+  readonly header?: ReactNode;
 }) {
   return (
     <View className="gap-xs rounded-md border border-line px-md py-sm">
+      {header}
       <ThreadNode
         actions={actions}
         item={comment}

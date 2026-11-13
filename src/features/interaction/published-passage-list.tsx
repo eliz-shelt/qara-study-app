@@ -4,15 +4,27 @@ import { Pressable, Text, View } from "react-native";
 import { Button } from "../../components/button";
 import type { ReaderPassage } from "../sessions/model/session-reader";
 import { AnchoredPassage } from "./anchored-passage";
-import { CommentComposer } from "./comment-composer";
+import { QuestionThread } from "./question-thread";
 import { CommentThread } from "./reply-thread";
 import type { ThreadActions } from "./reply-thread";
+import { SpanComposer } from "./span-composer";
+import type { SpanDraft } from "./span-composer";
 import { COMMENT_MESSAGES, placeComments } from "./model/session-comments";
 import type {
   PostCommentResult,
   ReaderComment,
   SessionComment,
 } from "./model/session-comments";
+import {
+  mergeUnanchoredPosts,
+  placeQuestions,
+  QUESTION_MESSAGES,
+} from "./model/session-questions";
+import type {
+  QuestionWriteResult,
+  ReaderQuestion,
+  SessionQuestion,
+} from "./model/session-questions";
 import { nestReplies } from "./model/session-replies";
 import type { SessionReply } from "./model/session-replies";
 import {
@@ -33,12 +45,18 @@ export type CommentListStatus = "loading" | "error" | "ready";
 export function PublishedPassageList({
   passages,
   comments,
+  questions,
+  memberIds,
+  membersMessage,
   replies,
   actions,
   commentsStatus,
   onRetryComments,
   isPosting,
-  onPost,
+  isPublishing,
+  onPostComment,
+  onPostQuestion,
+  onMakePublic,
   canRemove,
   onRemovePassage,
 }: {
@@ -46,7 +64,16 @@ export function PublishedPassageList({
   readonly passages: readonly ReaderPassage[];
   /** Comments the caller can read. Ignored until `commentsStatus` is ready. */
   readonly comments: readonly SessionComment[];
-  /** Replies on those comments. Ignored until `commentsStatus` is ready. */
+  /** Questions the caller can read. Ignored until `commentsStatus` is ready. */
+  readonly questions: readonly SessionQuestion[];
+  /**
+   * Current member ids, used to keep the active private list to askers who
+   * are still members. Null while that list is loading.
+   */
+  readonly memberIds: readonly string[] | null;
+  /** Shown when the member list could not be loaded. */
+  readonly membersMessage: string | null;
+  /** Replies on those comments and questions. Ignored until `commentsStatus` is ready. */
   readonly replies: readonly SessionReply[];
   /** Reply and delete actions. */
   readonly actions: ThreadActions;
@@ -56,11 +83,21 @@ export function PublishedPassageList({
   readonly onRetryComments: () => Promise<unknown>;
   /** True while a post is in flight. */
   readonly isPosting: boolean;
+  /** True while a private question is being made public. */
+  readonly isPublishing: boolean;
   /** Saves a comment on the finished span. */
-  readonly onPost: (
+  readonly onPostComment: (
     anchor: TextAnchor,
     body: string,
   ) => Promise<PostCommentResult>;
+  /** Saves a question on the finished span. */
+  readonly onPostQuestion: (
+    anchor: TextAnchor,
+    body: string,
+    isPublic: boolean,
+  ) => Promise<PostCommentResult>;
+  /** Makes one private question public. */
+  readonly onMakePublic: (postId: string) => Promise<QuestionWriteResult>;
   /** True when a leader may remove a passage. */
   readonly canRemove: boolean;
   /** Removes one passage. */
@@ -68,15 +105,23 @@ export function PublishedPassageList({
 }) {
   const [selection, setSelection] = useState<TapSelection | null>(null);
   const [retryMessage, setRetryMessage] = useState<string | null>(null);
-  const placed = placeComments(
+  const ready = commentsStatus === "ready";
+  const placed = placeComments(passages, ready ? comments : []);
+  const placedQuestions = placeQuestions(
     passages,
-    commentsStatus === "ready" ? comments : [],
+    ready ? questions : [],
+    memberIds,
+    actions.viewerId,
   );
-  const threads = nestReplies(commentsStatus === "ready" ? replies : []);
+  const threads = nestReplies(ready ? replies : []);
   const composer = composerState(passages, selection);
   const composerPassageId = composerPassage(
     passages,
     composer?.verseRef ?? null,
+  );
+  const unanchored = mergeUnanchoredPosts(
+    placed.unanchored,
+    placedQuestions.unanchored,
   );
 
   /** Adds the tapped word to the span. */
@@ -85,15 +130,22 @@ export function PublishedPassageList({
   }
 
   /** Posts the selected words, then clears them. */
-  function onPostSelection(body: string): Promise<PostCommentResult> {
+  function onPostSelection(draft: SpanDraft): Promise<PostCommentResult> {
     if (selection === null) {
       return Promise.resolve({
         ok: false,
-        message: COMMENT_MESSAGES.couldNotPost,
+        message:
+          draft.kind === "question"
+            ? QUESTION_MESSAGES.couldNotPost
+            : COMMENT_MESSAGES.couldNotPost,
       });
     }
     const anchor = anchorFromTapSelection(selection);
-    return onPost(anchor, body).then((result) => {
+    const posted =
+      draft.kind === "question"
+        ? onPostQuestion(anchor, draft.body, draft.isPublic)
+        : onPostComment(anchor, draft.body);
+    return posted.then((result) => {
       if (result.ok) {
         setSelection(null);
       }
@@ -113,7 +165,7 @@ export function PublishedPassageList({
 
   const composerNode: ReactNode =
     composer === null ? null : (
-      <CommentComposer
+      <SpanComposer
         isPosting={isPosting}
         onPost={onPostSelection}
         phrase={composer.phrase}
@@ -127,6 +179,23 @@ export function PublishedPassageList({
         actions={actions}
         comment={comment}
         replies={threads.get(comment.id) ?? []}
+      />
+    );
+  }
+
+  /**
+   * Draws one question. A phrase is shown when the question is not already
+   * under the verse it refers to.
+   */
+  function renderQuestion(question: ReaderQuestion, phrase: string): ReactNode {
+    return (
+      <QuestionThread
+        actions={actions}
+        isPublishing={isPublishing}
+        onMakePublic={onMakePublic}
+        phrase={phrase}
+        question={question}
+        replies={threads.get(question.id) ?? []}
       />
     );
   }
@@ -162,7 +231,9 @@ export function PublishedPassageList({
             }
             onTapWord={onTapWord}
             passage={passage}
+            questions={placedQuestions.publicAnchored}
             renderComment={renderComment}
+            renderQuestion={(question) => renderQuestion(question, "")}
             selection={selection}
           />
           {canRemove ? (
@@ -174,14 +245,48 @@ export function PublishedPassageList({
           ) : null}
         </View>
       ))}
-      {placed.unanchored.length > 0 ? (
+      {membersMessage || placedQuestions.activePrivate.length > 0 ? (
+        <View className="gap-sm">
+          <Text className="text-body text-foreground">
+            {QUESTION_MESSAGES.activePrivate}
+          </Text>
+          {membersMessage ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-body text-foreground"
+            >
+              {membersMessage}
+            </Text>
+          ) : null}
+          {placedQuestions.activePrivate.map((question) => (
+            <Fragment key={question.id}>
+              {renderQuestion(
+                question,
+                phraseForAnchor(passages, question.anchor),
+              )}
+            </Fragment>
+          ))}
+        </View>
+      ) : null}
+      {unanchored.length > 0 ? (
         <View className="gap-sm">
           <Text className="text-body text-foreground">
             {COMMENT_MESSAGES.unanchored}
           </Text>
-          {placed.unanchored.map((comment) => (
-            <Fragment key={comment.id}>{renderComment(comment)}</Fragment>
-          ))}
+          {unanchored.map((post) =>
+            post.kind === "comment" ? (
+              <Fragment key={`comment-${post.comment.id}`}>
+                {renderComment(post.comment)}
+              </Fragment>
+            ) : (
+              <Fragment key={`question-${post.question.id}`}>
+                {renderQuestion(
+                  post.question,
+                  phraseForAnchor(passages, post.question.anchor),
+                )}
+              </Fragment>
+            ),
+          )}
         </View>
       ) : null}
     </View>
@@ -213,6 +318,33 @@ type ComposerState = {
 };
 
 /**
+ * The words an anchor covers, as one line. Empty when a verse is not displayed.
+ *
+ * @param passages - Passages on the screen.
+ * @param anchor - The question's span.
+ * @returns The selected words, or an empty string when the verses are gone.
+ */
+function phraseForAnchor(
+  passages: readonly ReaderPassage[],
+  anchor: TextAnchor,
+): string {
+  const verses = passages.flatMap((passage) =>
+    passage.verses.map((verse) => ({
+      ref: verse.verseRef,
+      text: verse.text,
+    })),
+  );
+  try {
+    return anchorText(verses, anchor).replaceAll("\n", " ");
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return "";
+    }
+    throw error;
+  }
+}
+
+/**
  * The composer target for the current selection, including a single word.
  *
  * @param passages - Passages on the screen, used to read the selected words.
@@ -227,21 +359,7 @@ function composerState(
     return null;
   }
   const anchor = anchorFromTapSelection(selection);
-  const verses = passages.flatMap((passage) =>
-    passage.verses.map((verse) => ({
-      ref: verse.verseRef,
-      text: verse.text,
-    })),
-  );
-  let phrase = "";
-  try {
-    phrase = anchorText(verses, anchor).replaceAll("\n", " ");
-  } catch (error) {
-    if (!(error instanceof RangeError)) {
-      throw error;
-    }
-  }
-  return { verseRef: anchor.endRef, phrase };
+  return { verseRef: anchor.endRef, phrase: phraseForAnchor(passages, anchor) };
 }
 
 /**

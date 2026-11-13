@@ -4,6 +4,7 @@ import {
   parseBoundedText,
 } from "./session-comments";
 import type { CommentBodyResult, SessionComment } from "./session-comments";
+import type { SessionQuestion } from "./session-questions";
 
 /**
  * Messages the reader shows for replies.
@@ -58,12 +59,14 @@ export type ReaderReply = {
 };
 
 /**
- * Comments and the replies that stay on those comments.
+ * Comments, questions, and the replies that stay on those posts.
  */
 export type SessionDiscussion = {
-  /** Public comments the caller can read. */
+  /** Comments the caller can read. */
   readonly comments: readonly SessionComment[];
-  /** Replies on those comments. */
+  /** Questions the caller can read. Private questions are limited by the database. */
+  readonly questions: readonly SessionQuestion[];
+  /** Replies on those comments and questions. */
   readonly replies: readonly SessionReply[];
 };
 

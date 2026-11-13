@@ -4,13 +4,17 @@ import { useAuthSession } from "../auth/use-auth-session";
 import {
   createReply,
   createSessionComment,
+  createSessionQuestion,
   deleteReply,
   deleteSessionComment,
   listSessionDiscussion,
+  makeQuestionPublic,
 } from "./api";
 import { CommentsRequestError } from "./model/comments-error";
 import { COMMENT_MESSAGES } from "./model/session-comments";
 import type { PostCommentResult } from "./model/session-comments";
+import { QUESTION_MESSAGES } from "./model/session-questions";
+import type { QuestionWriteResult } from "./model/session-questions";
 import { REPLY_MESSAGES } from "./model/session-replies";
 import type { ReplyResult } from "./model/session-replies";
 import type { TextAnchor } from "./model/text-anchor";
@@ -31,10 +35,10 @@ export function sessionDiscussionQueryKey(
 }
 
 /**
- * Public comments and replies on one published session.
+ * Comments, questions, and replies on one published session.
  *
  * @param sessionId - Session being read.
- * @param enabled - False on a draft, where comments cannot be read.
+ * @param enabled - False on a draft, where the discussion cannot be read.
  * @returns The query for that session's discussion.
  */
 export function useSessionDiscussion(sessionId: string, enabled: boolean) {
@@ -100,6 +104,115 @@ export function useCreateSessionComment(
   return {
     isPosting: mutation.isPending,
     post: (anchor, body) => mutation.mutateAsync({ anchor, body }),
+  };
+}
+
+/**
+ * Question post action for the reader.
+ */
+export type UseCreateSessionQuestion = {
+  /** True while a post is in flight. */
+  readonly isPosting: boolean;
+  /** Saves a question and refreshes the list when it succeeds. */
+  readonly post: (
+    anchor: TextAnchor,
+    body: string,
+    isPublic: boolean,
+  ) => Promise<PostCommentResult>;
+};
+
+/**
+ * Posts a question and refreshes this session's discussion.
+ *
+ * @param sessionId - Session that will own the question.
+ * @returns The post action.
+ */
+export function useCreateSessionQuestion(
+  sessionId: string,
+): UseCreateSessionQuestion {
+  const queryClient = useQueryClient();
+  const userId = useSignedInUserId();
+  const mutation = useMutation({
+    mutationFn: (input: {
+      anchor: TextAnchor;
+      body: string;
+      isPublic: boolean;
+    }) => {
+      if (userId === null) {
+        return Promise.resolve({
+          ok: false as const,
+          message: QUESTION_MESSAGES.couldNotPost,
+        });
+      }
+      return createSessionQuestion(
+        sessionId,
+        userId,
+        input.anchor,
+        input.body,
+        input.isPublic,
+      );
+    },
+    onSuccess: (result) => {
+      if (!result.ok || userId === null) {
+        return undefined;
+      }
+      return queryClient.invalidateQueries({
+        queryKey: sessionDiscussionQueryKey(userId, sessionId),
+      });
+    },
+  });
+
+  return {
+    isPosting: mutation.isPending,
+    post: (anchor, body, isPublic) =>
+      mutation.mutateAsync({ anchor, body, isPublic }),
+  };
+}
+
+/**
+ * Visibility action for a private question.
+ */
+export type UseMakeQuestionPublic = {
+  /** True while the change is in flight. */
+  readonly isPublishing: boolean;
+  /** Makes a question public and refreshes the list when it succeeds. */
+  readonly makePublic: (postId: string) => Promise<QuestionWriteResult>;
+};
+
+/**
+ * Makes a private question public and refreshes this session's discussion.
+ *
+ * @param sessionId - Session whose discussion to refresh.
+ * @returns The visibility action.
+ */
+export function useMakeQuestionPublic(
+  sessionId: string,
+): UseMakeQuestionPublic {
+  const queryClient = useQueryClient();
+  const userId = useSignedInUserId();
+  const mutation = useMutation({
+    mutationFn: (postId: string) => {
+      if (userId === null) {
+        return Promise.resolve({
+          ok: false as const,
+          message: QUESTION_MESSAGES.couldNotPublish,
+        });
+      }
+      return makeQuestionPublic(postId);
+    },
+    onSuccess: (result) => {
+      if (!result.ok || userId === null) {
+        return undefined;
+      }
+      return queryClient.invalidateQueries({
+        queryKey: sessionDiscussionQueryKey(userId, sessionId),
+      });
+    },
+  });
+
+  return {
+    isPublishing: mutation.isPending,
+    makePublic: (postId) => mutation.mutateAsync(postId),
   };
 }
 
