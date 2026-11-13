@@ -508,35 +508,6 @@ Use one local password for all three. Do not commit it.
   4. Leader adds a second passage to the published session; the member sees it after refresh.
 - Done: the read loop works.
 
-### 4.5 ESV as a session translation
-
-- [ ]
-- Gate: Elizabeth has an ESV API key. Until she says so, skip this step.
-- Depends: 4.4, and `fixes.md` step 30 (ESV response parser). Human: yes (ESV API key in function secrets, and the fixture fetch in step 30). Model: Grok 4.7.
-- Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno.
-- Platforms to verify: none (function calls through `npx supabase functions serve` or the deployed function).
-- External prerequisites: an ESV API key from api.esv.org, set with `npx supabase secrets set` in Elizabeth's terminal.
-- Decision: [`docs/decisions/014-web-then-esv.md`](docs/decisions/014-web-then-esv.md) and [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md). Follow `.cursor/rules/edge-functions.mdc`.
-- Requirements:
-  - `fetch-passage` takes `sessionId`, `startRef`, and `endRef` for a session whose translation is `esv`. A `web` session is rejected. Validation follows 4.2's verse checks.
-  - Authorization follows `edge-functions.mdc`. `verify_jwt` stays on. The function builds a client from the caller's `Authorization` header, reads the session through RLS to get its `study_id`, and calls `is_study_leader(target_study_id)` from 3.5. A session the caller cannot read is treated as `not_a_leader`.
-  - Limits, checked before any ESV call with `countVersesInRange` and `getBookVerseCount`, count only `scripture_verses` rows where `translation = 'esv'`: the range has at most 500 verses and less than half its book. After adding the range's uncached verses, those ESV rows are at most 500 in total and less than half of any book. If a limit fails, refuse with `range_too_large` or `cache_full`. The function does not evict. WEB rows do not count.
-  - The function calls api.esv.org with the key from function secrets, parses the response with the step 30 parser, and checks that the parsed `verse_ref`s match the requested range.
-  - The service-role client is used only for the named privileged write: `add_esv_passage(session_id, start_ref, end_ref, verses)`, a security-definer function executable by `service_role` only, which upserts `scripture_verses` for `esv` and inserts the `passages` row in one transaction.
-  - Returns `{ passageId, verses: { verseRef, text }[] }`. Errors return a short code (`missing_jwt`, `not_a_leader`, `invalid_input`, `range_too_large`, `cache_full`, `esv_failed`). Never return the API key or a raw ESV error.
-  - An ESV session's reader shows the Crossway notice and an esv.org link. A WEB session keeps the notice from 4.4.
-- Do: the function, the migration for `add_esv_passage`, and unit tests for the limit checks.
-- Do not: download a whole ESV book. Do not call ESV from the client. Do not change the translation of a session that already has passages.
-- Verify:
-  1. `npm run check` passes.
-  2. John 1:1–5 returns 5 verses. John 1:50–2:2 returns 4 verses across the chapter break.
-  3. An oversized range and a nonexistent verse (John 1:52) are rejected before any ESV call.
-  4. A fetch that would push ESV rows past 500 verses is refused with `cache_full`. WEB rows do not count toward that cap.
-  5. A member JWT (not a leader) is rejected with `not_a_leader`.
-  6. A request with no JWT is rejected.
-  7. A leader of study A whose body names a session in study B is rejected with `not_a_leader`.
-- Done: a new session can use ESV, within the license limits. WEB sessions stay on the World English Bible.
-
 ---
 
 ## Phase 5 — Interaction (text)
@@ -677,34 +648,14 @@ Use one local password for all three. Do not commit it.
   3. Network tab / query result never includes another user's `user_id` from `reactions`.
 - Done: anonymous reactions work.
 
-### 5.8 Filter and moderate
-
-- [SKIP]
-- Depends: 5.7. Human: no. Model: Grok 4.7.
-- Libraries: none.
-- Platforms to verify: web and Expo Go.
-- Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
-- Requirements:
-  - Filter verses by interaction type (comments, questions, each reaction). Author edit/delete own comment/question. Leader delete violating items.
-  - Member report of a public post. `reports`: `id`, `post_id` FK `posts` `on delete cascade`, nullable `reporter_id` FK `auth.users` `on delete set null`, nullable `reason`, `created_at`. Unique (`post_id`, `reporter_id`). Members insert reports as themselves on public posts they can read. The study's leaders read reports.
-- Do: propose the `reports` schema and stop for approval, then the migration with its tests, the filter control, edit/delete, and report. No automated filter.
-- Do not: facilitation summary screen.
-- Verify:
-  1. `npm run check` passes. Tests: a member cannot report a private question, cannot report as another user, and cannot read reports; a leader reads them.
-  2. Filter "Confused" hides verses with none.
-  3. Author edits a comment.
-  4. Leader deletes a comment.
-  5. Member reports a public question; the leader sees the report.
-- Done: P0 text interaction is complete.
-
 ---
 
 ## Phase 6 — Voice
 
 ### 6.1 Storage
 
-- [ ]
-- Depends: 5.8, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Opus 5.5.
+- [x]
+- Depends: 5.7, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Opus 5.5. Filter and moderate (former 5.8) is parked and does not block voice.
 - Libraries: none.
 - Platforms to verify: none (database and storage tests).
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/013-voice-format.md`](docs/decisions/013-voice-format.md). Follow `.cursor/rules/supabase-rls.mdc`.
@@ -831,7 +782,7 @@ Use one local password for all three. Do not commit it.
 - Depends: 8.3. Human: no. Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
-- Requirements: usable empty studies list, empty session, failed passage add, failed invite, offline/sign-in error. Teen vs adult copy already correct. No redesign. Once 4.5 exists, a failed ESV fetch gets the same treatment.
+- Requirements: usable empty studies list, empty session, failed passage add, failed invite, offline/sign-in error. Teen vs adult copy already correct. No redesign. A failed ESV fetch stays parked with 4.5.
 - Do: copy and simple fallbacks only.
 - Verify: force each error once; the app explains what to do next.
 - Done: P0/P1 is evaluation-ready.
@@ -875,6 +826,55 @@ Do not open these until Phase 8 is `[x]` and the human says so.
 
 - [ ] parked
 - Templates, translations beyond the World English Bible and ESV, leader-only notes, notifications, App Store, Play Store.
+
+### 4.5 ESV as a session translation
+
+- [ ] parked
+- Gate: Elizabeth has an ESV API key. Until she says so, skip this step.
+- Depends: 4.4, and `fixes.md` step 30 (ESV response parser). Human: yes (ESV API key in function secrets, and the fixture fetch in step 30). Model: Grok 4.7.
+- Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno.
+- Platforms to verify: none (function calls through `npx supabase functions serve` or the deployed function).
+- External prerequisites: an ESV API key from api.esv.org, set with `npx supabase secrets set` in Elizabeth's terminal.
+- Decision: [`docs/decisions/014-web-then-esv.md`](docs/decisions/014-web-then-esv.md) and [`docs/decisions/006-verse-identity.md`](docs/decisions/006-verse-identity.md). Follow `.cursor/rules/edge-functions.mdc`.
+- Requirements:
+  - `fetch-passage` takes `sessionId`, `startRef`, and `endRef` for a session whose translation is `esv`. A `web` session is rejected. Validation follows 4.2's verse checks.
+  - Authorization follows `edge-functions.mdc`. `verify_jwt` stays on. The function builds a client from the caller's `Authorization` header, reads the session through RLS to get its `study_id`, and calls `is_study_leader(target_study_id)` from 3.5. A session the caller cannot read is treated as `not_a_leader`.
+  - Limits, checked before any ESV call with `countVersesInRange` and `getBookVerseCount`, count only `scripture_verses` rows where `translation = 'esv'`: the range has at most 500 verses and less than half its book. After adding the range's uncached verses, those ESV rows are at most 500 in total and less than half of any book. If a limit fails, refuse with `range_too_large` or `cache_full`. The function does not evict. WEB rows do not count.
+  - The function calls api.esv.org with the key from function secrets, parses the response with the step 30 parser, and checks that the parsed `verse_ref`s match the requested range.
+  - The service-role client is used only for the named privileged write: `add_esv_passage(session_id, start_ref, end_ref, verses)`, a security-definer function executable by `service_role` only, which upserts `scripture_verses` for `esv` and inserts the `passages` row in one transaction.
+  - Returns `{ passageId, verses: { verseRef, text }[] }`. Errors return a short code (`missing_jwt`, `not_a_leader`, `invalid_input`, `range_too_large`, `cache_full`, `esv_failed`). Never return the API key or a raw ESV error.
+  - An ESV session's reader shows the Crossway notice and an esv.org link. A WEB session keeps the notice from 4.4.
+- Do: the function, the migration for `add_esv_passage`, and unit tests for the limit checks.
+- Do not: download a whole ESV book. Do not call ESV from the client. Do not change the translation of a session that already has passages.
+- Verify:
+  1. `npm run check` passes.
+  2. John 1:1–5 returns 5 verses. John 1:50–2:2 returns 4 verses across the chapter break.
+  3. An oversized range and a nonexistent verse (John 1:52) are rejected before any ESV call.
+  4. A fetch that would push ESV rows past 500 verses is refused with `cache_full`. WEB rows do not count toward that cap.
+  5. A member JWT (not a leader) is rejected with `not_a_leader`.
+  6. A request with no JWT is rejected.
+  7. A leader of study A whose body names a session in study B is rejected with `not_a_leader`.
+- Done: a new session can use ESV, within the license limits. WEB sessions stay on the World English Bible.
+
+### 5.8 Filter and moderate
+
+- [ ] parked
+- Depends: 5.7. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - Filter verses by interaction type (comments, questions, each reaction). Author edit/delete own comment/question. Leader delete violating items.
+  - Member report of a public post. `reports`: `id`, `post_id` FK `posts` `on delete cascade`, nullable `reporter_id` FK `auth.users` `on delete set null`, nullable `reason`, `created_at`. Unique (`post_id`, `reporter_id`). Members insert reports as themselves on public posts they can read. The study's leaders read reports.
+- Do: propose the `reports` schema and stop for approval, then the migration with its tests, the filter control, edit/delete, and report. No automated filter.
+- Do not: facilitation summary screen.
+- Verify:
+  1. `npm run check` passes. Tests: a member cannot report a private question, cannot report as another user, and cannot read reports; a leader reads them.
+  2. Filter "Confused" hides verses with none.
+  3. Author edits a comment.
+  4. Leader deletes a comment.
+  5. Member reports a public question; the leader sees the report.
+- Done: P0 text interaction is complete.
 
 ---
 
