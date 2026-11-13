@@ -487,6 +487,10 @@ export type Database = {
         Returns: string
       }
       delete_study: { Args: { study_id: string }; Returns: undefined }
+      facilitation_summary: {
+        Args: { session_id: string }
+        Returns: Json
+      }
       grant_admin: {
         Args: { study_id: string; user_id: string }
         Returns: undefined

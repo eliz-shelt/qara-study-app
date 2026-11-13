@@ -704,7 +704,7 @@ Use one local password for all three. Do not commit it.
 
 ### 7.1 Summary query
 
-- [ ]
+- [x]
 - Depends: 6.3. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: none (database tests).
