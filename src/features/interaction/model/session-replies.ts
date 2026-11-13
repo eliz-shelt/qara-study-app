@@ -26,8 +26,10 @@ export type SessionReply = {
   readonly postId: string;
   /** Parent reply, or null when this reply sits on the comment. */
   readonly parentReplyId: string | null;
-  /** Reply text. */
+  /** Reply text. Empty when the reply is voice only. */
   readonly body: string;
+  /** Voice object path, or null when the reply is text only. */
+  readonly audioPath: string | null;
   /** Author, or null after the account is deleted or the reply is removed. */
   readonly authorId: string | null;
   /** Display name, or null when the author is gone or the name is missing. */
@@ -44,8 +46,10 @@ export type SessionReply = {
 export type ReaderReply = {
   /** Reply id. */
   readonly id: string;
-  /** Reply text, or the deleted placeholder. */
+  /** Reply text, or the deleted placeholder. Empty when the reply is voice only. */
   readonly body: string;
+  /** Voice object path, or null when the reply is text only or deleted. */
+  readonly audioPath: string | null;
   /** Display name, "Former member.", or null when the reply was removed. */
   readonly authorLabel: string | null;
   /** Author, or null when the account or the reply was removed. */
@@ -223,6 +227,7 @@ function presentReply(reply: SessionReply): Omit<ReaderReply, "replies"> {
     return {
       id: reply.id,
       body: COMMENT_MESSAGES.deleted,
+      audioPath: null,
       authorLabel: null,
       authorId: null,
       deleted: true,
@@ -232,6 +237,7 @@ function presentReply(reply: SessionReply): Omit<ReaderReply, "replies"> {
   return {
     id: reply.id,
     body: reply.body,
+    audioPath: reply.audioPath,
     authorLabel: commentAuthorLabel(reply.authorId, reply.displayName),
     authorId: reply.authorId,
     deleted: false,

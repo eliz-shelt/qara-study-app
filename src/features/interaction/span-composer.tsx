@@ -3,12 +3,12 @@ import { Pressable, Text, View } from "react-native";
 
 import { Button } from "../../components/button";
 import { TextField } from "../../components/text-field";
-import { COMMENT_MESSAGES, parseCommentBody } from "./model/session-comments";
+import { COMMENT_MESSAGES } from "./model/session-comments";
 import type { PostCommentResult } from "./model/session-comments";
-import {
-  parseQuestionBody,
-  QUESTION_MESSAGES,
-} from "./model/session-questions";
+import { QUESTION_MESSAGES } from "./model/session-questions";
+import { parseDiscussionContent } from "./model/voice-memo";
+import type { VoiceRecording } from "./model/voice-memo";
+import { VoiceMemoField } from "./voice-memo-field";
 
 /**
  * What the member is writing on the selected span.
@@ -24,11 +24,16 @@ type QuestionVisibility = "public" | "private";
  * A comment or question ready to save on the selected span.
  */
 export type SpanDraft =
-  | { readonly kind: "comment"; readonly body: string }
+  | {
+      readonly kind: "comment";
+      readonly body: string;
+      readonly recording: VoiceRecording | null;
+    }
   | {
       readonly kind: "question";
       readonly body: string;
       readonly isPublic: boolean;
+      readonly recording: VoiceRecording | null;
     };
 
 /**
@@ -50,20 +55,22 @@ export function SpanComposer({
   const [mode, setMode] = useState<ComposerMode>("comment");
   const [visibility, setVisibility] = useState<QuestionVisibility>("public");
   const [body, setBody] = useState("");
+  const [recording, setRecording] = useState<VoiceRecording | null>(null);
+  const [capturing, setCapturing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const isQuestion = mode === "question";
+  const messages = isQuestion ? QUESTION_MESSAGES : COMMENT_MESSAGES;
 
   /** Switches between a comment and a question and clears the last error. */
   function onMode(next: ComposerMode): void {
     setMode(next);
+    setRecording(null);
     setMessage(null);
   }
 
   /** Posts the draft and clears the field when it is saved. */
   function onPress(): void {
-    const parsed = isQuestion
-      ? parseQuestionBody(body)
-      : parseCommentBody(body);
+    const parsed = parseDiscussionContent(body, recording, messages);
     if (!parsed.ok) {
       setMessage(parsed.message);
       return;
@@ -73,12 +80,14 @@ export function SpanComposer({
           kind: "question",
           body: parsed.body,
           isPublic: visibility === "public",
+          recording: parsed.recording,
         }
-      : { kind: "comment", body: parsed.body };
+      : { kind: "comment", body: parsed.body, recording: parsed.recording };
     onPost(draft)
       .then((result) => {
         if (result.ok) {
           setBody("");
+          setRecording(null);
           setMessage(null);
           return;
         }
@@ -162,8 +171,21 @@ export function SpanComposer({
         placeholder={isQuestion ? "Write a question" : "Write a comment"}
         value={body}
       />
+      <VoiceMemoField
+        key={mode}
+        disabled={isPosting}
+        onCaptureState={(phase) => {
+          setCapturing(phase === "recording");
+        }}
+        onRecording={setRecording}
+        recording={recording}
+      />
       <Button
-        disabled={isPosting || body.trim().length === 0}
+        disabled={
+          isPosting ||
+          capturing ||
+          (body.trim().length === 0 && recording === null)
+        }
         label={submitLabel}
         onPress={onPress}
       />

@@ -41,8 +41,10 @@ export type PassageSpan = {
 export type SessionComment = {
   /** Post id. */
   readonly id: string;
-  /** Comment text. */
+  /** Comment text. Empty when the post is voice only. */
   readonly body: string;
+  /** Voice object path, or null when the post is text only. */
+  readonly audioPath: string | null;
   /** Author, or null after the account is deleted or the comment is removed. */
   readonly authorId: string | null;
   /** Display name, or null when the author is gone or the name is missing. */
@@ -61,8 +63,10 @@ export type SessionComment = {
 export type ReaderComment = {
   /** Post id. */
   readonly id: string;
-  /** Comment text, or the deleted placeholder. */
+  /** Comment text, or the deleted placeholder. Empty when the post is voice only. */
   readonly body: string;
+  /** Voice object path, or null when the post is text only or deleted. */
+  readonly audioPath: string | null;
   /** Display name, "Former member.", or null when the comment was removed. */
   readonly authorLabel: string | null;
   /** Author, or null when the account or the comment was removed. */
@@ -314,6 +318,7 @@ export function toReaderComment(comment: SessionComment): ReaderComment {
     return {
       id: comment.id,
       body: COMMENT_MESSAGES.deleted,
+      audioPath: null,
       authorLabel: null,
       authorId: null,
       deleted: true,
@@ -324,6 +329,7 @@ export function toReaderComment(comment: SessionComment): ReaderComment {
   return {
     id: comment.id,
     body: comment.body,
+    audioPath: comment.audioPath,
     authorLabel: commentAuthorLabel(comment.authorId, comment.displayName),
     authorId: comment.authorId,
     deleted: false,

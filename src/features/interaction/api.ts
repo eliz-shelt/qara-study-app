@@ -14,30 +14,33 @@ import type {
   ReactionWriteResult,
   VerseReactionWrite,
 } from "./model/verse-reactions";
-import {
-  COMMENT_MESSAGES,
-  commentAnchorError,
-  parseCommentBody,
-} from "./model/session-comments";
+import { COMMENT_MESSAGES, commentAnchorError } from "./model/session-comments";
 import type {
   PostCommentResult,
   SessionComment,
 } from "./model/session-comments";
-import {
-  parseQuestionBody,
-  QUESTION_MESSAGES,
-} from "./model/session-questions";
+import { QUESTION_MESSAGES } from "./model/session-questions";
 import type {
   QuestionWriteResult,
   SessionQuestion,
 } from "./model/session-questions";
-import { parseReplyBody, REPLY_MESSAGES } from "./model/session-replies";
+import { REPLY_MESSAGES } from "./model/session-replies";
 import type {
   ReplyResult,
   SessionDiscussion,
   SessionReply,
 } from "./model/session-replies";
 import type { TextAnchor } from "./model/text-anchor";
+import {
+  isStoredVoicePath,
+  newVoiceOwnerId,
+  parseDiscussionContent,
+  VOICE_BUCKET,
+  VOICE_MIME_TYPE,
+  VOICE_PLAYBACK_URL_SECONDS,
+  voiceObjectPath,
+} from "./model/voice-memo";
+import type { VoiceRecording } from "./model/voice-memo";
 
 /**
  * Lists comments and questions on one session, and the replies on those posts.
@@ -59,7 +62,7 @@ export async function listSessionDiscussion(
     const posts = await supabase
       .from("posts")
       .select(
-        "id, body, author_id, deleted_at, start_ref, start_offset, end_ref, end_offset, created_at, kind, is_public",
+        "id, body, audio_path, author_id, deleted_at, start_ref, start_offset, end_ref, end_offset, created_at, kind, is_public",
       )
       .eq("session_id", sessionId)
       .order("created_at", { ascending: true });
@@ -108,21 +111,25 @@ export async function listSessionDiscussion(
  * Inserts a public comment on a span. The database allows this only for a
  * member of a published session, on verses a passage still covers.
  *
+ * @param studyId - Study that owns the session. Used in the voice object path.
  * @param sessionId - Session that will own the comment.
  * @param authorId - Signed-in author. Stored as `author_id`.
  * @param anchor - Span chosen by two word taps.
  * @param body - Text from the comment field.
+ * @param recording - Voice memo to attach, or null for text only.
  * @returns Whether the comment was saved.
  */
 export async function createSessionComment(
+  studyId: string,
   sessionId: string,
   authorId: string,
   anchor: TextAnchor,
   body: string,
+  recording: VoiceRecording | null,
 ): Promise<PostCommentResult> {
-  const parsed = parseCommentBody(body);
-  if (!parsed.ok) {
-    return parsed;
+  const content = parseDiscussionContent(body, recording, COMMENT_MESSAGES);
+  if (!content.ok) {
+    return content;
   }
   const anchorError = commentAnchorError(anchor);
   if (anchorError) {
@@ -133,20 +140,24 @@ export async function createSessionComment(
   }
 
   try {
-    const { error } = await getSupabase().from("posts").insert({
-      session_id: sessionId,
-      author_id: authorId,
-      kind: "comment",
-      body: parsed.body,
-      start_ref: anchor.startRef,
-      start_offset: anchor.startOffset,
-      end_ref: anchor.endRef,
-      end_offset: anchor.endOffset,
-    });
-    if (error) {
-      return { ok: false, message: COMMENT_MESSAGES.couldNotPost };
-    }
-    return { ok: true };
+    const saved = await insertPost(
+      {
+        session_id: sessionId,
+        author_id: authorId,
+        kind: "comment",
+        body: content.body,
+        start_ref: anchor.startRef,
+        start_offset: anchor.startOffset,
+        end_ref: anchor.endRef,
+        end_offset: anchor.endOffset,
+      },
+      studyId,
+      sessionId,
+      content.recording,
+    );
+    return saved
+      ? { ok: true }
+      : { ok: false, message: COMMENT_MESSAGES.couldNotPost };
   } catch {
     return { ok: false, message: COMMENT_MESSAGES.couldNotPost };
   }
@@ -157,23 +168,27 @@ export async function createSessionComment(
  * and the study's leaders. The database allows this only for a member of a
  * published session, on verses a passage still covers.
  *
+ * @param studyId - Study that owns the session. Used in the voice object path.
  * @param sessionId - Session that will own the question.
  * @param authorId - Signed-in asker. Stored as `author_id`.
  * @param anchor - Span chosen by two word taps.
  * @param body - Text from the question field.
  * @param isPublic - True when every member may read the question.
+ * @param recording - Voice memo to attach, or null for text only.
  * @returns Whether the question was saved.
  */
 export async function createSessionQuestion(
+  studyId: string,
   sessionId: string,
   authorId: string,
   anchor: TextAnchor,
   body: string,
   isPublic: boolean,
+  recording: VoiceRecording | null,
 ): Promise<PostCommentResult> {
-  const parsed = parseQuestionBody(body);
-  if (!parsed.ok) {
-    return parsed;
+  const content = parseDiscussionContent(body, recording, QUESTION_MESSAGES);
+  if (!content.ok) {
+    return content;
   }
   const anchorError = commentAnchorError(anchor);
   if (anchorError === COMMENT_MESSAGES.sameBook) {
@@ -187,21 +202,25 @@ export async function createSessionQuestion(
   }
 
   try {
-    const { error } = await getSupabase().from("posts").insert({
-      session_id: sessionId,
-      author_id: authorId,
-      kind: "question",
-      is_public: isPublic,
-      body: parsed.body,
-      start_ref: anchor.startRef,
-      start_offset: anchor.startOffset,
-      end_ref: anchor.endRef,
-      end_offset: anchor.endOffset,
-    });
-    if (error) {
-      return { ok: false, message: QUESTION_MESSAGES.couldNotPost };
-    }
-    return { ok: true };
+    const saved = await insertPost(
+      {
+        session_id: sessionId,
+        author_id: authorId,
+        kind: "question",
+        is_public: isPublic,
+        body: content.body,
+        start_ref: anchor.startRef,
+        start_offset: anchor.startOffset,
+        end_ref: anchor.endRef,
+        end_offset: anchor.endOffset,
+      },
+      studyId,
+      sessionId,
+      content.recording,
+    );
+    return saved
+      ? { ok: true }
+      : { ok: false, message: QUESTION_MESSAGES.couldNotPost };
   } catch {
     return { ok: false, message: QUESTION_MESSAGES.couldNotPost };
   }
@@ -253,21 +272,27 @@ export async function makeQuestionPublic(
 /**
  * Inserts a reply on a comment or question, or under another reply on that post.
  *
+ * @param studyId - Study that owns the session. Used in the voice object path.
+ * @param sessionId - Session that owns the post. Used in the voice object path.
  * @param postId - Comment that will own the reply.
  * @param parentReplyId - Reply to nest under, or null to sit on the comment.
  * @param authorId - Signed-in author. Stored as `author_id`.
  * @param body - Text from the reply field.
+ * @param recording - Voice memo to attach, or null for text only.
  * @returns Whether the reply was saved.
  */
 export async function createReply(
+  studyId: string,
+  sessionId: string,
   postId: string,
   parentReplyId: string | null,
   authorId: string,
   body: string,
+  recording: VoiceRecording | null,
 ): Promise<ReplyResult> {
-  const parsed = parseReplyBody(body);
-  if (!parsed.ok) {
-    return parsed;
+  const content = parseDiscussionContent(body, recording, REPLY_MESSAGES);
+  if (!content.ok) {
+    return content;
   }
   if (
     postId.length === 0 ||
@@ -278,19 +303,200 @@ export async function createReply(
   }
 
   try {
-    const { error } = await getSupabase().from("replies").insert({
-      post_id: postId,
-      parent_reply_id: parentReplyId,
-      author_id: authorId,
-      body: parsed.body,
-    });
-    if (error) {
+    const voice = voiceColumns(studyId, sessionId, content.recording);
+    if (voice === "invalid") {
+      return { ok: false, message: REPLY_MESSAGES.couldNotPost };
+    }
+    const inserted = await getSupabase()
+      .from("replies")
+      .insert({
+        ...voice.columns,
+        post_id: postId,
+        parent_reply_id: parentReplyId,
+        author_id: authorId,
+        body: content.body,
+      });
+    if (inserted.error) {
+      return { ok: false, message: REPLY_MESSAGES.couldNotPost };
+    }
+    const uploaded = await uploadInsertedVoice(voice);
+    if (!uploaded) {
+      if (voice.upload !== null) {
+        await getSupabase().from("replies").delete().eq("id", voice.upload.id);
+      }
       return { ok: false, message: REPLY_MESSAGES.couldNotPost };
     }
     return { ok: true };
   } catch {
     return { ok: false, message: REPLY_MESSAGES.couldNotPost };
   }
+}
+
+/**
+ * A short-lived URL for one voice object the caller is allowed to read.
+ *
+ * @param audioPath - Object path stored on the post or reply.
+ * @returns The URL, or null when the path is unusable or the read is refused.
+ */
+export async function createVoicePlaybackUrl(
+  audioPath: string,
+): Promise<string | null> {
+  if (!isStoredVoicePath(audioPath)) {
+    return null;
+  }
+  try {
+    const { data, error } = await getSupabase()
+      .storage.from(VOICE_BUCKET)
+      .createSignedUrl(audioPath, VOICE_PLAYBACK_URL_SECONDS);
+    if (error || data.signedUrl.length === 0) {
+      return null;
+    }
+    return data.signedUrl;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Columns for a voice memo, plus the object to upload after the row exists.
+ * A text-only post adds no columns.
+ */
+type VoiceColumns =
+  | {
+      readonly columns: {
+        readonly id?: string;
+        readonly audio_path?: string;
+      };
+      readonly upload: null;
+    }
+  | {
+      readonly columns: { readonly id: string; readonly audio_path: string };
+      readonly upload: {
+        readonly id: string;
+        readonly path: string;
+        readonly recording: VoiceRecording;
+      };
+    };
+
+/**
+ * A post row before its voice columns are added.
+ */
+type PostInsert = {
+  /** Session that owns the post. */
+  readonly session_id: string;
+  /** Signed-in author. */
+  readonly author_id: string;
+  /** Comment or question. */
+  readonly kind: "comment" | "question";
+  /** Omitted for a comment, which stays public. */
+  readonly is_public?: boolean;
+  /** Text, or empty when the post is voice only. */
+  readonly body: string;
+  /** Verse where the span starts. */
+  readonly start_ref: number;
+  /** Inclusive offset in the start verse. */
+  readonly start_offset: number;
+  /** Verse where the span ends. */
+  readonly end_ref: number;
+  /** Exclusive offset in the end verse. */
+  readonly end_offset: number;
+};
+
+/**
+ * Inserts a post, then uploads its voice memo. A failed upload deletes the row.
+ *
+ * @param row - Text and anchor columns.
+ * @param studyId - Study named in the voice path.
+ * @param sessionId - Session named in the voice path.
+ * @param recording - Take to upload, or null.
+ * @returns Whether the row and any object were saved.
+ */
+async function insertPost(
+  row: PostInsert,
+  studyId: string,
+  sessionId: string,
+  recording: VoiceRecording | null,
+): Promise<boolean> {
+  const voice = voiceColumns(studyId, sessionId, recording);
+  if (voice === "invalid") {
+    return false;
+  }
+  const inserted = await getSupabase()
+    .from("posts")
+    .insert({ ...row, ...voice.columns });
+  if (inserted.error) {
+    return false;
+  }
+  const uploaded = await uploadInsertedVoice(voice);
+  if (uploaded) {
+    return true;
+  }
+  if (voice.upload !== null) {
+    await getSupabase().from("posts").delete().eq("id", voice.upload.id);
+  }
+  return false;
+}
+
+/**
+ * Builds the client-chosen id and path for a voice memo.
+ *
+ * @param studyId - Study named in the path.
+ * @param sessionId - Session named in the path.
+ * @param recording - Take to attach, or null for text only.
+ * @returns Columns to insert, or `"invalid"` when an id cannot be made.
+ */
+function voiceColumns(
+  studyId: string,
+  sessionId: string,
+  recording: VoiceRecording | null,
+): VoiceColumns | "invalid" {
+  if (recording === null) {
+    return { columns: {}, upload: null };
+  }
+  const id = newVoiceOwnerId();
+  if (id === null) {
+    return "invalid";
+  }
+  const path = voiceObjectPath(studyId, sessionId, id);
+  if (path === null) {
+    return "invalid";
+  }
+  return {
+    columns: { id, audio_path: path },
+    upload: { id, path, recording },
+  };
+}
+
+/**
+ * Uploads the object for a row that already exists. Text-only is a success.
+ *
+ * @param voice - Columns already inserted, and the bytes still to upload.
+ * @returns Whether the object is in the bucket, or there was nothing to upload.
+ */
+async function uploadInsertedVoice(voice: VoiceColumns): Promise<boolean> {
+  if (voice.upload === null) {
+    return true;
+  }
+  const { error } = await getSupabase()
+    .storage.from(VOICE_BUCKET)
+    .upload(voice.upload.path, voice.upload.recording.bytes, {
+      contentType: VOICE_MIME_TYPE,
+      upsert: false,
+    });
+  return error === null;
+}
+
+/**
+ * Deletes one voice object. The row delete waits on this call.
+ *
+ * @param path - Object name in the voice bucket.
+ * @returns Whether the storage delete was accepted.
+ */
+async function removeVoiceObject(path: string): Promise<boolean> {
+  const { error } = await getSupabase()
+    .storage.from(VOICE_BUCKET)
+    .remove([path]);
+  return error === null;
 }
 
 /**
@@ -328,6 +534,7 @@ async function listReplyRows(postIds: readonly string[]): Promise<
     readonly post_id: string;
     readonly parent_reply_id: string | null;
     readonly body: string;
+    readonly audio_path: string | null;
     readonly author_id: string | null;
     readonly deleted_at: string | null;
     readonly created_at: string;
@@ -339,7 +546,7 @@ async function listReplyRows(postIds: readonly string[]): Promise<
   const { data, error } = await getSupabase()
     .from("replies")
     .select(
-      "id, post_id, parent_reply_id, body, author_id, deleted_at, created_at",
+      "id, post_id, parent_reply_id, body, audio_path, author_id, deleted_at, created_at",
     )
     .in("post_id", [...postIds])
     .order("created_at", { ascending: true });
@@ -367,6 +574,24 @@ async function deleteThreadRow(
 
   try {
     const supabase = getSupabase();
+    const existing = await supabase
+      .from(table)
+      .select("audio_path")
+      .eq("id", id)
+      .maybeSingle();
+    if (existing.error) {
+      return { ok: false, message: REPLY_MESSAGES.couldNotDelete };
+    }
+    const audioPath = existing.data?.audio_path ?? null;
+    if (audioPath !== null) {
+      if (!isStoredVoicePath(audioPath)) {
+        return { ok: false, message: REPLY_MESSAGES.couldNotDelete };
+      }
+      const removed = await removeVoiceObject(audioPath);
+      if (!removed) {
+        return { ok: false, message: REPLY_MESSAGES.couldNotDelete };
+      }
+    }
     const removed = await supabase.from(table).delete().eq("id", id);
     if (removed.error) {
       return { ok: false, message: REPLY_MESSAGES.couldNotDelete };
@@ -419,8 +644,10 @@ async function readDisplayNames(
 type PostRow = {
   /** Post id. */
   readonly id: string;
-  /** Comment or question text. */
+  /** Comment or question text. Empty when the post is voice only. */
   readonly body: string;
+  /** Voice object path, or null when the post is text only. */
+  readonly audio_path: string | null;
   /** Author, or null when the account or the post was removed. */
   readonly author_id: string | null;
   /** Set when the post is a tombstone. */
@@ -455,6 +682,7 @@ function toSessionComment(
   return {
     id: row.id,
     body: row.body,
+    audioPath: row.audio_path,
     authorId: row.author_id,
     displayName:
       row.author_id === null ? null : (names.get(row.author_id) ?? null),
@@ -499,6 +727,7 @@ function toSessionReply(
     readonly post_id: string;
     readonly parent_reply_id: string | null;
     readonly body: string;
+    readonly audio_path: string | null;
     readonly author_id: string | null;
     readonly deleted_at: string | null;
     readonly created_at: string;
@@ -510,6 +739,7 @@ function toSessionReply(
     postId: row.post_id,
     parentReplyId: row.parent_reply_id,
     body: row.body,
+    audioPath: row.audio_path,
     authorId: row.author_id,
     displayName:
       row.author_id === null ? null : (names.get(row.author_id) ?? null),

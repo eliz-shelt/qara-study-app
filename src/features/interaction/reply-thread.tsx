@@ -5,12 +5,12 @@ import { Button } from "../../components/button";
 import { TextField } from "../../components/text-field";
 import { COMMENT_MESSAGES } from "./model/session-comments";
 import type { ReaderComment } from "./model/session-comments";
-import {
-  canDeleteThreadItem,
-  parseReplyBody,
-  REPLY_MESSAGES,
-} from "./model/session-replies";
+import { canDeleteThreadItem, REPLY_MESSAGES } from "./model/session-replies";
 import type { ReaderReply, ReplyResult } from "./model/session-replies";
+import { parseDiscussionContent } from "./model/voice-memo";
+import type { VoiceRecording } from "./model/voice-memo";
+import { VoiceMemoField } from "./voice-memo-field";
+import { VoicePlayer } from "./voice-player";
 
 /**
  * Who is reading, and how a reply or delete is saved.
@@ -27,6 +27,7 @@ export type ThreadActions = {
     postId: string,
     parentReplyId: string | null,
     body: string,
+    recording: VoiceRecording | null,
   ) => Promise<ReplyResult>;
   /** Deletes a comment. */
   readonly onDeleteComment: (postId: string) => Promise<ReplyResult>;
@@ -61,7 +62,9 @@ export function CommentThread({
         item={comment}
         nested={false}
         onDelete={() => actions.onDeleteComment(comment.id)}
-        onReply={(body) => actions.onReply(comment.id, null, body)}
+        onReply={(body, recording) =>
+          actions.onReply(comment.id, null, body, recording)
+        }
       >
         {replies.map((reply) => (
           <ReplyNode
@@ -99,7 +102,9 @@ function ReplyNode({
       item={reply}
       nested
       onDelete={() => actions.onDeleteReply(reply.id)}
-      onReply={(body) => actions.onReply(postId, reply.id, body)}
+      onReply={(body, recording) =>
+        actions.onReply(postId, reply.id, body, recording)
+      }
     >
       {reply.replies.map((child) => (
         <ReplyNode
@@ -129,6 +134,7 @@ function ThreadNode({
     readonly authorId: string | null;
     readonly authorLabel: string | null;
     readonly body: string;
+    readonly audioPath: string | null;
     readonly deleted: boolean;
   };
   /** True when this row is indented under its parent. */
@@ -138,7 +144,10 @@ function ThreadNode({
   /** Deletes this row. */
   readonly onDelete: () => Promise<ReplyResult>;
   /** Saves a reply under this row. */
-  readonly onReply: (body: string) => Promise<ReplyResult>;
+  readonly onReply: (
+    body: string,
+    recording: VoiceRecording | null,
+  ) => Promise<ReplyResult>;
   /** Rows nested under this one. */
   readonly children: ReactNode;
 }) {
@@ -204,8 +213,8 @@ function ThreadNode({
       {open ? (
         <ReplyComposer
           isSaving={actions.isSaving}
-          onPost={(value) =>
-            onReply(value).then((result) => {
+          onPost={(body, recording) =>
+            onReply(body, recording).then((result) => {
               if (result.ok) {
                 setOpen(false);
               }
@@ -236,6 +245,7 @@ function ItemBody({
   readonly item: {
     readonly authorLabel: string | null;
     readonly body: string;
+    readonly audioPath: string | null;
     readonly deleted: boolean;
   };
 }) {
@@ -251,7 +261,12 @@ function ItemBody({
       {item.authorLabel !== null ? (
         <Text className="text-caption text-muted">{item.authorLabel}</Text>
       ) : null}
-      <Text className="text-body text-foreground">{item.body}</Text>
+      {item.body.length > 0 ? (
+        <Text className="text-body text-foreground">{item.body}</Text>
+      ) : null}
+      {item.audioPath !== null ? (
+        <VoicePlayer audioPath={item.audioPath} />
+      ) : null}
     </>
   );
 }
@@ -261,29 +276,35 @@ function ItemBody({
  *
  * @param props - The save handler.
  * @param props.isSaving - True while a reply or delete is in flight.
- * @param props.onPost - Saves the trimmed reply.
+ * @param props.onPost - Saves the reply text and an optional voice memo.
  */
 function ReplyComposer({
   isSaving,
   onPost,
 }: {
   readonly isSaving: boolean;
-  readonly onPost: (body: string) => Promise<ReplyResult>;
+  readonly onPost: (
+    body: string,
+    recording: VoiceRecording | null,
+  ) => Promise<ReplyResult>;
 }) {
   const [body, setBody] = useState("");
+  const [recording, setRecording] = useState<VoiceRecording | null>(null);
+  const [capturing, setCapturing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   /** Posts the reply and clears the field when it is saved. */
   function onPress(): void {
-    const parsed = parseReplyBody(body);
+    const parsed = parseDiscussionContent(body, recording, REPLY_MESSAGES);
     if (!parsed.ok) {
       setMessage(parsed.message);
       return;
     }
-    onPost(parsed.body)
+    onPost(parsed.body, parsed.recording)
       .then((result) => {
         if (result.ok) {
           setBody("");
+          setRecording(null);
           setMessage(null);
           return;
         }
@@ -309,8 +330,20 @@ function ReplyComposer({
         placeholder="Write a reply"
         value={body}
       />
+      <VoiceMemoField
+        disabled={isSaving}
+        onCaptureState={(phase) => {
+          setCapturing(phase === "recording");
+        }}
+        onRecording={setRecording}
+        recording={recording}
+      />
       <Button
-        disabled={isSaving || body.trim().length === 0}
+        disabled={
+          isSaving ||
+          capturing ||
+          (body.trim().length === 0 && recording === null)
+        }
         label={isSaving ? "Posting…" : "Post reply"}
         onPress={onPress}
       />

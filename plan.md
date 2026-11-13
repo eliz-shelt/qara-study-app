@@ -673,7 +673,7 @@ Use one local password for all three. Do not commit it.
 
 ### 6.2 Record and play
 
-- [ ]
+- [x]
 - Depends: 6.1, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Sonnet 5.5.
 - Decision: [`docs/decisions/013-voice-format.md`](docs/decisions/013-voice-format.md).
 - Libraries: `expo-audio`. The web recorder uses the browser `MediaRecorder` API, with the fallback decision 013 names.

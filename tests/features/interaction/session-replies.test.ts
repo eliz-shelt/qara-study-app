@@ -22,6 +22,7 @@ function reply(overrides: Partial<SessionReply> = {}): SessionReply {
     postId: "post-1",
     parentReplyId: null,
     body: "A reply",
+    audioPath: null,
     authorId: "member-1",
     displayName: "Ada",
     deleted: false,
@@ -83,12 +84,14 @@ describe("nestReplies", () => {
         authorId: "member-1",
         displayName: "Ada",
         body: "secret",
+        audioPath: "study/session/reply.m4a",
       }),
     ]);
     expect(tree.get("post-1")?.[0]).toMatchObject({
       deleted: true,
       authorId: null,
       authorLabel: null,
+      audioPath: null,
       body: COMMENT_MESSAGES.deleted,
     });
   });

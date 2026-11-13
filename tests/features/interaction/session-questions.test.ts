@@ -33,6 +33,7 @@ function question(overrides: Partial<SessionQuestion> = {}): SessionQuestion {
   return {
     id: "question-1",
     body: "Who is the Word?",
+    audioPath: null,
     authorId: "member-1",
     displayName: "Ada",
     deleted: false,
@@ -69,6 +70,7 @@ function readerComment(overrides: Partial<ReaderComment> = {}): ReaderComment {
     },
     createdAt: "2026-11-11T11:00:00.000Z",
     ...overrides,
+    audioPath: overrides.audioPath ?? null,
   };
 }
 
@@ -236,9 +238,14 @@ describe("mergeUnanchoredPosts", () => {
 function readerQuestion(
   overrides: Partial<ReaderQuestion> = {},
 ): ReaderQuestion {
+  const comment = readerComment({
+    id: "question-1",
+    body: "Who is the Word?",
+  });
   return {
-    ...readerComment({ id: "question-1", body: "Who is the Word?" }),
+    ...comment,
     isPublic: true,
     ...overrides,
+    audioPath: overrides.audioPath ?? comment.audioPath,
   };
 }

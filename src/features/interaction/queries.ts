@@ -20,6 +20,7 @@ import type { QuestionWriteResult } from "./model/session-questions";
 import { REPLY_MESSAGES } from "./model/session-replies";
 import type { ReplyResult } from "./model/session-replies";
 import type { TextAnchor } from "./model/text-anchor";
+import type { VoiceRecording } from "./model/voice-memo";
 import {
   REACTION_MESSAGES,
   ReactionsRequestError,
@@ -77,89 +78,42 @@ export type UseCreateSessionComment = {
   readonly post: (
     anchor: TextAnchor,
     body: string,
+    recording: VoiceRecording | null,
   ) => Promise<PostCommentResult>;
 };
 
 /**
  * Posts a comment and refreshes this session's comment list.
  *
+ * @param studyId - Study that owns the session.
  * @param sessionId - Session that will own the comment.
  * @returns The post action.
  */
 export function useCreateSessionComment(
+  studyId: string,
   sessionId: string,
 ): UseCreateSessionComment {
-  const queryClient = useQueryClient();
-  const userId = useSignedInUserId();
-  const mutation = useMutation({
-    mutationFn: (input: { anchor: TextAnchor; body: string }) => {
-      if (userId === null) {
-        return Promise.resolve({
-          ok: false as const,
-          message: COMMENT_MESSAGES.couldNotPost,
-        });
-      }
-      return createSessionComment(sessionId, userId, input.anchor, input.body);
-    },
-    onSuccess: (result) => {
-      if (!result.ok || userId === null) {
-        return undefined;
-      }
-      return queryClient.invalidateQueries({
-        queryKey: sessionDiscussionQueryKey(userId, sessionId),
-      });
-    },
-  });
-
-  return {
-    isPosting: mutation.isPending,
-    post: (anchor, body) => mutation.mutateAsync({ anchor, body }),
-  };
-}
-
-/**
- * Question post action for the reader.
- */
-export type UseCreateSessionQuestion = {
-  /** True while a post is in flight. */
-  readonly isPosting: boolean;
-  /** Saves a question and refreshes the list when it succeeds. */
-  readonly post: (
-    anchor: TextAnchor,
-    body: string,
-    isPublic: boolean,
-  ) => Promise<PostCommentResult>;
-};
-
-/**
- * Posts a question and refreshes this session's discussion.
- *
- * @param sessionId - Session that will own the question.
- * @returns The post action.
- */
-export function useCreateSessionQuestion(
-  sessionId: string,
-): UseCreateSessionQuestion {
   const queryClient = useQueryClient();
   const userId = useSignedInUserId();
   const mutation = useMutation({
     mutationFn: (input: {
       anchor: TextAnchor;
       body: string;
-      isPublic: boolean;
+      recording: VoiceRecording | null;
     }) => {
       if (userId === null) {
         return Promise.resolve({
           ok: false as const,
-          message: QUESTION_MESSAGES.couldNotPost,
+          message: COMMENT_MESSAGES.couldNotPost,
         });
       }
-      return createSessionQuestion(
+      return createSessionComment(
+        studyId,
         sessionId,
         userId,
         input.anchor,
         input.body,
-        input.isPublic,
+        input.recording,
       );
     },
     onSuccess: (result) => {
@@ -174,8 +128,76 @@ export function useCreateSessionQuestion(
 
   return {
     isPosting: mutation.isPending,
-    post: (anchor, body, isPublic) =>
-      mutation.mutateAsync({ anchor, body, isPublic }),
+    post: (anchor, body, recording) =>
+      mutation.mutateAsync({ anchor, body, recording }),
+  };
+}
+
+/**
+ * Question post action for the reader.
+ */
+export type UseCreateSessionQuestion = {
+  /** True while a post is in flight. */
+  readonly isPosting: boolean;
+  /** Saves a question and refreshes the list when it succeeds. */
+  readonly post: (
+    anchor: TextAnchor,
+    body: string,
+    isPublic: boolean,
+    recording: VoiceRecording | null,
+  ) => Promise<PostCommentResult>;
+};
+
+/**
+ * Posts a question and refreshes this session's discussion.
+ *
+ * @param studyId - Study that owns the session.
+ * @param sessionId - Session that will own the question.
+ * @returns The post action.
+ */
+export function useCreateSessionQuestion(
+  studyId: string,
+  sessionId: string,
+): UseCreateSessionQuestion {
+  const queryClient = useQueryClient();
+  const userId = useSignedInUserId();
+  const mutation = useMutation({
+    mutationFn: (input: {
+      anchor: TextAnchor;
+      body: string;
+      isPublic: boolean;
+      recording: VoiceRecording | null;
+    }) => {
+      if (userId === null) {
+        return Promise.resolve({
+          ok: false as const,
+          message: QUESTION_MESSAGES.couldNotPost,
+        });
+      }
+      return createSessionQuestion(
+        studyId,
+        sessionId,
+        userId,
+        input.anchor,
+        input.body,
+        input.isPublic,
+        input.recording,
+      );
+    },
+    onSuccess: (result) => {
+      if (!result.ok || userId === null) {
+        return undefined;
+      }
+      return queryClient.invalidateQueries({
+        queryKey: sessionDiscussionQueryKey(userId, sessionId),
+      });
+    },
+  });
+
+  return {
+    isPosting: mutation.isPending,
+    post: (anchor, body, isPublic, recording) =>
+      mutation.mutateAsync({ anchor, body, isPublic, recording }),
   };
 }
 
@@ -337,6 +359,7 @@ export type UseReplyMutations = {
     postId: string,
     parentReplyId: string | null,
     body: string,
+    recording: VoiceRecording | null,
   ) => Promise<ReplyResult>;
   /** Deletes a comment and refreshes the thread when it succeeds. */
   readonly deleteComment: (postId: string) => Promise<ReplyResult>;
@@ -353,6 +376,7 @@ type ReplyMutationInput =
       readonly postId: string;
       readonly parentReplyId: string | null;
       readonly body: string;
+      readonly recording: VoiceRecording | null;
     }
   | { readonly kind: "delete-comment"; readonly postId: string }
   | { readonly kind: "delete-reply"; readonly replyId: string };
@@ -360,10 +384,14 @@ type ReplyMutationInput =
 /**
  * Posts and deletes replies, and deletes comments, then refreshes the thread.
  *
+ * @param studyId - Study that owns the session.
  * @param sessionId - Session whose discussion to refresh.
  * @returns The reply actions.
  */
-export function useReplyMutations(sessionId: string): UseReplyMutations {
+export function useReplyMutations(
+  studyId: string,
+  sessionId: string,
+): UseReplyMutations {
   const queryClient = useQueryClient();
   const userId = useSignedInUserId();
   const mutation = useMutation({
@@ -379,10 +407,13 @@ export function useReplyMutations(sessionId: string): UseReplyMutations {
       }
       if (input.kind === "reply") {
         return createReply(
+          studyId,
+          sessionId,
           input.postId,
           input.parentReplyId,
           userId,
           input.body,
+          input.recording,
         );
       }
       if (input.kind === "delete-comment") {
@@ -402,8 +433,14 @@ export function useReplyMutations(sessionId: string): UseReplyMutations {
 
   return {
     isSaving: mutation.isPending,
-    reply: (postId, parentReplyId, body) =>
-      mutation.mutateAsync({ kind: "reply", postId, parentReplyId, body }),
+    reply: (postId, parentReplyId, body, recording) =>
+      mutation.mutateAsync({
+        kind: "reply",
+        postId,
+        parentReplyId,
+        body,
+        recording,
+      }),
     deleteComment: (postId) =>
       mutation.mutateAsync({ kind: "delete-comment", postId }),
     deleteReply: (replyId) =>

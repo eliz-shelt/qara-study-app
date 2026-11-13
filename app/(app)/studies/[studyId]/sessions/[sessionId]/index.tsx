@@ -108,10 +108,10 @@ function SessionGate({
   const discussion = useSessionDiscussion(sessionId, published);
   const reactions = useSessionReactions(sessionId, published);
   const saveReactions = useSaveVerseReactions(sessionId);
-  const createComment = useCreateSessionComment(sessionId);
-  const createQuestion = useCreateSessionQuestion(sessionId);
+  const createComment = useCreateSessionComment(studyId, sessionId);
+  const createQuestion = useCreateSessionQuestion(studyId, sessionId);
   const publishQuestion = useMakeQuestionPublic(sessionId);
-  const replies = useReplyMutations(sessionId);
+  const replies = useReplyMutations(studyId, sessionId);
   const [message, setMessage] = useState<string | null>(null);
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
 

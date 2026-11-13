@@ -34,6 +34,7 @@ import {
   selectTappedWord,
 } from "./model/text-anchor";
 import type { TapSelection, TextAnchor, WordToken } from "./model/text-anchor";
+import type { VoiceRecording } from "./model/voice-memo";
 import {
   countsForVerse,
   ownReactionType,
@@ -109,12 +110,14 @@ export function PublishedPassageList({
   readonly onPostComment: (
     anchor: TextAnchor,
     body: string,
+    recording: VoiceRecording | null,
   ) => Promise<PostCommentResult>;
   /** Saves a question on the finished span. */
   readonly onPostQuestion: (
     anchor: TextAnchor,
     body: string,
     isPublic: boolean,
+    recording: VoiceRecording | null,
   ) => Promise<PostCommentResult>;
   /** Makes one private question public. */
   readonly onMakePublic: (postId: string) => Promise<QuestionWriteResult>;
@@ -177,8 +180,8 @@ export function PublishedPassageList({
     const anchor = anchorFromTapSelection(selection);
     const posted =
       draft.kind === "question"
-        ? onPostQuestion(anchor, draft.body, draft.isPublic)
-        : onPostComment(anchor, draft.body);
+        ? onPostQuestion(anchor, draft.body, draft.isPublic, draft.recording)
+        : onPostComment(anchor, draft.body, draft.recording);
     return posted.then((result) => {
       if (result.ok) {
         setSelection(null);

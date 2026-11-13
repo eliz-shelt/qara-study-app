@@ -33,6 +33,7 @@ function comment(overrides: Partial<SessionComment> = {}): SessionComment {
   return {
     id: "comment-1",
     body: "The Word was already there.",
+    audioPath: null,
     authorId: "member-1",
     displayName: "Ada",
     deleted: false,
@@ -102,12 +103,14 @@ describe("commentAuthorLabel", () => {
         authorId: "member-1",
         displayName: "Ada",
         body: "secret",
+        audioPath: `${"a".repeat(8)}-0000-4000-8000-000000000001/session/post.m4a`,
       }),
     ]);
     expect(placed.anchored[0]).toMatchObject({
       deleted: true,
       authorId: null,
       authorLabel: null,
+      audioPath: null,
       body: COMMENT_MESSAGES.deleted,
     });
   });
