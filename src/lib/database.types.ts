@@ -239,41 +239,6 @@ export type Database = {
           },
         ]
       }
-      resources: {
-        Row: {
-          body: string | null
-          id: string
-          session_id: string
-          sort: number
-          type: string
-          url: string | null
-        }
-        Insert: {
-          body?: string | null
-          id?: string
-          session_id: string
-          sort?: number
-          type: string
-          url?: string | null
-        }
-        Update: {
-          body?: string | null
-          id?: string
-          session_id?: string
-          sort?: number
-          type?: string
-          url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "resources_session_id_fkey"
-            columns: ["session_id"]
-            isOneToOne: false
-            referencedRelation: "sessions"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       replies: {
         Row: {
           audio_path: string | null
@@ -321,6 +286,41 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      resources: {
+        Row: {
+          body: string | null
+          id: string
+          session_id: string
+          sort: number
+          type: string
+          url: string | null
+        }
+        Insert: {
+          body?: string | null
+          id?: string
+          session_id: string
+          sort?: number
+          type: string
+          url?: string | null
+        }
+        Update: {
+          body?: string | null
+          id?: string
+          session_id?: string
+          sort?: number
+          type?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resources_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
             referencedColumns: ["id"]
           },
         ]
@@ -487,10 +487,7 @@ export type Database = {
         Returns: string
       }
       delete_study: { Args: { study_id: string }; Returns: undefined }
-      facilitation_summary: {
-        Args: { session_id: string }
-        Returns: Json
-      }
+      facilitation_summary: { Args: { session_id: string }; Returns: Json }
       grant_admin: {
         Args: { study_id: string; user_id: string }
         Returns: undefined
