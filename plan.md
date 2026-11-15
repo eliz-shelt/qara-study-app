@@ -716,7 +716,7 @@ Use one local password for all three. Do not commit it.
 
 ### 7.2 Facilitate screen
 
-- [ ]
+- [x]
 - Depends: 7.1. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.

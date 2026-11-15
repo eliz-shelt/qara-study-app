@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
 import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
+import { facilitatePath } from "../../../../../../src/features/facilitate/model/facilitation-summary";
 import { mayRecordVoice } from "../../../../../../src/features/interaction/model/voice-memo";
 import { PublishedPassageList } from "../../../../../../src/features/interaction/published-passage-list";
 import {
@@ -216,6 +217,15 @@ function SessionGate({
       ) : null}
       {meeting ? (
         <Text className="text-body text-foreground">{meeting}</Text>
+      ) : null}
+      {canLead && reader.status === "published" ? (
+        <Button
+          label="Facilitate"
+          onPress={() => {
+            const href: unknown = facilitatePath(studyId, sessionId);
+            router.push(href as Href);
+          }}
+        />
       ) : null}
       {canLead && reader.status === "draft" ? (
         <Button
