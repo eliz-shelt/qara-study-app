@@ -23,6 +23,7 @@ import type {
   ResourceFieldError,
   ResourceType,
 } from "../../../../../src/features/sessions/model/draft-session";
+import { MeetingMenus } from "../../../../../src/features/sessions/meeting-menus";
 import { useSaveDraftSession } from "../../../../../src/features/sessions/queries";
 import {
   isStudyLeader,
@@ -243,32 +244,22 @@ function DraftSessionForm({
         }}
         value={title}
       />
-      <TextField
-        error={fieldErrors.meetingDate}
-        label="Meeting date"
-        onChangeText={(value) => {
+      <MeetingMenus
+        date={meetingDate}
+        dateError={fieldErrors.meetingDate}
+        onChangeDate={(value) => {
           setMeetingDate(value);
           setFieldErrors((errors) => ({ ...errors, meetingDate: undefined }));
           clearStatus();
         }}
-        placeholder="YYYY-MM-DD"
-        value={meetingDate}
-      />
-      <TextField
-        error={fieldErrors.meetingTime}
-        label="Meeting time"
-        onChangeText={(value) => {
+        onChangeTime={(value) => {
           setMeetingTime(value);
           setFieldErrors((errors) => ({ ...errors, meetingTime: undefined }));
           clearStatus();
         }}
-        placeholder="HH:MM"
-        value={meetingTime}
+        time={meetingTime}
+        timeError={fieldErrors.meetingTime}
       />
-      <Text className="text-caption text-muted">
-        Leave the date and time blank when this session has no meeting. Use
-        local time.
-      </Text>
       <View className="gap-lg">
         <Text className="text-body text-foreground">
           This is the passage the group will read.

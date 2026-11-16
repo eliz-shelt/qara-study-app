@@ -857,7 +857,7 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.10 New session
 
-- [~]
+- [x]
 - Depends: 7.9. Human: no. Model: Grok 4.7.
 - Screen contract:
   ```text
