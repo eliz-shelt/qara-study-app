@@ -13,6 +13,7 @@ module.exports = {
         line: "var(--color-line)",
         accent: "var(--color-accent)",
         "accent-foreground": "var(--color-accent-foreground)",
+        brown: "var(--color-brown)",
         overlay: "var(--color-overlay)",
       },
       fontSize: {

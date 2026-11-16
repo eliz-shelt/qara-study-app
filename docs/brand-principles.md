@@ -71,6 +71,7 @@ These values are chosen. They are no longer placeholders. Change them in `global
 | --- | --- |
 | `background` `#f7f4ef`, `foreground` `#1c1917` | Paper and ink |
 | `accent` `#1d4e4a`, `accent-foreground` `#f7f4ef` | The current teal. It is the calm color for the primary action and links |
+| `brown` `#6f4e37` | Sign Out. The label uses the paper background |
 | `muted` and `line` | The same value, `#78716c`. Components still use `text-muted` for quiet text and `border-line` for strokes |
 | Type | Two faces. Utility for buttons and chrome. Invitation for a verse. Families are not chosen yet, so both roles use the platform font until Elizabeth names them. The word Qara on arrival uses the mark size |
 | `rounded-md` | Slightly soft corners on controls. Do not use pills |

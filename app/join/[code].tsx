@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/button";
+import { ScreenHeader } from "../../src/components/screen-header";
 import {
   joinReturnPath,
   signUpHref,
@@ -80,7 +81,7 @@ function JoinInvite({ code }: { readonly code: string }) {
   }
 
   return (
-    <JoinFrame>
+    <JoinFrame title={preview.data.preview.name}>
       <InviteDetails
         code={code}
         hasSession={hasSession}
@@ -104,7 +105,6 @@ function InviteDetails({
 }) {
   return (
     <View className="gap-md">
-      <Text className="text-display text-foreground">{preview.name}</Text>
       {preview.socialContract ? (
         <View className="gap-xs">
           <Text className="text-body text-foreground">
@@ -257,17 +257,19 @@ function SignedOutJoin({ code }: { readonly code: string }) {
  * Page chrome. A failed code shows only the message, never a study list.
  */
 function JoinFrame({
+  title = "Join",
   message,
   children,
 }: {
+  readonly title?: string;
   readonly message?: string;
   readonly children?: ReactNode;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader title={title} />
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
         <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
-          <Text className="text-display text-foreground">Join</Text>
           {message ? (
             <Text
               accessibilityLiveRegion="polite"

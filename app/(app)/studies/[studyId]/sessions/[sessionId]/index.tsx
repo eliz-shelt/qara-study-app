@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
+import { ScreenHeader } from "../../../../../../src/components/screen-header";
 import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
 import { facilitatePath } from "../../../../../../src/features/facilitate/model/facilitation-summary";
 import { mayRecordVoice } from "../../../../../../src/features/interaction/model/voice-memo";
@@ -208,8 +209,7 @@ function SessionGate({
     reader.meetingAt === null ? null : formatMeetingAt(reader.meetingAt);
 
   return (
-    <ReaderFrame onBack={onBack}>
-      <Text className="text-body text-foreground">{reader.title}</Text>
+    <ReaderFrame onBack={onBack} title={reader.title}>
       {reader.status === "draft" ? (
         <Text className="text-caption text-muted">
           {STUDY_SESSION_MESSAGES.draft}
@@ -405,13 +405,16 @@ function ResourceView({
  */
 function ReaderFrame({
   onBack,
+  title = "Session",
   children,
 }: {
   readonly onBack: () => void;
+  readonly title?: string;
   readonly children: ReactNode;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader title={title} />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"

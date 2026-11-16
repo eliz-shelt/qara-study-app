@@ -2,6 +2,8 @@
  * Shown when sign-out cannot finish and a session is still present.
  */
 export const SIGN_OUT_MESSAGES = {
+  signOut: "Sign Out",
+  signingOut: "Signing Out…",
   couldNotSignOut: "Could not sign out. Try again.",
 } as const;
 

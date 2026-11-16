@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../src/components/button";
+import { ScreenHeader } from "../../../../../src/components/screen-header";
 import { ComingSoonScreen } from "../../../../../src/components/coming-soon-screen";
 import { TextField } from "../../../../../src/components/text-field";
 import {
@@ -530,6 +531,7 @@ function AuthorFrame({
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader title={title} />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
@@ -537,7 +539,6 @@ function AuthorFrame({
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
           <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
             <Button label="Study" onPress={onBack} />
-            <Text className="text-display text-foreground">{title}</Text>
             {children}
           </View>
         </ScrollView>

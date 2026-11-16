@@ -2,7 +2,9 @@ import {
   CREATE_STUDY_PATH,
   isStudyLeader,
   sortStudyMemberships,
+  STUDIES_MESSAGES,
   STUDIES_PATH,
+  studiesListRoleLabel,
   studyPath,
   studyRoleLabel,
   toStudyMembership,
@@ -82,6 +84,18 @@ describe("study paths and role labels", () => {
     expect(studyRoleLabel("member")).toBe("Member");
     expect(studyRoleLabel("leader")).toBe("Leader");
     expect(studyRoleLabel("admin")).toBe("Admin");
+  });
+
+  it("uses Member or Leader on the studies list", () => {
+    expect(studiesListRoleLabel("member")).toBe("Member");
+    expect(studiesListRoleLabel("leader")).toBe("Leader");
+    expect(studiesListRoleLabel("admin")).toBe("Leader");
+  });
+
+  it("invites an empty list without blaming the person", () => {
+    expect(STUDIES_MESSAGES.empty).toBe("Nothing's here yet.");
+    expect(STUDIES_MESSAGES.create).toBe("Create a Study");
+    expect(STUDIES_MESSAGES.join).toBe("Join a Study");
   });
 
   it("treats leaders and admins as leaders", () => {

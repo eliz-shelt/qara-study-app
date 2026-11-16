@@ -129,7 +129,7 @@ function genericSignInFailure(_error: unknown): SignInFailure {
 }
 
 /**
- * Sign-out action exposed to the studies screen.
+ * Sign-out action exposed to the screen header.
  */
 export type UseSignOut = {
   /** True while a sign-out request is in flight. */

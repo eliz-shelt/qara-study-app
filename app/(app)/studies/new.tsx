@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../src/components/button";
+import { ScreenHeader } from "../../../src/components/screen-header";
 import { TextField } from "../../../src/components/text-field";
 import {
   canCreateStudy,
@@ -75,8 +76,8 @@ function CreateStudyStatus({
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader title={title} />
       <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
-        <Text className="text-display text-foreground">{title}</Text>
         {message ? (
           <Text
             accessibilityLiveRegion="polite"
@@ -144,9 +145,9 @@ function CreateStudyForm() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
+        <ScreenHeader title="Create Study" />
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
           <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
-            <Text className="text-display text-foreground">Create Study</Text>
             <TextField
               autoCapitalize="words"
               error={fieldErrors.name}

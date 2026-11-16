@@ -1,6 +1,8 @@
 import { Image, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { SignOutButton } from "./sign-out-button";
+
 const LOGO = require("../../assets/qara-logo.png") as number;
 
 /**
@@ -35,16 +37,19 @@ export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
 }
 
 /**
- * Small tree centered above the home indicator. One instance sits under
- * the root navigator, so every screen shows it.
+ * Small tree centered above the home indicator, with Sign Out on the right
+ * while a session exists. One instance sits under the root navigator.
  */
 export function QaraMarkFooter() {
   return (
-    <SafeAreaView
-      className="items-center bg-background pb-sm"
-      edges={["bottom"]}
-    >
-      <QaraMark size="footer" />
+    <SafeAreaView className="bg-background px-lg pb-sm" edges={["bottom"]}>
+      <View className="flex-row items-center">
+        <View className="flex-1" />
+        <QaraMark size="footer" />
+        <View className="flex-1 items-end">
+          <SignOutButton />
+        </View>
+      </View>
     </SafeAreaView>
   );
 }

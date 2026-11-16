@@ -17,7 +17,12 @@ export default function RootLayout() {
 
   const body = supabaseEnvError ? (
     <View className="flex-1 items-center justify-center bg-background px-lg">
-      <Text className="text-display text-foreground">Cannot start</Text>
+      <Text
+        accessibilityRole="header"
+        className="text-center text-display text-foreground"
+      >
+        Cannot start
+      </Text>
       <Text className="text-body text-muted mt-sm text-center">
         {supabaseEnvError}
       </Text>

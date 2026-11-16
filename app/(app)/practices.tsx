@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/button";
+import { ScreenHeader } from "../../src/components/screen-header";
 import { STUDIES_PATH } from "../../src/features/studies/model/study-membership";
 
 /**
@@ -18,13 +19,13 @@ export default function PracticesScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 items-center justify-center bg-background px-lg">
-      <View className="w-full max-w-xl items-center gap-md">
-        <Text className="text-display text-foreground text-center">
-          Practices
-        </Text>
-        <Text className="text-body text-muted text-center">Coming soon.</Text>
-        <Button label="Studies" onPress={onStudies} />
+    <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader title="Practices" />
+      <View className="flex-1 items-center justify-center px-lg">
+        <View className="w-full max-w-xl items-center gap-md">
+          <Text className="text-body text-muted text-center">Coming soon.</Text>
+          <Button label="Studies" onPress={onStudies} />
+        </View>
       </View>
     </SafeAreaView>
   );

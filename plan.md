@@ -781,7 +781,7 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.5 Create account
 
-- [ ]
+- [SKIP]
 - Depends: 7.4. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
@@ -796,7 +796,7 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.6 Join
 
-- [ ]
+- [SKIP]
 - Depends: 7.5. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
@@ -811,7 +811,7 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.7 Studies
 
-- [ ]
+- [~]
 - Depends: 7.6. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.

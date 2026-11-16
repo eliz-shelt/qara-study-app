@@ -61,7 +61,9 @@ export const STUDIES_MESSAGES = {
   couldNotCheckAge:
     "Could not check whether you can create a study. Try again.",
   couldNotLoadInvite: "Could not load the invite code. Try again.",
-  empty: "You have no studies yet.",
+  empty: "Nothing's here yet.",
+  create: "Create a Study",
+  join: "Join a Study",
 } as const;
 
 /**
@@ -84,6 +86,14 @@ export function studyRoleLabel(role: StudyRole): string {
  */
 export function isStudyLeader(role: StudyRole): boolean {
   return role === "leader" || role === "admin";
+}
+
+/**
+ * Role word on the studies list. An admin is a leader here.
+ * The word Admin stays on actions only an admin can do.
+ */
+export function studiesListRoleLabel(role: StudyRole): "Member" | "Leader" {
+  return isStudyLeader(role) ? "Leader" : "Member";
 }
 
 /**

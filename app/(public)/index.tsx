@@ -73,7 +73,12 @@ export default function IndexScreen() {
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
           <View className="w-full max-w-xl self-center gap-lg px-lg py-xl">
             <QaraMark size="arrival" />
-            <Text className="text-mark text-foreground text-center">Qara</Text>
+            <Text
+              accessibilityRole="header"
+              className="text-center text-mark text-foreground"
+            >
+              Qara
+            </Text>
             <Text className="text-body text-foreground text-center">
               {SIGN_IN_MESSAGES.welcome}
             </Text>

@@ -10,6 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
+import { ScreenHeader } from "../../../../../../src/components/screen-header";
 import { DiscussionPlan } from "../../../../../../src/features/facilitate/discussion-plan";
 import { FacilitationView } from "../../../../../../src/features/facilitate/facilitation-view";
 import { canDraftDiscussionPlan } from "../../../../../../src/features/facilitate/model/discussion-plan";
@@ -231,6 +232,7 @@ function FacilitateFrame({
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader title="Facilitate" />
       <ScrollView className="flex-1">
         <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
           <Button label="Session" onPress={onBack} />

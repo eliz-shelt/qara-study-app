@@ -88,7 +88,12 @@ export default function SignUpScreen() {
       >
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
           <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
-            <Text className="text-display text-foreground">Sign up</Text>
+            <Text
+              accessibilityRole="header"
+              className="text-center text-display text-foreground"
+            >
+              Sign up
+            </Text>
             <TextField
               autoComplete="email"
               error={fieldErrors.email}

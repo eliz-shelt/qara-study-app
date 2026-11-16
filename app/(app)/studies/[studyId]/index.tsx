@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../src/components/coming-soon-screen";
+import { ScreenHeader } from "../../../../src/components/screen-header";
 import { joinReturnPath } from "../../../../src/features/auth/model/session-gate";
 import {
   formatMeetingAt,
@@ -63,7 +64,7 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
 
   if (membership.isPending) {
     return (
-      <StudyFrame onBack={onBack}>
+      <StudyFrame onBack={onBack} title="Study">
         <Text className="text-body text-muted">Loading study…</Text>
       </StudyFrame>
     );
@@ -71,7 +72,7 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
 
   if (membership.isError) {
     return (
-      <StudyFrame onBack={onBack}>
+      <StudyFrame onBack={onBack} title="Study">
         <Text
           accessibilityLiveRegion="polite"
           className="text-body text-foreground"
@@ -94,7 +95,7 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
   const study = membership.data;
   if (study === null || study === undefined) {
     return (
-      <StudyFrame onBack={onBack}>
+      <StudyFrame onBack={onBack} title="Study">
         <Text className="text-body text-foreground">
           {STUDIES_MESSAGES.unavailable}
         </Text>
@@ -103,7 +104,7 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
   }
 
   return (
-    <StudyFrame onBack={onBack}>
+    <StudyFrame onBack={onBack} title={study.name}>
       <StudyDetails membership={study} />
       <StudySessions
         onNewSession={() => {
@@ -133,7 +134,6 @@ function StudyDetails({
 }) {
   return (
     <View className="gap-sm">
-      <Text className="text-display text-foreground">{membership.name}</Text>
       {membership.description ? (
         <Text className="text-body text-foreground">
           {membership.description}
@@ -293,14 +293,17 @@ function StudySessions({
  * Shared chrome for the study home: a way back, then the page body.
  */
 function StudyFrame({
+  title,
   onBack,
   children,
 }: {
+  readonly title: string;
   readonly onBack: () => void;
   readonly children: ReactNode;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader title={title} />
       <ScrollView className="flex-1">
         <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
           <Button label="Studies" onPress={onBack} />
