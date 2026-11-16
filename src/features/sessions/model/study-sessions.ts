@@ -5,7 +5,8 @@ import { studyPath } from "../../studies/model/study-membership";
  */
 export const STUDY_SESSION_MESSAGES = {
   couldNotLoad: "Could not load sessions. Try again.",
-  empty: "No sessions yet.",
+  empty: "Nothing's here yet.",
+  newSession: "New session",
   draft: "Draft",
 } as const;
 

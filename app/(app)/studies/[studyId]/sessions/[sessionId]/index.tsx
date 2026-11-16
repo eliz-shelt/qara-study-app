@@ -16,6 +16,7 @@ import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-s
 import { ScreenHeader } from "../../../../../../src/components/screen-header";
 import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
 import { facilitatePath } from "../../../../../../src/features/facilitate/model/facilitation-summary";
+import { RESPONSE_MESSAGES } from "../../../../../../src/features/interaction/model/response-panel";
 import { mayRecordVoice } from "../../../../../../src/features/interaction/model/voice-memo";
 import { PublishedPassageList } from "../../../../../../src/features/interaction/published-passage-list";
 import {
@@ -30,6 +31,7 @@ import {
 import {
   formatPassageReading,
   SESSION_READER_MESSAGES,
+  translationName,
 } from "../../../../../../src/features/sessions/model/session-reader";
 import type {
   ReaderPassage,
@@ -120,6 +122,8 @@ function SessionGate({
   const mayRecord = mayRecordVoice(birthdate.isSuccess ? birthdate.data : null);
   const [message, setMessage] = useState<string | null>(null);
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
+  const [toolsVisible, setToolsVisible] = useState(true);
+  const [interactionsOpen, setInteractionsOpen] = useState(false);
 
   /** Returns to the study home. */
   function onBack(): void {
@@ -208,8 +212,30 @@ function SessionGate({
   const meeting =
     reader.meetingAt === null ? null : formatMeetingAt(reader.meetingAt);
 
-  return (
-    <ReaderFrame onBack={onBack} title={reader.title}>
+  const publishFooter =
+    toolsVisible && canLead && reader.status === "draft" ? (
+      <View className="gap-sm">
+        {message ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            className="text-body text-foreground"
+          >
+            {message}
+          </Text>
+        ) : null}
+        <Button
+          disabled={edits.isPublishing}
+          label={edits.isPublishing ? "Publishing…" : "Publish"}
+          onPress={onPublish}
+        />
+      </View>
+    ) : null;
+
+  const preface = (
+    <View className="gap-lg">
+      <Text className="text-caption text-muted">
+        {translationName(reader.translation)}
+      </Text>
       {reader.status === "draft" ? (
         <Text className="text-caption text-muted">
           {STUDY_SESSION_MESSAGES.draft}
@@ -218,23 +244,26 @@ function SessionGate({
       {meeting ? (
         <Text className="text-body text-foreground">{meeting}</Text>
       ) : null}
-      {canLead && reader.status === "published" ? (
-        <Button
-          label="Facilitate"
+    </View>
+  );
+  const following = (
+    <View className="gap-xl">
+      {reader.notice ? (
+        <Text className="text-caption text-muted">{reader.notice}</Text>
+      ) : null}
+      {toolsVisible && canLead && reader.status === "published" ? (
+        <Pressable
+          accessibilityRole="button"
+          className="self-start justify-center py-md"
           onPress={() => {
             const href: unknown = facilitatePath(studyId, sessionId);
             router.push(href as Href);
           }}
-        />
+        >
+          <Text className="text-body text-accent">Prepare discussion</Text>
+        </Pressable>
       ) : null}
-      {canLead && reader.status === "draft" ? (
-        <Button
-          disabled={edits.isPublishing}
-          label={edits.isPublishing ? "Publishing…" : "Publish"}
-          onPress={onPublish}
-        />
-      ) : null}
-      {message ? (
+      {reader.status !== "draft" && message ? (
         <Text
           accessibilityLiveRegion="polite"
           className="text-body text-foreground"
@@ -242,11 +271,57 @@ function SessionGate({
           {message}
         </Text>
       ) : null}
-      {reader.notice ? (
-        <Text className="text-body text-foreground">{reader.notice}</Text>
+      {toolsVisible && canEdit ? (
+        <PublishedSessionEditor edits={edits} resources={reader.resources} />
+      ) : (
+        reader.resources.map((resource) => (
+          <ResourceView
+            key={resource.id}
+            onOpenLink={onOpenLink}
+            resource={resource}
+          />
+        ))
+      )}
+      {linkMessage ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {linkMessage}
+        </Text>
       ) : null}
+    </View>
+  );
+
+  return (
+    <ReaderFrame
+      bounded={reader.status === "published"}
+      footer={publishFooter}
+      interactionsOpen={interactionsOpen}
+      onBack={onBack}
+      onToggleInteractions={
+        toolsVisible && reader.status === "published"
+          ? () => {
+              setInteractionsOpen((current) => !current);
+            }
+          : undefined
+      }
+      onToggleTools={() => {
+        setToolsVisible((current) => !current);
+      }}
+      title={reader.title}
+      toolsVisible={toolsVisible}
+    >
       {reader.status === "published" ? (
         <PublishedPassageList
+          following={following}
+          header={
+            toolsVisible ? (
+              <ScreenHeader onBack={onBack} title={reader.title} />
+            ) : null
+          }
+          interactionsOpen={toolsVisible && interactionsOpen}
+          preface={preface}
           actions={{
             canModerate: canLead,
             isSaving: replies.isSaving,
@@ -267,6 +342,7 @@ function SessionGate({
           }
           isPosting={createComment.isPosting || createQuestion.isPosting}
           isPublishing={publishQuestion.isPublishing}
+          isSavingReactions={saveReactions.isSaving}
           memberIds={
             members.isPending
               ? null
@@ -300,49 +376,34 @@ function SessionGate({
                 : "ready"
           }
           replies={discussion.data?.replies ?? []}
-          isSavingReactions={saveReactions.isSaving}
+          toolsVisible={toolsVisible}
         />
       ) : (
-        reader.passages.map((passage) => (
-          <PassageView key={passage.id} passage={passage} />
-        ))
+        <View className="gap-xl">
+          {preface}
+          {reader.passages.map((passage) => (
+            <PassageView key={passage.id} passage={passage} />
+          ))}
+          {following}
+        </View>
       )}
-      {canEdit ? (
-        <PublishedSessionEditor edits={edits} resources={reader.resources} />
-      ) : (
-        reader.resources.map((resource) => (
-          <ResourceView
-            key={resource.id}
-            onOpenLink={onOpenLink}
-            resource={resource}
-          />
-        ))
-      )}
-      {linkMessage ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="text-body text-foreground"
-        >
-          {linkMessage}
-        </Text>
-      ) : null}
     </ReaderFrame>
   );
 }
 
 /**
  * One draft passage: its citation, verses, and footnotes.
- * Published passages use word taps instead.
+ * A published passage opens a verse in the response panel.
  *
  * @param props - The passage.
  * @param props.passage - Verses and footnotes in reading order.
  */
 function PassageView({ passage }: { readonly passage: ReaderPassage }) {
   return (
-    <View className="gap-sm">
+    <View className="gap-lg">
       <Text className="text-body text-foreground">{passage.label}</Text>
       {passage.verses.length > 0 ? (
-        <Text className="text-body text-foreground" selectable>
+        <Text className="text-passage text-foreground" selectable>
           {formatPassageReading(passage.verses)}
         </Text>
       ) : null}
@@ -374,6 +435,7 @@ function ResourceView({
     return (
       <Pressable
         accessibilityRole="link"
+        className="self-start justify-center py-md"
         onPress={() => {
           onOpenLink(url);
         }}
@@ -397,34 +459,97 @@ function ResourceView({
 }
 
 /**
- * Shared chrome for the reader: a way back to the study, then the page body.
+ * Shared chrome for the reader. Back returns to the study.
+ * Hide tools leaves the passage and restores Back when the tools return.
  *
- * @param props - Back handler and body.
+ * @param props - Back handler, tool visibility, and body.
  * @param props.onBack - Returns to the study home.
+ * @param props.title - Session title once it has loaded.
+ * @param props.toolsVisible - Whether Back and the tools are showing.
+ * @param props.onToggleTools - Hides or brings back the tools. Omitted while loading.
+ * @param props.footer - The draft Publish action, kept below the passage.
+ * @param props.bounded - True when the body fills the screen and scrolls itself.
+ * @param props.interactionsOpen - True when the full response list is showing.
+ * @param props.onToggleInteractions - Shows or hides that list. Omitted for a draft.
  * @param props.children - Reader content.
  */
 function ReaderFrame({
   onBack,
   title = "Session",
+  toolsVisible = true,
+  onToggleTools,
+  interactionsOpen = false,
+  onToggleInteractions,
+  bounded = false,
+  footer = null,
   children,
 }: {
   readonly onBack: () => void;
   readonly title?: string;
+  readonly toolsVisible?: boolean;
+  readonly onToggleTools?: () => void;
+  readonly interactionsOpen?: boolean;
+  readonly onToggleInteractions?: () => void;
+  readonly bounded?: boolean;
+  readonly footer?: ReactNode;
   readonly children: ReactNode;
 }) {
+  const showHeader = toolsVisible || onToggleTools === undefined;
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader title={title} />
+    <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
+      {onToggleTools || onToggleInteractions ? (
+        <View className="flex-row flex-wrap gap-lg px-lg pt-md">
+          {onToggleTools ? (
+            <Pressable
+              accessibilityRole="button"
+              className="justify-center py-md"
+              onPress={onToggleTools}
+            >
+              <Text className="text-body text-accent">
+                {toolsVisible ? "Hide tools" : "Show tools"}
+              </Text>
+            </Pressable>
+          ) : null}
+          {onToggleInteractions ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: interactionsOpen }}
+              className="justify-center py-md"
+              onPress={onToggleInteractions}
+            >
+              <Text className="text-body text-accent">
+                {interactionsOpen
+                  ? RESPONSE_MESSAGES.hideInteractions
+                  : RESPONSE_MESSAGES.showInteractions}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {showHeader && !bounded ? (
+        <ScreenHeader onBack={onBack} title={title} />
+      ) : null}
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
+        style={{ flex: 1 }}
       >
-        <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-          <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
-            <Button label="Study" onPress={onBack} />
+        {bounded ? (
+          <View className="flex-1" style={{ flex: 1 }}>
             {children}
           </View>
-        </ScrollView>
+        ) : (
+          <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+            <View className="w-full max-w-xl self-center gap-xl px-lg py-lg">
+              {children}
+            </View>
+          </ScrollView>
+        )}
+        {footer ? (
+          <View className="w-full max-w-xl self-center px-lg pb-md">
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

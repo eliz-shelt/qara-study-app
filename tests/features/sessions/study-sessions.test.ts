@@ -2,6 +2,7 @@ import {
   formatMeetingAt,
   newSessionPath,
   sortStudySessions,
+  STUDY_SESSION_MESSAGES,
   toStudySession,
   type StudySession,
 } from "../../../src/features/sessions/model/study-sessions";
@@ -87,5 +88,12 @@ describe("formatMeetingAt", () => {
 describe("newSessionPath", () => {
   it("points at the draft form", () => {
     expect(newSessionPath("study-1")).toBe("/studies/study-1/sessions/new");
+  });
+});
+
+describe("STUDY_SESSION_MESSAGES", () => {
+  it("names an empty session list without blaming the person", () => {
+    expect(STUDY_SESSION_MESSAGES.empty).toBe("Nothing's here yet.");
+    expect(STUDY_SESSION_MESSAGES.newSession).toBe("New session");
   });
 });

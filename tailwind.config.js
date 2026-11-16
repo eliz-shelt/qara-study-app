@@ -14,6 +14,7 @@ module.exports = {
         accent: "var(--color-accent)",
         "accent-foreground": "var(--color-accent-foreground)",
         brown: "var(--color-brown)",
+        magenta: "var(--color-magenta)",
         overlay: "var(--color-overlay)",
       },
       fontSize: {
@@ -29,6 +30,13 @@ module.exports = {
           {
             lineHeight: "var(--text-display-leading)",
             fontWeight: "var(--text-display-weight)",
+          },
+        ],
+        passage: [
+          "var(--text-passage-size)",
+          {
+            lineHeight: "var(--text-passage-leading)",
+            fontWeight: "var(--text-passage-weight)",
           },
         ],
         body: [
@@ -56,6 +64,9 @@ module.exports = {
       borderRadius: {
         sm: "var(--radius-sm)",
         md: "var(--radius-md)",
+      },
+      fontWeight: {
+        bold: "var(--text-strong-weight)",
       },
     },
   },

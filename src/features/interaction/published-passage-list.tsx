@@ -1,10 +1,20 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { Button } from "../../components/button";
-import type { ReaderPassage } from "../sessions/model/session-reader";
+import type {
+  ReaderPassage,
+  ReaderVerse,
+} from "../sessions/model/session-reader";
 import type { SessionReactions } from "./api";
 import { AnchoredPassage } from "./anchored-passage";
+import { InteractionPanel } from "./interaction-panel";
 import { QuestionThread } from "./question-thread";
 import { CommentThread } from "./reply-thread";
 import type { ThreadActions } from "./reply-thread";
@@ -28,27 +38,27 @@ import type {
 } from "./model/session-questions";
 import { nestReplies } from "./model/session-replies";
 import type { SessionReply } from "./model/session-replies";
-import {
-  anchorFromTapSelection,
-  anchorText,
-  selectTappedWord,
-} from "./model/text-anchor";
-import type { TapSelection, TextAnchor, WordToken } from "./model/text-anchor";
+import { anchorText, wholeVerseAnchor } from "./model/text-anchor";
+import type { TextAnchor } from "./model/text-anchor";
 import type { VoiceRecording } from "./model/voice-memo";
-import {
-  countsForVerse,
-  ownReactionType,
-  planReactionWrites,
-  REACTION_MESSAGES,
-  reactionTargets,
-  toggleVerseSelection,
-} from "./model/verse-reactions";
+import { planReactionWrites, REACTION_MESSAGES } from "./model/verse-reactions";
 import type {
   ReactionType,
   ReactionWriteResult,
   VerseReactionWrite,
 } from "./model/verse-reactions";
-import { VerseReactions } from "./verse-reactions";
+
+/**
+ * Width at which the passage and the response panel sit side by side.
+ * Below this, the panel is a sheet over the lower part of the screen.
+ */
+const SIDE_BY_SIDE_MIN_WIDTH = 768;
+
+/**
+ * Share of the screen the phone sheet uses.
+ * A flex sibling is pushed off the bottom on Expo Go, so the sheet has a real height.
+ */
+const PANEL_SCREEN_FRACTION = 0.5;
 
 /**
  * Whether the comment list has arrived.
@@ -56,7 +66,8 @@ import { VerseReactions } from "./verse-reactions";
 export type CommentListStatus = "loading" | "error" | "ready";
 
 /**
- * Published passages with word taps, comments on their spans, and an Unanchored list.
+ * Published passages. A verse opens a response panel. The full response list
+ * stays closed until the reader asks for it.
  */
 export function PublishedPassageList({
   passages,
@@ -80,6 +91,11 @@ export function PublishedPassageList({
   onRetryReactions,
   isSavingReactions,
   onSaveReactions,
+  toolsVisible,
+  interactionsOpen,
+  header = null,
+  preface,
+  following,
 }: {
   /** Passages in leader order. */
   readonly passages: readonly ReaderPassage[];
@@ -106,13 +122,13 @@ export function PublishedPassageList({
   readonly isPosting: boolean;
   /** True while a private question is being made public. */
   readonly isPublishing: boolean;
-  /** Saves a comment on the finished span. */
+  /** Saves a comment on the whole verse. */
   readonly onPostComment: (
     anchor: TextAnchor,
     body: string,
     recording: VoiceRecording | null,
   ) => Promise<PostCommentResult>;
-  /** Saves a question on the finished span. */
+  /** Saves a question on the whole verse. */
   readonly onPostQuestion: (
     anchor: TextAnchor,
     body: string,
@@ -137,9 +153,21 @@ export function PublishedPassageList({
   readonly onSaveReactions: (
     writes: readonly VerseReactionWrite[],
   ) => Promise<ReactionWriteResult>;
+  /**
+   * When false, the passage text stays and the response tools hide.
+   */
+  readonly toolsVisible: boolean;
+  /** True when the full response list is open beside the passage. */
+  readonly interactionsOpen: boolean;
+  /** Back and the session title, kept with the passage when the panel is open. */
+  readonly header?: ReactNode;
+  /** Translation, draft, and meeting lines, kept above the passage. */
+  readonly preface: ReactNode;
+  /** Notice, discussion, and resources, kept below the passage. */
+  readonly following: ReactNode;
 }) {
-  const [selection, setSelection] = useState<TapSelection | null>(null);
-  const [selectedVerses, setSelectedVerses] = useState<readonly number[]>([]);
+  const { height, width } = useWindowDimensions();
+  const [selectedVerseRef, setSelectedVerseRef] = useState<number | null>(null);
   const [retryMessage, setRetryMessage] = useState<string | null>(null);
   const [reactionMessage, setReactionMessage] = useState<string | null>(null);
   const ready = commentsStatus === "ready";
@@ -151,24 +179,28 @@ export function PublishedPassageList({
     actions.viewerId,
   );
   const threads = nestReplies(ready ? replies : []);
-  const composer = composerState(passages, selection);
-  const composerPassageId = composerPassage(
-    passages,
-    composer?.verseRef ?? null,
-  );
+  const openVerse = findVerse(passages, selectedVerseRef);
+  const showPanel = toolsVisible && (interactionsOpen || openVerse !== null);
+  const sideBySide = showPanel && width >= SIDE_BY_SIDE_MIN_WIDTH;
+  const panelHeight = Math.round(height * PANEL_SCREEN_FRACTION);
   const unanchored = mergeUnanchoredPosts(
     placed.unanchored,
     placedQuestions.unanchored,
   );
 
-  /** Adds the tapped word to the span. */
-  function onTapWord(token: WordToken): void {
-    setSelection((current) => selectTappedWord(current, token));
+  /** Opens the panel for a verse, or closes it when that verse is already open. */
+  function onSelectVerse(verseRef: number): void {
+    setSelectedVerseRef((current) => (current === verseRef ? null : verseRef));
   }
 
-  /** Posts the selected words, then clears them. */
+  /** Closes the open verse. */
+  function onCloseVerse(): void {
+    setSelectedVerseRef(null);
+  }
+
+  /** Posts on the open verse. The anchor is that whole verse. */
   function onPostSelection(draft: SpanDraft): Promise<PostCommentResult> {
-    if (selection === null) {
+    if (openVerse === null) {
       return Promise.resolve({
         ok: false,
         message:
@@ -177,17 +209,15 @@ export function PublishedPassageList({
             : COMMENT_MESSAGES.couldNotPost,
       });
     }
-    const anchor = anchorFromTapSelection(selection);
+    const anchor = wholeVerseAnchor({
+      ref: openVerse.verseRef,
+      text: openVerse.text,
+    });
     const posted =
       draft.kind === "question"
         ? onPostQuestion(anchor, draft.body, draft.isPublic, draft.recording)
         : onPostComment(anchor, draft.body, draft.recording);
-    return posted.then((result) => {
-      if (result.ok) {
-        setSelection(null);
-      }
-      return result;
-    });
+    return posted;
   }
 
   /** Loads reactions again and shows a message when that request itself fails. */
@@ -200,14 +230,10 @@ export function PublishedPassageList({
     });
   }
 
-  /**
-   * Sets or clears the chosen type. A verse in a multi-verse selection
-   * changes every selected verse.
-   */
+  /** Sets or clears the chosen type on the open verse. */
   function onChooseReaction(verseRef: number, type: ReactionType): void {
-    const targets = reactionTargets(selectedVerses, verseRef);
     const writes = planReactionWrites(
-      targets,
+      [verseRef],
       reactionsStatus === "ready" ? reactions.own : [],
       type,
     );
@@ -216,38 +242,11 @@ export function PublishedPassageList({
       .then((result) => {
         if (!result.ok) {
           setReactionMessage(result.message);
-          return;
-        }
-        if (targets.length > 1) {
-          setSelectedVerses([]);
         }
       })
       .catch(() => {
         setReactionMessage(REACTION_MESSAGES.couldNotSave);
       });
-  }
-
-  /** Draws the reaction controls under one verse. */
-  function renderReactions(verseRef: number): ReactNode {
-    if (reactionsStatus !== "ready") {
-      return null;
-    }
-    return (
-      <VerseReactions
-        disabled={isSavingReactions}
-        onChoose={(type) => {
-          onChooseReaction(verseRef, type);
-        }}
-        onToggleSelect={() => {
-          setSelectedVerses((current) =>
-            toggleVerseSelection(current, verseRef),
-          );
-        }}
-        ownType={ownReactionType(verseRef, reactions.own)}
-        selected={selectedVerses.includes(verseRef)}
-        totals={countsForVerse(verseRef, reactions.counts)}
-      />
-    );
   }
 
   /** Loads comments again and shows a message when that request itself fails. */
@@ -260,31 +259,23 @@ export function PublishedPassageList({
     });
   }
 
-  const composerNode: ReactNode =
-    composer === null ? null : (
-      <SpanComposer
-        isPosting={isPosting}
-        mayRecord={actions.mayRecord}
-        onPost={onPostSelection}
-        phrase={composer.phrase}
-      />
-    );
-
-  /** Draws one comment and the replies that stay on its span. */
-  function renderComment(comment: ReaderComment): ReactNode {
+  /** Draws one comment, including the words it is attached to. */
+  function renderComment(comment: ReaderComment, phrase: string): ReactNode {
     return (
       <CommentThread
         actions={actions}
         comment={comment}
+        header={
+          phrase.length > 0 ? (
+            <Text className="text-caption text-muted">{phrase}</Text>
+          ) : null
+        }
         replies={threads.get(comment.id) ?? []}
       />
     );
   }
 
-  /**
-   * Draws one question. A phrase is shown when the question is not already
-   * under the verse it refers to.
-   */
+  /** Draws one question, including the words it is attached to. */
   function renderQuestion(question: ReaderQuestion, phrase: string): ReactNode {
     return (
       <QuestionThread
@@ -298,126 +289,166 @@ export function PublishedPassageList({
     );
   }
 
+  const composerNode =
+    openVerse === null ? null : (
+      <SpanComposer
+        isPosting={isPosting}
+        mayRecord={actions.mayRecord}
+        onPost={onPostSelection}
+        phrase=""
+      />
+    );
+  const loosePrivate = placedQuestions.activePrivate.filter(
+    (question) => question.anchor.endRef !== selectedVerseRef,
+  );
+
   return (
-    <View className="gap-md">
-      <Text className="text-caption text-muted">
-        {COMMENT_MESSAGES.selectHint}
-      </Text>
-      <Text className="text-caption text-muted">
-        {REACTION_MESSAGES.selectHint}
-      </Text>
-      {reactionsStatus === "loading" ? (
-        <Text className="text-body text-muted">
-          {REACTION_MESSAGES.loading}
-        </Text>
-      ) : null}
-      {reactionsStatus === "error" ? (
-        <View className="gap-sm">
-          <Text
-            accessibilityLiveRegion="polite"
-            className="text-body text-foreground"
-          >
-            {reactionMessage ?? REACTION_MESSAGES.couldNotLoad}
-          </Text>
-          <Button label="Try again" onPress={onRetryReactionsPress} />
-        </View>
-      ) : null}
-      {reactionMessage && reactionsStatus === "ready" ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          className="text-body text-foreground"
-        >
-          {reactionMessage}
-        </Text>
-      ) : null}
-      {selectedVerses.length > 1 ? (
-        <Text className="text-caption text-muted">
-          {REACTION_MESSAGES.multiVerse}
-        </Text>
-      ) : null}
-      {commentsStatus === "loading" ? (
-        <Text className="text-body text-muted">{COMMENT_MESSAGES.loading}</Text>
-      ) : null}
-      {commentsStatus === "error" ? (
-        <View className="gap-sm">
-          <Text
-            accessibilityLiveRegion="polite"
-            className="text-body text-foreground"
-          >
-            {retryMessage ?? COMMENT_MESSAGES.couldNotLoad}
-          </Text>
-          <Button label="Try again" onPress={onRetry} />
-        </View>
-      ) : null}
-      {passages.map((passage) => (
-        <View className="gap-sm" key={passage.id}>
-          <AnchoredPassage
-            comments={placed.anchored}
-            composer={passage.id === composerPassageId ? composerNode : null}
-            composerVerseRef={
-              passage.id === composerPassageId
-                ? (composer?.verseRef ?? null)
-                : null
-            }
-            onTapWord={onTapWord}
-            passage={passage}
-            questions={placedQuestions.publicAnchored}
-            renderComment={renderComment}
-            renderQuestion={(question) => renderQuestion(question, "")}
-            renderReactions={renderReactions}
-            selection={selection}
-          />
-          {canRemove ? (
-            <RemovePassageButton
-              onPress={() => {
-                onRemovePassage(passage.id);
-              }}
+    <View
+      className={`flex-1 ${sideBySide ? "flex-row" : ""}`}
+      style={{ flex: 1 }}
+    >
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={
+          showPanel && !sideBySide ? { paddingBottom: panelHeight } : undefined
+        }
+        keyboardShouldPersistTaps="handled"
+        stickyHeaderIndices={header ? [0] : undefined}
+        style={{ flex: 1 }}
+      >
+        {header ? <View className="bg-background">{header}</View> : null}
+        <View className="w-full max-w-xl gap-xl self-center px-lg py-lg">
+          {preface}
+          {toolsVisible ? (
+            <ToolAlerts
+              commentsStatus={commentsStatus}
+              onRetry={onRetry}
+              onRetryReactions={onRetryReactionsPress}
+              reactionMessage={reactionMessage}
+              reactionsStatus={reactionsStatus}
+              retryMessage={retryMessage}
             />
           ) : null}
-        </View>
-      ))}
-      {membersMessage || placedQuestions.activePrivate.length > 0 ? (
-        <View className="gap-sm">
-          <Text className="text-body text-foreground">
-            {QUESTION_MESSAGES.activePrivate}
-          </Text>
-          {membersMessage ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              className="text-body text-foreground"
-            >
-              {membersMessage}
-            </Text>
-          ) : null}
-          {placedQuestions.activePrivate.map((question) => (
-            <Fragment key={question.id}>
-              {renderQuestion(
-                question,
-                phraseForAnchor(passages, question.anchor),
-              )}
-            </Fragment>
+          {passages.map((passage) => (
+            <View className="gap-lg" key={passage.id}>
+              <AnchoredPassage
+                interactive={toolsVisible}
+                onSelectVerse={onSelectVerse}
+                passage={passage}
+                selectedVerseRef={toolsVisible ? selectedVerseRef : null}
+              />
+              {toolsVisible && canRemove ? (
+                <RemovePassageButton
+                  onPress={() => {
+                    onRemovePassage(passage.id);
+                  }}
+                />
+              ) : null}
+            </View>
           ))}
+          {toolsVisible && !interactionsOpen && unanchored.length > 0 ? (
+            <View className="gap-sm">
+              <Text className="text-body text-foreground">
+                {COMMENT_MESSAGES.unanchored}
+              </Text>
+              {unanchored.map((post) =>
+                post.kind === "comment" ? (
+                  <Fragment key={`comment-${post.comment.id}`}>
+                    {renderComment(
+                      post.comment,
+                      attachedPhrase(passages, post.comment.anchor),
+                    )}
+                  </Fragment>
+                ) : (
+                  <Fragment key={`question-${post.question.id}`}>
+                    {renderQuestion(
+                      post.question,
+                      attachedPhrase(passages, post.question.anchor),
+                    )}
+                  </Fragment>
+                ),
+              )}
+            </View>
+          ) : null}
+          {toolsVisible &&
+          !interactionsOpen &&
+          (membersMessage || loosePrivate.length > 0) ? (
+            <View className="gap-sm">
+              <Text className="text-body text-foreground">
+                {QUESTION_MESSAGES.activePrivate}
+              </Text>
+              {membersMessage ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="text-body text-foreground"
+                >
+                  {membersMessage}
+                </Text>
+              ) : null}
+              {loosePrivate.map((question) => (
+                <Fragment key={question.id}>
+                  {renderQuestion(
+                    question,
+                    attachedPhrase(passages, question.anchor),
+                  )}
+                </Fragment>
+              ))}
+            </View>
+          ) : null}
+          {following}
         </View>
-      ) : null}
-      {unanchored.length > 0 ? (
-        <View className="gap-sm">
-          <Text className="text-body text-foreground">
-            {COMMENT_MESSAGES.unanchored}
-          </Text>
-          {unanchored.map((post) =>
-            post.kind === "comment" ? (
-              <Fragment key={`comment-${post.comment.id}`}>
-                {renderComment(post.comment)}
-              </Fragment>
-            ) : (
-              <Fragment key={`question-${post.question.id}`}>
-                {renderQuestion(
-                  post.question,
-                  phraseForAnchor(passages, post.question.anchor),
-                )}
-              </Fragment>
-            ),
-          )}
+      </ScrollView>
+      {showPanel ? (
+        <View
+          className={`border-line bg-background ${sideBySide ? "border-l" : "border-t"}`}
+          style={
+            sideBySide
+              ? { flex: 1 }
+              : {
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: panelHeight,
+                }
+          }
+        >
+          <ScrollView
+            className="flex-1"
+            keyboardShouldPersistTaps="handled"
+            style={{ flex: 1 }}
+          >
+            <View className="w-full max-w-xl gap-lg px-lg py-lg">
+              {membersMessage && interactionsOpen ? (
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="text-body text-foreground"
+                >
+                  {membersMessage}
+                </Text>
+              ) : null}
+              <InteractionPanel
+                comments={placed.anchored}
+                composer={composerNode}
+                counts={reactions.counts}
+                interactionsOpen={interactionsOpen}
+                onChooseReaction={onChooseReaction}
+                onClose={onCloseVerse}
+                onSelectVerse={onSelectVerse}
+                own={reactions.own}
+                passages={passages}
+                phraseFor={(anchor) => attachedPhrase(passages, anchor)}
+                privateQuestions={placedQuestions.activePrivate}
+                publicQuestions={placedQuestions.publicAnchored}
+                reactionsDisabled={isSavingReactions}
+                reactionsReady={reactionsStatus === "ready"}
+                renderComment={renderComment}
+                renderQuestion={renderQuestion}
+                unanchored={interactionsOpen ? unanchored : []}
+                verse={openVerse}
+              />
+            </View>
+          </ScrollView>
         </View>
       ) : null}
     </View>
@@ -432,27 +463,142 @@ export function PublishedPassageList({
  */
 function RemovePassageButton({ onPress }: { readonly onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      className="self-start justify-center py-md"
+      onPress={onPress}
+    >
       <Text className="text-body text-accent">Remove passage</Text>
     </Pressable>
   );
 }
 
 /**
- * The finished span the composer is attached to.
+ * Load and save failures for reactions and the discussion.
+ * These stay above the passage so a failure is visible before a verse is opened.
  */
-type ComposerState = {
-  /** Last verse of the span, in reading order. */
-  readonly verseRef: number;
-  /** Selected words, as one line. */
-  readonly phrase: string;
-};
+function ToolAlerts({
+  reactionsStatus,
+  commentsStatus,
+  reactionMessage,
+  retryMessage,
+  onRetryReactions,
+  onRetry,
+}: {
+  readonly reactionsStatus: CommentListStatus;
+  readonly commentsStatus: CommentListStatus;
+  readonly reactionMessage: string | null;
+  readonly retryMessage: string | null;
+  readonly onRetryReactions: () => void;
+  readonly onRetry: () => void;
+}) {
+  const show =
+    reactionsStatus === "error" ||
+    commentsStatus === "error" ||
+    reactionMessage !== null ||
+    reactionsStatus === "loading" ||
+    commentsStatus === "loading";
+  if (!show) {
+    return null;
+  }
+  return (
+    <View className="gap-md">
+      {reactionsStatus === "loading" ? (
+        <Text className="text-caption text-muted">
+          {REACTION_MESSAGES.loading}
+        </Text>
+      ) : null}
+      {commentsStatus === "loading" ? (
+        <Text className="text-caption text-muted">
+          {COMMENT_MESSAGES.loading}
+        </Text>
+      ) : null}
+      {reactionsStatus === "error" ? (
+        <View className="gap-sm">
+          <Text
+            accessibilityLiveRegion="polite"
+            className="text-body text-foreground"
+          >
+            {reactionMessage ?? REACTION_MESSAGES.couldNotLoad}
+          </Text>
+          <Button label="Try again" onPress={onRetryReactions} />
+        </View>
+      ) : null}
+      {reactionMessage && reactionsStatus === "ready" ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {reactionMessage}
+        </Text>
+      ) : null}
+      {commentsStatus === "error" ? (
+        <View className="gap-sm">
+          <Text
+            accessibilityLiveRegion="polite"
+            className="text-body text-foreground"
+          >
+            {retryMessage ?? COMMENT_MESSAGES.couldNotLoad}
+          </Text>
+          <Button label="Try again" onPress={onRetry} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The verse the panel is open on.
+ *
+ * @param passages - Passages in leader order.
+ * @param verseRef - The selected verse, or null.
+ * @returns That verse, or null when none is selected.
+ */
+function findVerse(
+  passages: readonly ReaderPassage[],
+  verseRef: number | null,
+): ReaderVerse | null {
+  if (verseRef === null) {
+    return null;
+  }
+  for (const passage of passages) {
+    const verse = passage.verses.find((item) => item.verseRef === verseRef);
+    if (verse) {
+      return verse;
+    }
+  }
+  return null;
+}
+
+/**
+ * The words an anchor covers when they are only part of a verse.
+ * A response on the whole verse leaves this empty, because the citation already names it.
+ *
+ * @param passages - Passages on the screen.
+ * @param anchor - The span to read.
+ * @returns The selected words, or an empty string for a whole verse or a missing verse.
+ */
+function attachedPhrase(
+  passages: readonly ReaderPassage[],
+  anchor: TextAnchor,
+): string {
+  const verse = findVerse(passages, anchor.endRef);
+  const wholeVerse =
+    verse !== null &&
+    anchor.startRef === verse.verseRef &&
+    anchor.endOffset === verse.text.length &&
+    anchor.startOffset === 0;
+  if (wholeVerse) {
+    return "";
+  }
+  return phraseForAnchor(passages, anchor);
+}
 
 /**
  * The words an anchor covers, as one line. Empty when a verse is not displayed.
  *
  * @param passages - Passages on the screen.
- * @param anchor - The question's span.
+ * @param anchor - The span to read.
  * @returns The selected words, or an empty string when the verses are gone.
  */
 function phraseForAnchor(
@@ -473,43 +619,4 @@ function phraseForAnchor(
     }
     throw error;
   }
-}
-
-/**
- * The composer target for the current selection, including a single word.
- *
- * @param passages - Passages on the screen, used to read the selected words.
- * @param selection - The words tapped so far.
- * @returns The end verse of the span and its text, or null when nothing is selected.
- */
-function composerState(
-  passages: readonly ReaderPassage[],
-  selection: TapSelection | null,
-): ComposerState | null {
-  if (selection === null) {
-    return null;
-  }
-  const anchor = anchorFromTapSelection(selection);
-  return { verseRef: anchor.endRef, phrase: phraseForAnchor(passages, anchor) };
-}
-
-/**
- * The first passage that renders the verse the composer follows.
- *
- * @param passages - Passages in leader order.
- * @param verseRef - End verse of the selection, or null.
- * @returns That passage's id, or null.
- */
-function composerPassage(
-  passages: readonly ReaderPassage[],
-  verseRef: number | null,
-): string | null {
-  if (verseRef === null) {
-    return null;
-  }
-  return (
-    passages.find((passage) =>
-      passage.verses.some((verse) => verse.verseRef === verseRef),
-    )?.id ?? null
-  );
 }

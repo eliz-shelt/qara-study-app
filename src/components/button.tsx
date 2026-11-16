@@ -8,8 +8,9 @@ export type ButtonSize = "regular" | "thick";
 
 /**
  * `accent` is the teal primary action. `brown` is Sign Out.
+ * `magenta` is leaving, stepping down, or deleting a study.
  */
-export type ButtonTone = "accent" | "brown";
+export type ButtonTone = "accent" | "brown" | "magenta";
 
 const BUTTON_PADDING: Record<ButtonSize, string> = {
   regular: "py-sm",
@@ -19,11 +20,13 @@ const BUTTON_PADDING: Record<ButtonSize, string> = {
 const BUTTON_SURFACE: Record<ButtonTone, string> = {
   accent: "bg-accent border-accent",
   brown: "bg-brown border-brown",
+  magenta: "bg-magenta border-magenta",
 };
 
 const BUTTON_LABEL: Record<ButtonTone, string> = {
   accent: "text-accent-foreground",
   brown: "text-background",
+  magenta: "text-background",
 };
 
 /**

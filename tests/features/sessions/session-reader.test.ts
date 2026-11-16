@@ -7,6 +7,7 @@ import {
   nextSort,
   publishErrorMessage,
   sessionPath,
+  translationName,
   WEB_SCRIPTURE_NOTICE,
   type SessionReaderSource,
 } from "../../../src/features/sessions/model/session-reader";
@@ -137,6 +138,13 @@ describe("formatPassageReading", () => {
     ).toBe(
       "⁵¹ You will see greater things than these!\n\n2 ¹ The third day, there was a wedding in Cana of Galilee.",
     );
+  });
+});
+
+describe("translationName", () => {
+  it("uses the name a reader needs beside the passage", () => {
+    expect(translationName("web")).toBe("World English Bible");
+    expect(translationName("esv")).toBe("ESV");
   });
 });
 

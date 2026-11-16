@@ -1,12 +1,13 @@
 /**
  * The five reactions, in display order. Happy replaces the earlier "Love" label.
+ * The drawing for each type lives beside this word in the reaction control.
  */
 export const REACTION_CHOICES = [
-  { type: "happy", label: "Happy", emoticon: "🙂" },
-  { type: "sad", label: "Sad", emoticon: "😢" },
-  { type: "angry", label: "Angry", emoticon: "😠" },
-  { type: "confused", label: "Confused", emoticon: "😕" },
-  { type: "curious", label: "Curious", emoticon: "🤔" },
+  { type: "happy", label: "Happy" },
+  { type: "sad", label: "Sad" },
+  { type: "angry", label: "Angry" },
+  { type: "confused", label: "Confused" },
+  { type: "curious", label: "Curious" },
 ] as const;
 
 /**
@@ -15,7 +16,7 @@ export const REACTION_CHOICES = [
 export type ReactionType = (typeof REACTION_CHOICES)[number]["type"];
 
 /**
- * A labeled reaction and the emoticon shown beside that label.
+ * A labeled reaction. The control draws the matching icon beside this word.
  */
 export type ReactionChoice = (typeof REACTION_CHOICES)[number];
 
@@ -32,11 +33,6 @@ export const REACTION_MESSAGES = {
   couldNotLoad: "Could not load reactions. Try again.",
   couldNotSave: "Could not save that reaction. Try again.",
   loading: "Loading reactions…",
-  selectHint:
-    "Choose a reaction on a verse. Select more than one verse to use the same reaction on each.",
-  multiVerse: "Choosing a reaction sets it on every selected verse.",
-  selectVerse: "Select verse",
-  selectedVerse: "Selected",
 } as const;
 
 /**
@@ -197,10 +193,10 @@ export function ownReactionType(
 }
 
 /**
- * The visible label for one reaction control. A positive count is the number
- * alone, with no name attached.
+ * The visible words for one reaction control. A positive count is the number
+ * alone, with no name attached. The drawing sits beside these words.
  *
- * @param choice - The type, its label, and its emoticon.
+ * @param choice - The type and its label.
  * @param count - How many reactions of this type the verse has.
  * @returns The button text.
  */
@@ -209,9 +205,9 @@ export function reactionButtonLabel(
   count: number,
 ): string {
   if (count > 0) {
-    return `${choice.emoticon} ${choice.label} ${count}`;
+    return `${choice.label} ${count}`;
   }
-  return `${choice.emoticon} ${choice.label}`;
+  return choice.label;
 }
 
 /**

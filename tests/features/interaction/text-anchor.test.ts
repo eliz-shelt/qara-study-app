@@ -5,6 +5,7 @@ import {
   isTokenInAnchor,
   selectTappedWord,
   tokenizeVerse,
+  wholeVerseAnchor,
 } from "../../../src/features/interaction/model/text-anchor";
 import type { VerseText } from "../../../src/features/interaction/model/text-anchor";
 
@@ -145,5 +146,16 @@ describe("anchorText", () => {
         endOffset: 1,
       }),
     ).toThrow(RangeError);
+  });
+});
+
+describe("wholeVerseAnchor", () => {
+  it("covers the verse from the first character through the last", () => {
+    expect(wholeVerseAnchor(JOHN_1_1)).toEqual({
+      startRef: 43001001,
+      startOffset: 0,
+      endRef: 43001001,
+      endOffset: JOHN_1_1.text.length,
+    });
   });
 });

@@ -3,7 +3,6 @@ import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -76,7 +75,7 @@ function CreateStudyStatus({
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader title={title} />
+      <ScreenHeader onBack={onBack} title={title} />
       <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
         {message ? (
           <Text
@@ -86,7 +85,6 @@ function CreateStudyStatus({
             {message}
           </Text>
         ) : null}
-        <Button label="Studies" onPress={onBack} />
       </View>
     </SafeAreaView>
   );
@@ -141,11 +139,11 @@ function CreateStudyForm() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader onBack={onCancel} title="Create Study" />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-        <ScreenHeader title="Create Study" />
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
           <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
             <TextField
@@ -197,9 +195,6 @@ function CreateStudyForm() {
               label={isSubmitting ? "Creating study…" : "Create Study"}
               onPress={onSubmit}
             />
-            <Pressable accessibilityRole="button" onPress={onCancel}>
-              <Text className="text-body text-accent text-center">Cancel</Text>
-            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

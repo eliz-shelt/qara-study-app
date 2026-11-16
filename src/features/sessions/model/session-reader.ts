@@ -212,6 +212,23 @@ export function sessionPath(studyId: string, sessionId: string): string {
   return `${studyPath(studyId)}/sessions/${sessionId}`;
 }
 
+const TRANSLATION_NAMES: Record<SessionReader["translation"], string> = {
+  web: "World English Bible",
+  esv: "ESV",
+};
+
+/**
+ * The translation name a reader sees beside the passage.
+ *
+ * @param translation - The session's stored translation.
+ * @returns World English Bible or ESV.
+ */
+export function translationName(
+  translation: SessionReader["translation"],
+): string {
+  return TRANSLATION_NAMES[translation];
+}
+
 /**
  * Formats one verse, such as `John 1:1`.
  *

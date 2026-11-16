@@ -19,8 +19,6 @@ export const COMMENT_MESSAGES = {
   formerMember: "Former member.",
   deleted: "This comment has been deleted",
   unanchored: "Unanchored",
-  selectHint:
-    "Tap a start word, then an end word. Tap a selected word again to clear it.",
   loading: "Loading discussion…",
 } as const;
 

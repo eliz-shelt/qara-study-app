@@ -10,8 +10,10 @@ Decision: [`docs/decisions/011-design-tokens.md`](../../docs/decisions/011-desig
 
 Change the look in `global.css`. Do not put hex, raw rgb, or one-off font sizes in components. `tailwind.config.js` only maps names to those variables.
 
-- Use the token classes: `bg-background`, `text-foreground`, `text-muted`, `border-line`, `bg-accent`, `text-accent-foreground`, `bg-brown`, `bg-overlay`, `text-mark`, `text-display`, `text-body`, `text-caption`, spacing `xs` through `xl`, `rounded-sm`, and `rounded-md`.
+- Use the token classes: `bg-background`, `text-foreground`, `text-muted`, `border-line`, `bg-accent`, `text-accent-foreground`, `bg-brown`, `bg-magenta`, `bg-overlay`, `text-mark`, `text-display`, `text-passage`, `text-body`, `text-caption`, spacing `xs` through `xl`, `rounded-sm`, and `rounded-md`.
+- `text-passage` is the verse. Titles, buttons, comments, questions, and errors stay on `text-display`, `text-body`, or `text-caption`.
 - `bg-brown` with `text-background` is the Sign Out button.
+- `bg-magenta` with `text-background` is leaving, stepping down, or deleting a study.
 - `text-mark` is the word Qara on arrival. Screen titles use `text-display`.
 - `border-line` is the field stroke. Do not reuse `muted` or `foreground` as a border color.
 - `bg-overlay` is the dim layer behind a popup. Do not use an opacity suffix on another color for that layer.

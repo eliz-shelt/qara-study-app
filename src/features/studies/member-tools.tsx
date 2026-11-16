@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Button } from "../../components/button";
+import type { ButtonTone } from "../../components/button";
 import { StudiesRequestError } from "./model/studies-error";
 import { studyRoleLabel } from "./model/study-membership";
 import type { StudyRole } from "./model/study-membership";
@@ -14,7 +15,11 @@ import {
   roleChangeNeedsConfirmation,
   selfActionsFor,
 } from "./model/study-roles";
-import type { RoleChange, RoleChangeKind } from "./model/study-roles";
+import type {
+  RoleChange,
+  RoleChangeKind,
+  StudyMember,
+} from "./model/study-roles";
 import {
   useChangeStudyRole,
   useStudyMembers,
@@ -35,7 +40,8 @@ export type MemberToolsProps = {
 
 /**
  * Member list, removed list, and the viewer's own leave, step-down, and
- * delete controls. Leaders see the lists; everyone can leave.
+ * delete controls. Leaders see the lists. The last controls sit below extra
+ * space and use magenta, because they end access to the study.
  */
 export function MemberTools({
   studyId,
@@ -71,7 +77,7 @@ export function MemberTools({
   }
 
   return (
-    <View className="gap-lg">
+    <View className="gap-xl">
       {formMessage ? (
         <Text
           accessibilityLiveRegion="polite"
@@ -81,7 +87,7 @@ export function MemberTools({
         </Text>
       ) : null}
       {canManageMembers(viewerRole) ? (
-        <>
+        <View className="gap-xl border-t border-line pt-xl">
           <MemberList
             disabled={isSubmitting}
             onChange={runChange}
@@ -93,15 +99,16 @@ export function MemberTools({
             onChange={runChange}
             studyId={studyId}
           />
-        </>
+        </View>
       ) : null}
-      <View className="gap-sm">
+      <View className="mt-xl gap-sm border-t border-line pt-xl">
         {selfActionsFor(viewerRole).map((kind) => (
           <ChangeButton
             disabled={isSubmitting}
             key={kind}
             kind={kind}
             onConfirm={() => runChange({ kind, studyId })}
+            tone="magenta"
           />
         ))}
       </View>
@@ -122,7 +129,7 @@ type ListProps = {
 };
 
 /**
- * Everyone in the study with the actions the viewer may take on each person.
+ * Everyone in the study. Role changes stay hidden until that role is opened.
  */
 function MemberList({
   studyId,
@@ -131,6 +138,12 @@ function MemberList({
   onChange,
 }: ListProps & { readonly viewerRole: StudyRole }) {
   const members = useStudyMembers(studyId);
+  const [openUserId, setOpenUserId] = useState<string | null>(null);
+
+  /** Opens one person's role actions, or closes them when they are already open. */
+  function onToggle(userId: string): void {
+    setOpenUserId((current) => (current === userId ? null : userId));
+  }
 
   if (members.isPending) {
     return <Text className="text-body text-muted">Loading members…</Text>;
@@ -146,14 +159,79 @@ function MemberList({
 
   return (
     <View className="gap-sm">
-      <Text className="text-body text-foreground">Members</Text>
+      <Text
+        accessibilityRole="header"
+        className="text-center text-passage text-foreground"
+      >
+        Members
+      </Text>
+      <View className="flex-row gap-md border-b border-line pb-sm">
+        <Text className="flex-1 text-caption text-muted">Username</Text>
+        <Text className="flex-1 text-caption text-muted">Role</Text>
+      </View>
       {members.data.map((member) => (
-        <View className="gap-xs" key={member.userId}>
-          <Text className="text-body text-foreground">
-            {member.displayName}
-            {member.isSelf ? " (you)" : ""} · {studyRoleLabel(member.role)}
-          </Text>
-          {memberActionsFor(viewerRole, member).map((kind) => (
+        <MemberRow
+          disabled={disabled}
+          isOpen={openUserId === member.userId}
+          key={member.userId}
+          member={member}
+          onChange={onChange}
+          onToggle={onToggle}
+          studyId={studyId}
+          viewerRole={viewerRole}
+        />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * One member row. The role is a link only when this viewer can change it.
+ */
+function MemberRow({
+  studyId,
+  viewerRole,
+  member,
+  disabled,
+  isOpen,
+  onToggle,
+  onChange,
+}: {
+  readonly studyId: string;
+  readonly viewerRole: StudyRole;
+  readonly member: StudyMember;
+  readonly disabled: boolean;
+  readonly isOpen: boolean;
+  readonly onToggle: (userId: string) => void;
+  readonly onChange: (change: RoleChange) => void;
+}) {
+  const actions = memberActionsFor(viewerRole, member);
+  const roleLabel = studyRoleLabel(member.role);
+
+  return (
+    <View className="gap-sm border-b border-line py-sm">
+      <View className="flex-row items-center gap-md">
+        <Text className="flex-1 text-body text-foreground">
+          {member.displayName}
+          {member.isSelf ? " (you)" : ""}
+        </Text>
+        {actions.length > 0 ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityState={{ expanded: isOpen }}
+            className="flex-1 justify-center py-md"
+            onPress={() => {
+              onToggle(member.userId);
+            }}
+          >
+            <Text className="text-body text-accent">{roleLabel}</Text>
+          </Pressable>
+        ) : (
+          <Text className="flex-1 text-body text-foreground">{roleLabel}</Text>
+        )}
+      </View>
+      {isOpen
+        ? actions.map((kind) => (
             <ChangeButton
               disabled={disabled}
               key={kind}
@@ -162,9 +240,8 @@ function MemberList({
                 onChange({ kind, studyId, userId: member.userId })
               }
             />
-          ))}
-        </View>
-      ))}
+          ))
+        : null}
     </View>
   );
 }
@@ -191,9 +268,16 @@ function RemovedList({ studyId, disabled, onChange }: ListProps) {
 
   return (
     <View className="gap-sm">
-      <Text className="text-body text-foreground">Removed</Text>
+      <Text
+        accessibilityRole="header"
+        className="text-center text-body text-foreground"
+      >
+        Removed
+      </Text>
       {removals.data.length === 0 ? (
-        <Text className="text-body text-muted">No one has been removed.</Text>
+        <Text className="text-center text-body text-muted">
+          No one has been removed.
+        </Text>
       ) : null}
       {removals.data.map((removed) => (
         <View className="gap-xs" key={removed.userId}>
@@ -224,10 +308,12 @@ function ChangeButton({
   kind,
   disabled,
   onConfirm,
+  tone = "accent",
 }: {
   readonly kind: RoleChangeKind;
   readonly disabled: boolean;
   readonly onConfirm: () => void;
+  readonly tone?: ButtonTone;
 }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const label = ROLE_CHANGE_LABELS[kind];
@@ -244,6 +330,7 @@ function ChangeButton({
           }
           onConfirm();
         }}
+        tone={tone}
       />
     );
   }
@@ -258,6 +345,7 @@ function ChangeButton({
           setIsConfirming(false);
           onConfirm();
         }}
+        tone={tone}
       />
       <Button label="Cancel" onPress={() => setIsConfirming(false)} />
     </View>

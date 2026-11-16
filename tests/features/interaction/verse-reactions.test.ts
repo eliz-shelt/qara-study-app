@@ -84,8 +84,8 @@ describe("parseOwnReactions", () => {
 
 describe("reactionButtonLabel", () => {
   it("shows the count as a number and leaves a zero off the label", () => {
-    expect(reactionButtonLabel(HAPPY, 2)).toBe("🙂 Happy 2");
-    expect(reactionButtonLabel(HAPPY, 0)).toBe("🙂 Happy");
+    expect(reactionButtonLabel(HAPPY, 2)).toBe("Happy 2");
+    expect(reactionButtonLabel(HAPPY, 0)).toBe("Happy");
     expect(reactionButtonLabel(HAPPY, 2)).not.toContain("you");
   });
 });

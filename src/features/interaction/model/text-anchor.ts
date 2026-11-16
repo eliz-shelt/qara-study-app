@@ -135,6 +135,23 @@ export function anchorFromTapSelection({
 }
 
 /**
+ * The anchor that covers one verse from the first character through the last.
+ *
+ * @param verse - The verse the response is opened on.
+ * @param verse.ref - Encoded verse reference.
+ * @param verse.text - Plain verse text.
+ * @returns A span of that whole verse.
+ */
+export function wholeVerseAnchor({ ref, text }: VerseText): TextAnchor {
+  return {
+    startRef: ref,
+    startOffset: 0,
+    endRef: ref,
+    endOffset: text.length,
+  };
+}
+
+/**
  * True when the whole token lies inside the anchor.
  *
  * @param token - A word in the reader.

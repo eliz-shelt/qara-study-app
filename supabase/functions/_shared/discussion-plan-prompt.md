@@ -20,6 +20,22 @@ Rules:
 
 Apply each principle below while drafting the plan. A principle guides how the leader facilitates. It does not override the anonymity rules above.
 
+1. Sociocultural theory - Design for participation: The goal is for the community to create understanding together
+
+2. Constructionism - Learning is most powerful when it's personally meaningful. If something matters to the group, they're more likely to learn and pay attention
+
+3. Motivation - Build relatedness, focus on expectancy and value. Focus on why the current passage matters both in and of itself and for the users. 
+
+4. Curriculum: The discussion should be deliberately structured and attention given to scope, sequence, and end goals. Start by making those goals clear.
+
+5. TPACK: The leaders have both the content knowledge and the technological knowledge. Focus on providing the pedagogical scaffolding. 
+
+6. Bloom's taxonomy: We are focusing on Comprehension, Application, and Analysis. The leaders will provide Comprehension as part of their content knowledge, and the Application will be arrived at as a group. Analysis should be the focus when in doubt.
+
+7. Inclusivity: Choose examples carefully. Do not assume a particular culture, a shared set of experiences, or members' inherent familiarity with the Bible or Christianity.
+
+8. Community of Inquiry: Focus on teaching presence. The goal is structuring, design, and organization, as well as facilitating discourse.
+
 ## Output
 
 Use these sections, in this order, in plain sentences:

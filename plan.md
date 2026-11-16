@@ -811,7 +811,7 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.7 Studies
 
-- [~]
+- [x]
 - Depends: 7.6. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
@@ -826,7 +826,7 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.8 Create a study
 
-- [ ]
+- [SKIP]
 - Depends: 7.7. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web.
@@ -841,7 +841,7 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.9 Study
 
-- [ ]
+- [x]
 - Depends: 7.8. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web.
@@ -872,8 +872,24 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.11 Session
 
-- [ ]
+- [x]
 - Depends: 7.10. Human: no. Model: Grok 4.7.
+- Screen contract:
+  ```text
+  Job:        Read the passage, then respond on a verse. On a draft, a leader publishes it.
+  Who:        member, teen, or leader
+  Place:      title = session title; Back opens the study
+  Primary:    published — react or comment on a verse; draft — Publish
+  Responses:  react, comment, public question, private question, voice for an adult
+              Hidden for this role: voice for a teen; Publish, Prepare discussion, and editing for a member
+  States:     loading — "Loading session…" and Back
+              empty — a passage with no verses still shows its citation and the translation
+              error — "Could not load this session. Try again."
+              denied — a member does not see leader controls; a teen does not see Record
+              success — the reaction or comment stays on the verse
+  Words:      Back, Hide tools, Show tools, Publish, Prepare discussion, Happy, Sad, Angry, Confused, Curious, World English Bible, ESV
+  ```
+  Hiding tools (UDL 1.1, 7.4) leaves the passage, the translation name, and the meeting date. Reaction drawings sit beside the words (UDL 2.4). The translation name stays when tools are hidden because the words of the passage depend on it (UDL 2.3).
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
 - Requirements: the passage is the body. The title is the session title. Back opens the study. On a published session the primary action is responding on a verse. On a draft the leader's primary action is Publish. Prepare discussion and editing are secondary and leaders only. Chrome other than the passage can be hidden and brought back; the control is labeled with words. The translation name is visible. Reaction choices keep the words happy, sad, angry, confused, and curious. Teens do not see voice.
