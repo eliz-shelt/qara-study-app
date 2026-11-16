@@ -85,6 +85,7 @@ export default function NewSessionScreen() {
 function NewSessionGate({ studyId }: { readonly studyId: string }) {
   const membership = useStudyMembership(studyId);
   const onBack = useBackToStudy(studyId);
+  const [retryMessage, setRetryMessage] = useState<string | null>(null);
 
   if (membership.isPending) {
     return (
@@ -94,11 +95,29 @@ function NewSessionGate({ studyId }: { readonly studyId: string }) {
     );
   }
 
-  if (
-    membership.isError ||
-    membership.data === null ||
-    membership.data === undefined
-  ) {
+  if (membership.isError) {
+    return (
+      <AuthorFrame onBack={onBack} title="New session">
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {retryMessage ?? STUDIES_MESSAGES.couldNotLoadStudy}
+        </Text>
+        <Button
+          label="Try again"
+          onPress={() => {
+            setRetryMessage(null);
+            membership.refetch().catch(() => {
+              setRetryMessage(STUDIES_MESSAGES.couldNotLoadStudy);
+            });
+          }}
+        />
+      </AuthorFrame>
+    );
+  }
+
+  if (membership.data === null || membership.data === undefined) {
     return (
       <AuthorFrame onBack={onBack} title="New session">
         <Text className="text-body text-foreground">
@@ -250,47 +269,52 @@ function DraftSessionForm({
         Leave the date and time blank when this session has no meeting. Use
         local time.
       </Text>
-      {passages.map((row, index) => (
-        <View className="gap-sm" key={row.id}>
-          <TextField
-            autoCapitalize="words"
-            error={passageErrors[row.id]}
-            hint="A verse range or a whole chapter, such as John 1:1–5 or Psalm 23."
-            label={rowLabel("Passage", index, passages.length)}
-            onChangeText={(value) => {
-              setPassages((rows) =>
-                rows.map((item) =>
-                  item.id === row.id ? { ...item, citation: value } : item,
-                ),
-              );
-              setPassageErrors((errors) => clearRowError(errors, row.id));
-              clearStatus();
-            }}
-            placeholder="John 1:1–5"
-            value={row.citation}
-          />
-          {passages.length > 1 ? (
-            <RemoveRow
-              label={`Remove ${rowLabel("passage", index, passages.length)}`}
-              onPress={() => {
+      <View className="gap-lg">
+        <Text className="text-body text-foreground">
+          This is the passage the group will read.
+        </Text>
+        {passages.map((row, index) => (
+          <View className="gap-sm" key={row.id}>
+            <TextField
+              autoCapitalize="words"
+              error={passageErrors[row.id]}
+              hint="A verse range or a whole chapter, such as John 1:1–5 or Psalm 23."
+              label={rowLabel("Passage", index, passages.length)}
+              onChangeText={(value) => {
                 setPassages((rows) =>
-                  rows.filter((item) => item.id !== row.id),
+                  rows.map((item) =>
+                    item.id === row.id ? { ...item, citation: value } : item,
+                  ),
                 );
                 setPassageErrors((errors) => clearRowError(errors, row.id));
                 clearStatus();
               }}
+              placeholder="John 1:1–5"
+              value={row.citation}
             />
-          ) : null}
-        </View>
-      ))}
-      <AddRow
-        label="Add another passage"
-        onPress={() => {
-          const id = allocateRowId();
-          setPassages((rows) => [...rows, { id, citation: "" }]);
-          clearStatus();
-        }}
-      />
+            {passages.length > 1 ? (
+              <RemoveRow
+                label={`Remove ${rowLabel("passage", index, passages.length)}`}
+                onPress={() => {
+                  setPassages((rows) =>
+                    rows.filter((item) => item.id !== row.id),
+                  );
+                  setPassageErrors((errors) => clearRowError(errors, row.id));
+                  clearStatus();
+                }}
+              />
+            ) : null}
+          </View>
+        ))}
+        <AddRow
+          label="Add another passage"
+          onPress={() => {
+            const id = allocateRowId();
+            setPassages((rows) => [...rows, { id, citation: "" }]);
+            clearStatus();
+          }}
+        />
+      </View>
       {resources.map((row, index) => (
         <ResourceFields
           error={resourceErrors[row.id]}
@@ -485,7 +509,11 @@ function AddRow({
   readonly onPress: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      className="self-start justify-center py-md"
+      onPress={onPress}
+    >
       <Text className="text-body text-accent">{label}</Text>
     </Pressable>
   );
@@ -506,7 +534,11 @@ function RemoveRow({
   readonly onPress: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      className="self-start justify-center py-md"
+      onPress={onPress}
+    >
       <Text className="text-body text-accent">{label}</Text>
     </Pressable>
   );
@@ -531,14 +563,13 @@ function AuthorFrame({
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader title={title} />
+      <ScreenHeader onBack={onBack} title={title} />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-          <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
-            <Button label="Study" onPress={onBack} />
+          <View className="w-full max-w-xl self-center gap-lg px-lg py-lg">
             {children}
           </View>
         </ScrollView>

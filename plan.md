@@ -857,8 +857,23 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.10 New session
 
-- [ ]
+- [~]
 - Depends: 7.9. Human: no. Model: Grok 4.7.
+- Screen contract:
+  ```text
+  Job:        Prepare the passage the group will read, and save it as a draft.
+  Who:        leader. A member does not get the form.
+  Place:      title = New session; Back opens the study
+  Primary:    Save draft
+  Responses:  none
+              Hidden for this role: the form, for a member
+  States:     loading — "Loading study…" and Back
+              empty — the passage field starts blank, under "This is the passage the group will read."
+              error — "Could not load this study. Try again." or "Could not save the draft. Try again."
+              denied — "Only leaders can create a session." and Back
+              success — the draft is saved and the study opens
+  Words:      Back, New session, This is the passage the group will read., Save draft, Passage, Add another passage, Resource, Add another resource, Try again
+  ```
 - Libraries: none.
 - Platforms to verify: web.
 - Requirements: `/studies/[studyId]/sessions/new` is for leaders. The passage fields are the body. Primary action is Save draft. Back opens the study. Resources sit after the passages.

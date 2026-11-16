@@ -131,6 +131,12 @@ function SessionGate({
     router.replace(href as Href);
   }
 
+  /** Opens Prepare discussion for this session. */
+  function onPrepare(): void {
+    const href: unknown = facilitatePath(studyId, sessionId);
+    router.push(href as Href);
+  }
+
   /** Publishes the draft. */
   function onPublish(): void {
     setMessage(null);
@@ -251,18 +257,6 @@ function SessionGate({
       {reader.notice ? (
         <Text className="text-caption text-muted">{reader.notice}</Text>
       ) : null}
-      {toolsVisible && canLead && reader.status === "published" ? (
-        <Pressable
-          accessibilityRole="button"
-          className="self-start justify-center py-md"
-          onPress={() => {
-            const href: unknown = facilitatePath(studyId, sessionId);
-            router.push(href as Href);
-          }}
-        >
-          <Text className="text-body text-accent">Prepare discussion</Text>
-        </Pressable>
-      ) : null}
       {reader.status !== "draft" && message ? (
         <Text
           accessibilityLiveRegion="polite"
@@ -317,7 +311,14 @@ function SessionGate({
           following={following}
           header={
             toolsVisible ? (
-              <ScreenHeader onBack={onBack} title={reader.title} />
+              <View>
+                <ScreenHeader onBack={onBack} title={reader.title} />
+                {canLead ? (
+                  <View className="w-full max-w-xl self-center px-lg pb-md">
+                    <Button label="Prepare discussion" onPress={onPrepare} />
+                  </View>
+                ) : null}
+              </View>
             ) : null
           }
           interactionsOpen={toolsVisible && interactionsOpen}
