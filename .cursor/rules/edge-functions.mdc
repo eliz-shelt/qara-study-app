@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Supabase Edge Functions
 
-An Edge Function holds keys the caller does not have (ESV, Resend, service role). It must not act on a caller's behalf without proving the caller may act.
+An Edge Function holds keys the caller does not have (ESV, Resend, Groq, service role). It must not act on a caller's behalf without proving the caller may act.
 
 ## Authorization
 

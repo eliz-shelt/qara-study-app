@@ -406,6 +406,10 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 
 # pg-delta is the schema diff engine for db diff / db pull / db remote commit.
 # Set enabled = false to fall back to the legacy migra engine.
+# JWT verification stays on. The function checks is_study_leader as the caller.
+[functions.draft-discussion-plan]
+verify_jwt = true
+
 [experimental.pgdelta]
 enabled = true
 # Directory under `supabase/` where declarative files are written.

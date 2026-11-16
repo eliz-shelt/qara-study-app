@@ -10,7 +10,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
+import { DiscussionPlan } from "../../../../../../src/features/facilitate/discussion-plan";
 import { FacilitationView } from "../../../../../../src/features/facilitate/facilitation-view";
+import { canDraftDiscussionPlan } from "../../../../../../src/features/facilitate/model/discussion-plan";
 import { FacilitationRequestError } from "../../../../../../src/features/facilitate/model/facilitation-error";
 import {
   canOpenFacilitation,
@@ -20,10 +22,12 @@ import {
 import { useFacilitationSummary } from "../../../../../../src/features/facilitate/queries";
 import { useSessionDiscussion } from "../../../../../../src/features/interaction/queries";
 import { sessionPath } from "../../../../../../src/features/sessions/model/session-reader";
+import { useSession } from "../../../../../../src/features/sessions/queries";
 import {
   STUDIES_MESSAGES,
   studyPath,
 } from "../../../../../../src/features/studies/model/study-membership";
+import type { StudyRole } from "../../../../../../src/features/studies/model/study-membership";
 import { useStudyMembership } from "../../../../../../src/features/studies/queries";
 import { readUuidParam } from "../../../../../../src/lib/route-params";
 
@@ -105,25 +109,40 @@ function FacilitateGate({
     return <Redirect href={href as Href} />;
   }
 
-  return <FacilitateBody onBack={onBack} sessionId={sessionId} />;
+  return (
+    <FacilitateBody
+      onBack={onBack}
+      role={membership.data.role}
+      sessionId={sessionId}
+      studyId={studyId}
+    />
+  );
 }
 
 /**
  * Renders the summary for a leader. This component is the only caller.
+ * The draft button is shown only for a published session.
  *
  * @param props - Session and the way back.
+ * @param props.studyId - Study that owns the session.
  * @param props.sessionId - Session to review.
+ * @param props.role - The caller's role. A member never reaches this component.
  * @param props.onBack - Returns to the session.
  */
 function FacilitateBody({
+  studyId,
   sessionId,
+  role,
   onBack,
 }: {
+  readonly studyId: string;
   readonly sessionId: string;
+  readonly role: StudyRole;
   readonly onBack: () => void;
 }) {
   const summary = useFacilitationSummary(sessionId, true);
   const discussion = useSessionDiscussion(sessionId, summary.isSuccess);
+  const session = useSession(studyId, sessionId);
 
   if (summary.isPending) {
     return (
@@ -168,10 +187,15 @@ function FacilitateBody({
       }))
     : null;
   const copy = describeFacilitation(summary.data, replies);
+  const canDraft =
+    session.isSuccess && canDraftDiscussionPlan(role, session.data.status);
 
   return (
     <FacilitateFrame onBack={onBack}>
       <FacilitationView copy={copy} />
+      {canDraft ? (
+        <DiscussionPlan sessionId={sessionId} studyId={studyId} />
+      ) : null}
     </FacilitateFrame>
   );
 }

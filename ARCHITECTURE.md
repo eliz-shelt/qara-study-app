@@ -210,10 +210,10 @@ Keep functions few and narrow:
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `fetch-passage`        | Call the ESV API once the key exists, enforce verse limits, upsert ESV rows, return structured verses                                                                                |
 | `send-invite`          | Create or reuse an invite row and send the join link through Resend                                                                                                                                                                                 |
-| `facilitation-summary` | Optional; use only if a SQL view is not enough                                                                                                                                                                                                      |
+| `draft-discussion-plan` | Optional leader draft from `facilitation_summary`. Reads `discussion-plan-prompt.md`. Groq key stays in function secrets (`plan.md` 7.3).                                                                                                            |
 | `delete-account`       | Parked. Refuse while the caller is a study's only admin, delete the caller's voice objects, then delete the Auth user with the service role. Until then, Elizabeth deletes accounts by hand with `docs/runbooks/delete-account.md` (`plan.md` 8.1). |
 
-Functions that talk to ESV or Resend run on the server. Never return provider API keys or raw provider errors to the client.
+Functions that talk to ESV, Resend, or Groq run on the server. Never return provider API keys or raw provider errors to the client.
 
 Every function follows [`.cursor/rules/edge-functions.mdc`](.cursor/rules/edge-functions.mdc), so a function never acts on a caller's behalf without proving the caller may act:
 
@@ -319,6 +319,6 @@ These do not block starting implementation. Resolve them when the matching featu
 
 1. Resolved: profiles store a full birthdate in `profile_private`, read only through `is_adult` and `is_teen` ([decision 003](docs/decisions/003-profiles-and-sign-up.md), [decision 004](docs/decisions/004-age-authority.md)).
 2. Resolved: invite links use the preview deploy's origin, stored as the `APP_ORIGIN` function secret (`plan.md` 3.4a and 3.5). That origin later becomes the Universal Link domain.
-3. Open: facilitation summary as a security-definer function versus an Edge Function if aggregates become expensive.
+3. Resolved: the facilitation summary is the security-definer function `facilitation_summary` (`plan.md` 7.1). The optional discussion draft is the Edge Function `draft-discussion-plan` (`plan.md` 7.3, [decision 015](docs/decisions/015-discussion-plan.md)).
 4. Audio format and maximum duration for voice memos. Decided by the voice spike (`fixes.md` step 29) in decision 012.
 5. Whether Expo web deploys to Vercel or EAS Hosting. Elizabeth chooses in `plan.md` 3.4a.

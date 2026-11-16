@@ -163,6 +163,7 @@ If the study has a Study Social Contract, the joining user must **acknowledge it
 - Choose passages and add or edit member-visible resources.
 - See private questions.
 - See a facilitation summary of the session (see §8).
+- Ask for a draft discussion plan of a published session (see §8.3). The draft is shown only to leaders.
 
 **Admins additionally**
 
@@ -321,7 +322,20 @@ For a published session, leaders get a summary that supports formative judgment 
 - Which members have and have not posted any **attributed** interaction (comment or question) in this session. This must **not** use reaction data, because reactions are anonymous.
 - A simple sense of discussion density: verses with much interaction vs verses with none.
 
-Leaders use this to decide what to spend live time on (for example, a confusing stretch, a beloved verse, or a silent section). The product presents the evidence; it does not prescribe a lesson plan.
+Leaders use this to decide what to spend live time on (for example, a confusing stretch, a beloved verse, or a silent section). The screen presents that evidence. It does not score anyone.
+
+### 8.3 Discussion plan draft
+
+A leader of a published session may ask for a draft discussion plan. The draft is a suggestion the leader edits. It does not replace the summary in §8.2, and it is not a grade.
+
+- The leader chooses when to draft. The product does not draft a plan on its own.
+- The draft is shown only on the facilitate screen. Members do not see it. One draft is kept for the session and shared by every leader of the study until a leader regenerates it.
+- The model receives no display names, user ids, or reaction identity. Participation arrives as two counts: how many current members have posted a comment or question, and how many have not.
+- Private questions go to the model as question text and verse references. The draft may discuss that text only in a leader-preparation section, and it must not name an asker.
+- The instructions the model follows are the file `supabase/functions/_shared/discussion-plan-prompt.md`. Pedagogical principles from class are edited in that file. Leaders do not edit the prompt in the app.
+- A World English Bible session may include the passage text. An ESV session sends verse references only.
+- Voice memos have no transcript, so the draft is based on text.
+- If the provider key is missing, the summary still loads and the draft action explains that a plan cannot be drafted.
 
 ## 9. Personal spiritual practices (P2)
 

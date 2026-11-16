@@ -124,6 +124,7 @@ Leaders interpret engagement. Do not score anyone.
 - SQL view or security-definer function: density by verse, reaction-type totals, public items grouped by location, private questions separated, members with or without attributed posts.
 - Leader-only facilitate screen.
 - Confirm the query cannot return reaction identity.
+- Optional discussion-plan draft: a leader asks for it, the prompt file supplies the instructions, and the model receives no names (`plan.md` 7.3).
 
 **Done when:** a leader can point to a high-confusion or high-feeling verse, unanswered public questions, and private questions that need attention.
 

@@ -39,6 +39,35 @@ export type Database = {
   }
   public: {
     Tables: {
+      discussion_plans: {
+        Row: {
+          created_at: string
+          session_id: string
+          storage_path: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          session_id: string
+          storage_path: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          session_id?: string
+          storage_path?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discussion_plans_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invites: {
         Row: {
           code: string
@@ -497,6 +526,7 @@ export type Database = {
         Returns: undefined
       }
       is_display_name_available: { Args: { name: string }; Returns: boolean }
+      is_study_leader: { Args: { target_study_id: string }; Returns: boolean }
       join_study: {
         Args: { acknowledged_contract?: boolean; code: string }
         Returns: {

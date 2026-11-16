@@ -16,6 +16,7 @@ module.exports = defineConfig([
       ".tools/**",
       ".tmp/**",
       "scripts/**/*.cjs",
+      "tests/**/*.cjs",
       ".expo/**",
       "expo-env.d.ts",
       "src/lib/database.types.ts",

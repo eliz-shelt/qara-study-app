@@ -59,7 +59,7 @@ src/components/           shared UI only after a second use
 src/features/             auth, studies, sessions, interaction, facilitate
 src/lib/                  supabase client, age, validation, bible (re-export)
 supabase/migrations/      one concern per migration
-supabase/functions/       fetch-passage, send-invite, _shared (schemas, bible)
+supabase/functions/       fetch-passage, send-invite, draft-discussion-plan, _shared (schemas, bible, discussion prompt)
 supabase/tests/           SQL RLS checks
 ```
 
@@ -726,6 +726,32 @@ Use one local password for all three. Do not commit it.
   1. Leader can name a high-confusion or high-feeling verse, unanswered public questions, and private questions.
   2. Member cannot open the screen or call the function.
 - Done: `spec.md` §13.9 holds.
+
+### 7.3 Discussion plan draft
+
+- [x]
+- Depends: 7.2. Human: yes (free Groq API key in function secrets). Model: Grok 4.7.
+- Libraries: none in the app. The function imports `npm:@supabase/supabase-js@2` and `npm:zod@4` through Deno and calls the Groq chat API with `fetch`.
+- Platforms to verify: web and Expo Go.
+- Decision: [`docs/decisions/015-discussion-plan.md`](docs/decisions/015-discussion-plan.md). Follow `.cursor/rules/edge-functions.mdc` and `.cursor/rules/secrets.mdc`.
+- External prerequisites: a free Groq API key from console.groq.com, set with `npx supabase secrets set GROQ_API_KEY` in Elizabeth's terminal. Confirm `openai/gpt-oss-120b` is on the free plan before calling it. If it is not, stop and report the free chat model the console lists. Do not switch to a paid model.
+- Requirements:
+  - The 7.2 screen stays the evidence. A leader of a published session may press "Draft a discussion plan." The product does not draft a plan until that press. Members do not see the control.
+  - Edge Function `draft-discussion-plan`. Authorization follows `edge-functions.mdc`. `verify_jwt` stays on. The function builds a client from the caller's `Authorization` header, reads the session through that client, and calls `is_study_leader(target_study_id)`. It then calls `facilitation_summary(session_id)` as the caller. It does not use the service role. This step has no privileged write.
+  - Input is `sessionId` only, validated with Zod in `supabase/functions/_shared/`. A body that names another study's session is rejected with `not_a_leader`.
+  - The anonymizer is a pure function in `supabase/functions/_shared/`, re-exported so `npm test` can import it. It drops every display name and user id. Public comments and questions become text plus verse references. Private questions stay in their own list, as text plus verse references. Reactions stay type and count. Participation becomes two numbers. The model input has no stand-in such as "Member A."
+  - A `web` session may include the passage text already in `scripture_verses`. An `esv` session sends verse references only.
+  - The system prompt is the file `supabase/functions/_shared/discussion-plan-prompt.md`, read at request time. Member text is a separate data message, not part of the system prompt. Shorten post bodies so one request stays under 6,000 tokens.
+  - The function calls `https://api.groq.com/openai/v1/chat/completions` with `openai/gpt-oss-120b` and the key from `GROQ_API_KEY`. The screen shows the returned text to the leader and labels it as a draft. The draft is not stored.
+  - A missing key or an HTTP 429 returns `plan_unavailable`. Any other provider failure returns `plan_failed`. Also return `missing_jwt`, `not_a_leader`, and `invalid_input`. Never return the API key or a raw provider error. When drafting is unavailable, the evidence screen still loads.
+- Do: the anonymizer and its unit tests, the function, and the leader button on the facilitate screen.
+- Do not: scores, ranks, or a name in the model input. Do not put `GROQ_API_KEY` in the app or in git. Do not store the draft. Do not show it to a member. Do not send a voice memo. Do not call Groq for an ESV session's verse text.
+- Verify:
+  1. A leader of a published World English Bible session can request a draft and read it on the facilitate screen. The draft does not name a member.
+  2. A member does not see the control. A member JWT is rejected with `not_a_leader`. A request with no JWT is rejected. A leader of study A whose body names a session in study B is rejected with `not_a_leader`.
+  3. With no `GROQ_API_KEY`, the evidence screen still loads and the draft action reports `plan_unavailable`.
+  4. `npm test` shows the anonymizer removes display names and user ids, keeps private questions out of the public list, and sends participation as two counts.
+- Done: a leader can ask for a draft discussion plan. The evidence summary remains.
 
 ---
 
