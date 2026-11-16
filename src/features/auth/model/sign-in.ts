@@ -13,10 +13,11 @@ const INVALID_CREDENTIALS = "invalid_credentials";
  * Messages the sign-in form shows. Auth's own text stays off the screen.
  */
 export const SIGN_IN_MESSAGES = {
+  welcome: "We're glad you're here.",
   email: "Enter a valid email address.",
   password: "Enter your password.",
-  invalidCredentials: "Email or password is incorrect.",
-  couldNotSignIn: "Could not sign in. Try again.",
+  invalidCredentials: "That email and password don't match. Try again.",
+  couldNotSignIn: "Whoops, something went wrong. Try again.",
 } as const;
 
 /**

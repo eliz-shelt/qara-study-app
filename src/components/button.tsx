@@ -1,7 +1,8 @@
 import { Pressable, Text } from "react-native";
 
 /**
- * `regular` matches a text field. `thick` sits between that and double height.
+ * `regular` matches a text field, including the field's border.
+ * `thick` sits between that and double height.
  */
 export type ButtonSize = "regular" | "thick";
 
@@ -37,7 +38,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      className={`bg-accent px-md ${BUTTON_PADDING[size]} rounded-md${disabled ? " opacity-50" : ""}`}
+      className={`bg-accent border border-accent px-md ${BUTTON_PADDING[size]} rounded-md${disabled ? " opacity-50" : ""}`}
       disabled={disabled}
       onPress={onPress}
     >

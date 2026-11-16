@@ -17,6 +17,9 @@
   --color-accent-foreground: #f7f4ef;
   --color-overlay: rgb(28 25 23 / 40%);
 
+  --text-mark-size: 3rem;
+  --text-mark-leading: 3.5rem;
+  --text-mark-weight: 600;
   --text-display-size: 2rem;
   --text-display-leading: 2.5rem;
   --text-display-weight: 600;

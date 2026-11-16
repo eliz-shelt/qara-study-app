@@ -22,6 +22,7 @@ If a step is marked **Human**, stop and ask. Do not invent credentials, API keys
 - Human steps list their **External prerequisites**: accounts, keys, or devices Elizabeth must have first.
 - Do not start P2, P3, store submission, social login, push notifications, or a Bible translation other than the World English Bible and ESV.
 - UI is not a security boundary. RLS must enforce membership, private questions, drafts, and reaction anonymity.
+- Screens follow [`docs/ui-principles.md`](docs/ui-principles.md) for the screen in the current step. Voice and visual values follow [`docs/brand-principles.md`](docs/brand-principles.md). Do not restyle other screens.
 - Extract a shared component only when a second screen needs the same UI.
 - Do not invent or migrate a schema until Elizabeth approves it.
 - Checkboxes in this file are the source of progress. Keep them accurate.
@@ -755,12 +756,175 @@ Use one local password for all three. Do not commit it.
 
 ---
 
+## Phase 7b — UI pass
+
+One existing screen per step. The screen contract in [`docs/ui-principles.md`](docs/ui-principles.md) goes in the step summary before editing. Voice and visual values come from [`docs/brand-principles.md`](docs/brand-principles.md).
+
+Routes, permissions, and what each control does stay as they are. This pass changes place, hierarchy, and words. Logo, reaction icons, and the two typeface families wait until Elizabeth supplies them. No new library.
+
+After Verify, mark the step `- [~]` and stop.
+
+### 7.4 Sign in
+
+- [x]
+- Depends: 7.3. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: `/` is arrival. Primary action is Sign in. "We're glad you're here." A person who needs an account can find Create an account without it competing with Sign in.
+- Do: state the screen contract, then edit `app/(public)/index.tsx` and the sign-in messages it shows. Put the welcome under the word Qara. Let Sign in span the column, with a hit area of at least 44 by 44 points. Keep Create an account as a quiet link. Use the brand error lines. Update tests that assert the old sentences.
+- Do not: a Back control, a new field, or a restyle of Create account.
+- Verify:
+  1. Signed out, the welcome is visible and Sign in is the primary control.
+  2. A failed sign-in says what happened and offers Try again. The message does not blame the person.
+  3. Create an account still opens `/sign-up`.
+- Done: arrival matches the brand welcome and has one primary action.
+
+### 7.5 Create account
+
+- [ ]
+- Depends: 7.4. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: `/sign-up` tells a new reader what this screen is for. Primary action is Create account. Back opens Sign in.
+- Do: state the screen contract, then edit `app/(public)/sign-up.tsx` and the messages it shows. Title the screen for the job. Add one plain purpose sentence. Make Back a quiet control, not a second primary button. Use brand error lines. Update tests that assert the old sentences.
+- Do not: change the fields, the age rule, or the Social Contract text. Do not teach doctrine.
+- Verify:
+  1. Back opens `/`.
+  2. Create account is the primary control.
+  3. An error names the problem and the next step.
+- Done: a new reader can tell what this screen is for and how to leave it.
+
+### 7.6 Join
+
+- [ ]
+- Depends: 7.5. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: `/join/[code]` names the study once the preview loads. Primary action is Join study. The study's social contract is visible before the person joins. Back opens Sign in when signed out, and Studies when signed in.
+- Do: state the screen contract, then edit `app/join/[code].tsx` and the join messages it shows. Use the study name as the title after it loads. Keep Join study primary. Use "Nothing's here yet." only if this screen has an empty state. Use brand error lines for an unknown or failed code. Update tests that assert the old sentences.
+- Do not: change `preview_invite` or `join_study`. Do not make the study readable before the person joins.
+- Verify:
+  1. A valid code shows the study name, then the contract, then Join study.
+  2. An invalid code does not name a study and does not blame the person.
+  3. Back opens Sign in when signed out, and Studies when signed in.
+- Done: joining has a place, one primary action, and the contract before the join.
+
+### 7.7 Studies
+
+- [ ]
+- Depends: 7.6. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: `/studies` is home. The list is the body. Opening a study is the way forward. Create and Join are secondary. Sign out is an account action, separate from the list. An adult with no studies sees "Nothing's here yet." and one invitation to create. A teen with no studies sees "Nothing's here yet." and one invitation to join. Teens do not see Create.
+- Do: state the screen contract, then edit `app/(app)/studies/index.tsx` and `STUDIES_MESSAGES`. Show the display name when the profile is already loaded. Do not feature the email address. Group Create and Join apart from the list. Make Sign out quiet. Update tests that assert the old empty sentence.
+- Do not: a new profile query if the display name is not already available. Do not add a tab or a drawer.
+- Verify:
+  1. With studies, each row opens that study and shows Member or Leader.
+  2. An empty list for an adult invites Create once. An empty list for a teen invites Join once and hides Create.
+  3. Sign out still ends the session and is not styled as the primary action.
+- Done: home is the list, and account actions sit apart from it.
+
+### 7.8 Create a study
+
+- [ ]
+- Depends: 7.7. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web.
+- Requirements: `/studies/new` is for adults. Primary action is Create study. Back opens Studies. A teen never reaches the form.
+- Do: state the screen contract, then edit `app/(app)/studies/new.tsx` and the messages it shows. Add one plain purpose sentence. Make Back quiet. Use brand error lines. Update tests that assert the old sentences.
+- Do not: a shared header component yet. Do not change who may create a study.
+- Verify:
+  1. An adult can open the form, read the purpose, and go back to Studies.
+  2. Create study is the primary control.
+  3. A teen has no path to this form from Studies.
+- Done: creating a study has a place, a purpose, and one primary action.
+
+### 7.9 Study
+
+- [ ]
+- Depends: 7.8. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web.
+- Requirements: `/studies/[studyId]` is titled with the study name. The session list is the body. Back opens Studies. New session, the invite, and member tools are secondary and appear only for a role that can use them. Leaders see "Nothing's here yet." and one invitation to add a session. Members see "Nothing's here yet." with no invitation.
+- Do: state the screen contract, then edit the study screen and `STUDY_SESSION_MESSAGES`. Extract `src/components/screen-header.tsx` for the title and Back, and use it here and on Create a study. Put the session list above the invite and the member tools. Update tests that assert the old empty sentence.
+- Do not: change role rules, invite creation, or removal. Do not show admin actions to a member.
+- Verify:
+  1. The title is the study name. Back opens Studies.
+  2. A session row opens that session. A leader sees New session. A member does not.
+  3. Create a study uses the same header.
+  4. Phone width and a wide window show the same destinations.
+- Done: a study is a named place whose body is its sessions.
+
+### 7.10 New session
+
+- [ ]
+- Depends: 7.9. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web.
+- Requirements: `/studies/[studyId]/sessions/new` is for leaders. The passage fields are the body. Primary action is Save draft. Back opens the study. Resources sit after the passages.
+- Do: state the screen contract, then edit `app/(app)/studies/[studyId]/sessions/new.tsx`. Use `screen-header`. Title it for the job and add one sentence: this is the passage the group will read. Use open spacing around the passage fields. Use brand error lines.
+- Do not: publish from this screen. Do not show the form to a member.
+- Verify:
+  1. Back opens the study.
+  2. Save draft is the primary control, and the passage fields come before resources.
+  3. A member has no path here from the study.
+- Done: a leader can tell that this screen prepares a passage.
+
+### 7.11 Session
+
+- [ ]
+- Depends: 7.10. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: the passage is the body. The title is the session title. Back opens the study. On a published session the primary action is responding on a verse. On a draft the leader's primary action is Publish. Prepare discussion and editing are secondary and leaders only. Chrome other than the passage can be hidden and brought back; the control is labeled with words. The translation name is visible. Reaction choices keep the words happy, sad, angry, confused, and curious. Teens do not see voice.
+- Do: state the screen contract, then edit the session screen and the passage list it renders. Use `screen-header`. Add one passage type size in `global.css` for the invitation role, still on the platform font. Space the passage with `lg` and `xl`. Move Publish, Prepare discussion, and editing below the passage or into the chrome that can hide. Rename the Facilitate control to Prepare discussion. Update tests that assert the old labels.
+- Do not: a font package, a logo, or new reaction icons. Do not change anchors, reaction anonymity, or who may record. Do not hide the passage.
+- Verify:
+  1. A member can read the passage, react to a verse, and leave a comment. Each control has a plain label.
+  2. Hiding chrome hides the tools and leaves the passage. Bringing chrome back restores Back.
+  3. A teen does not see a voice control. An adult does, on a comment or question.
+  4. A leader sees Prepare discussion and, on a draft, Publish. A member sees neither.
+  5. Large text still shows the title, Back, and the primary action. Phone and a wide window show the same destinations.
+- Done: the session is a passage a person can read, with tools that can step out of the way.
+
+### 7.12 Prepare discussion
+
+- [ ]
+- Depends: 7.11. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: `/facilitate` is titled Prepare discussion. The body is where the group is confused, engaged, or silent. Back opens the session. Draft a discussion plan is secondary. Members cannot open the screen.
+- Do: state the screen contract, then edit `facilitate.tsx` and the labels it shows. Use `screen-header`. Replace the word Facilitate with Prepare discussion. Keep the evidence groups in plain language. Use brand error lines. Update tests that assert the old label.
+- Do not: scores, ranks, or a stored draft. Do not show the screen to a member.
+- Verify:
+  1. A leader can name a confusing verse, a loved verse, and a silent stretch, and can request a draft.
+  2. Back opens the session.
+  3. A member cannot open the screen.
+- Done: the leader screen reads as help preparing the conversation.
+
+### 7.13 Practices stub
+
+- [ ]
+- Depends: 7.12. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web.
+- Requirements: `/practices` is not a destination. A signed-in visit lands on Studies. The route stays reserved for P2.
+- Do: redirect `app/(app)/practices.tsx` to `/studies`. Keep the Studies anchor in `app/(app)/_layout.tsx`. Update tests that expect the Coming soon stub.
+- Do not: delete the route, add practice content, or add a tab.
+- Verify:
+  1. Opening `/practices` while signed in shows Studies.
+  2. No screen links to Practices.
+  3. `npm test` passes.
+- Done: the stub is not a place a person can get stuck.
+
+---
+
 ## Phase 8 — Evaluation
 
 ### 8.1 Account deletion
 
 - [ ]
-- Depends: 7.2. Human: yes (delete the account by hand). Model: Composer 2.5.
+- Depends: 7.13. Human: yes (delete the account by hand). Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: web.
 - External prerequisites: Supabase dashboard access to Auth users and Storage.
@@ -808,8 +972,8 @@ Use one local password for all three. Do not commit it.
 - Depends: 8.3. Human: no. Model: Composer 2.5.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
-- Requirements: usable empty studies list, empty session, failed passage add, failed invite, offline/sign-in error. Teen vs adult copy already correct. No redesign. A failed ESV fetch stays parked with 4.5.
-- Do: copy and simple fallbacks only.
+- Requirements: 7.4–7.13 already set empty and error voice. This step fills any gap: empty studies list, empty session, failed passage add, failed invite, offline or sign-in error. Teen and adult copy stay correct. A failed ESV fetch stays parked with 4.5.
+- Do: fix copy that still misses [`docs/brand-principles.md`](docs/brand-principles.md). Leave the 7.4–7.13 layout as it is.
 - Verify: force each error once; the app explains what to do next.
 - Done: P0/P1 is evaluation-ready.
 

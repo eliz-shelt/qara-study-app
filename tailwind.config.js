@@ -16,6 +16,13 @@ module.exports = {
         overlay: "var(--color-overlay)",
       },
       fontSize: {
+        mark: [
+          "var(--text-mark-size)",
+          {
+            lineHeight: "var(--text-mark-leading)",
+            fontWeight: "var(--text-mark-weight)",
+          },
+        ],
         display: [
           "var(--text-display-size)",
           {

@@ -22,6 +22,7 @@ Option 1, chosen by Elizabeth on Oct 28, 2026.
 | `line` | Strokes on fields and menus. Matches `muted` until those should differ |
 | `accent`, `accent-foreground` | Primary button and links |
 | `overlay` | Dim layer behind a popup |
+| `mark` | The word Qara on arrival. Larger than a screen title |
 | `display`, `body`, `caption` | Type |
 | `xs` through `xl` | Spacing |
 | `rounded-sm`, `rounded-md` | Corner radius |
@@ -32,3 +33,4 @@ Option 1, chosen by Elizabeth on Oct 28, 2026.
 - Change the look in `global.css`. Do not restyle screens one by one.
 - Build a screen's layout when that screen is the current step. Do not invent layouts for screens that are not built yet.
 - Do not add a component library to hold the look. `plan.md` 0.2 already limits primitives to `Button`.
+- Palette, type roles, corners, spacing, and voice are chosen in [`docs/brand-principles.md`](../brand-principles.md). This decision still holds: those values live in `global.css`, and screens use the token names.

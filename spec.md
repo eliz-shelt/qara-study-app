@@ -388,6 +388,7 @@ A template is a pre-written starting point for a session or a multi-week study: 
 - A member who has never studied the Bible should be able to open a session, read the passage, react to a verse, and leave a comment without learning special jargon.
 - A volunteer leader should be able to create a session, pick a passage, add two discussion questions, publish it, and later see where the group is confused, without training.
 - Typed comments and questions are the baseline. Voice memos are required for adult fidelity, not a stretch. Images are out of scope.
+- Screen structure, navigation, and plain language follow [`docs/ui-principles.md`](docs/ui-principles.md). Voice and visual values follow [`docs/brand-principles.md`](docs/brand-principles.md).
 
 ### 11.5 Notifications
 

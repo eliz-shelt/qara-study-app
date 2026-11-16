@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/button";
+import { QaraMark } from "../../src/components/qara-mark";
 import { TextField } from "../../src/components/text-field";
 import { signUpHref } from "../../src/features/auth/model/session-gate";
 import { SIGN_IN_MESSAGES } from "../../src/features/auth/model/sign-in";
@@ -70,11 +71,13 @@ export default function IndexScreen() {
         className="flex-1"
       >
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-          <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
-            <Text className="text-display text-foreground text-center">
-              Qara
+          <View className="w-full max-w-xl self-center gap-lg px-lg py-xl">
+            <QaraMark size="arrival" />
+            <Text className="text-mark text-foreground text-center">Qara</Text>
+            <Text className="text-body text-foreground text-center">
+              {SIGN_IN_MESSAGES.welcome}
             </Text>
-            <Text className="text-body text-muted text-center">
+            <Text className="text-caption text-muted text-center">
               Bible study for small groups
             </Text>
             <TextField
@@ -111,16 +114,11 @@ export default function IndexScreen() {
                 {formMessage}
               </Text>
             ) : null}
-            <View className="mt-sm w-full items-center">
-              <View className="w-1/4">
-                <Button
-                  disabled={isSubmitting}
-                  label={isSubmitting ? "Signing in…" : "Sign in"}
-                  onPress={onSubmit}
-                  size="thick"
-                />
-              </View>
-            </View>
+            <Button
+              disabled={isSubmitting}
+              label={isSubmitting ? "Signing In…" : "Sign In"}
+              onPress={onSubmit}
+            />
             <View className="flex-row flex-wrap justify-center">
               <Text className="text-body text-foreground">New to Qara? </Text>
               <Link href={createAccountHref}>

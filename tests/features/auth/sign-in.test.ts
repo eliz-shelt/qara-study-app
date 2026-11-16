@@ -34,6 +34,18 @@ function deps(
   };
 }
 
+describe("SIGN_IN_MESSAGES", () => {
+  it("welcomes the person and offers another try", () => {
+    expect(SIGN_IN_MESSAGES.welcome).toBe("We're glad you're here.");
+    expect(SIGN_IN_MESSAGES.invalidCredentials).toBe(
+      "That email and password don't match. Try again.",
+    );
+    expect(SIGN_IN_MESSAGES.couldNotSignIn).toBe(
+      "Whoops, something went wrong. Try again.",
+    );
+  });
+});
+
 describe("parseSignIn", () => {
   it("normalizes the email and keeps the password as typed", () => {
     const parsed = parseSignIn(validInput({ password: "  Secret12" }));

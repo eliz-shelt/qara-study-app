@@ -6,11 +6,12 @@ alwaysApply: false
 
 # Design tokens
 
-Decision: [`docs/decisions/011-design-tokens.md`](../../docs/decisions/011-design-tokens.md).
+Decision: [`docs/decisions/011-design-tokens.md`](../../docs/decisions/011-design-tokens.md). Values and voice: [`docs/brand-principles.md`](../../docs/brand-principles.md).
 
 Change the look in `global.css`. Do not put hex, raw rgb, or one-off font sizes in components. `tailwind.config.js` only maps names to those variables.
 
-- Use the token classes: `bg-background`, `text-foreground`, `text-muted`, `border-line`, `bg-accent`, `text-accent-foreground`, `bg-overlay`, `text-display`, `text-body`, `text-caption`, spacing `xs` through `xl`, `rounded-sm`, and `rounded-md`.
+- Use the token classes: `bg-background`, `text-foreground`, `text-muted`, `border-line`, `bg-accent`, `text-accent-foreground`, `bg-overlay`, `text-mark`, `text-display`, `text-body`, `text-caption`, spacing `xs` through `xl`, `rounded-sm`, and `rounded-md`.
+- `text-mark` is the word Qara on arrival. Screen titles use `text-display`.
 - `border-line` is the field stroke. Do not reuse `muted` or `foreground` as a border color.
 - `bg-overlay` is the dim layer behind a popup. Do not use an opacity suffix on another color for that layer.
 - Arrange a screen when that screen is being built. Do not invent a layout for a screen that does not exist yet.
