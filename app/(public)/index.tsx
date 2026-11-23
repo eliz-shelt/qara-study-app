@@ -111,9 +111,6 @@ export default function IndexScreen() {
               textContentType="password"
               value={password}
             />
-            <Link href="/forgot-password">
-              <Text className="text-body text-accent">Forgot password</Text>
-            </Link>
             {formMessage ? (
               <Text
                 accessibilityLiveRegion="polite"
