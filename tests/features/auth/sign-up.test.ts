@@ -1,8 +1,10 @@
 import {
-  APP_SOCIAL_CONTRACT_TEXT,
   isPasswordValid,
-  parseSignUp,
   passwordChecks,
+} from "../../../src/features/auth/model/password";
+import {
+  APP_SOCIAL_CONTRACT_TEXT,
+  parseSignUp,
   SIGN_UP_MESSAGES,
   socialContractParagraphs,
   submitSignUp,

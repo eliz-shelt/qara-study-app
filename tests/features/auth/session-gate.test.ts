@@ -67,14 +67,16 @@ describe("signUpHref", () => {
 });
 
 describe("resolveGateDestination", () => {
-  it.each(["/", "/sign-up", "/join/ABC23XYZ", "/studies"])(
-    "never redirects a signed-out user on %s",
-    (pathname) => {
-      expect(
-        resolveGateDestination({ pathname, hasSession: false }),
-      ).toBeNull();
-    },
-  );
+  it.each([
+    "/",
+    "/sign-up",
+    "/forgot-password",
+    "/reset-password",
+    "/join/ABC23XYZ",
+    "/studies",
+  ])("never redirects a signed-out user on %s", (pathname) => {
+    expect(resolveGateDestination({ pathname, hasSession: false })).toBeNull();
+  });
 
   it("sends a signed-in user from an entry path to /studies by default", () => {
     expect(resolveGateDestination({ pathname: "/", hasSession: true })).toBe(
@@ -83,6 +85,27 @@ describe("resolveGateDestination", () => {
     expect(
       resolveGateDestination({ pathname: "/sign-up/", hasSession: true }),
     ).toBe("/studies");
+    expect(
+      resolveGateDestination({
+        pathname: "/forgot-password",
+        hasSession: true,
+      }),
+    ).toBe("/studies");
+  });
+
+  it("keeps a recovery session on /reset-password", () => {
+    expect(
+      resolveGateDestination({
+        pathname: "/reset-password",
+        hasSession: true,
+      }),
+    ).toBeNull();
+    expect(
+      resolveGateDestination({
+        pathname: "/reset-password/",
+        hasSession: true,
+      }),
+    ).toBeNull();
   });
 
   it("honors a safe returnTo after sign-in", () => {

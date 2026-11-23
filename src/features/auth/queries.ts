@@ -1,6 +1,31 @@
-import { useRef, useState } from "react";
+import * as Linking from "expo-linking";
+import { useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
 
-import { signInAccount, signOutAccount, signUpAccount } from "./api";
+import {
+  exchangeRecoveryCode,
+  requestPasswordReset,
+  saveNewPassword,
+  signInAccount,
+  signOutAccount,
+  signUpAccount,
+  subscribeToPasswordRecovery,
+} from "./api";
+import {
+  FORGOT_PASSWORD_MESSAGES,
+  hasPasswordRecovery,
+  isRecoveryCallback,
+  markPasswordRecovery,
+  parseForgotPassword,
+  parseNewPassword,
+  recoveryCode,
+  RESET_PASSWORD_MESSAGES,
+} from "./model/password-recovery";
+import type {
+  ForgotPasswordFormInput,
+  ForgotPasswordResult,
+  NewPasswordResult,
+} from "./model/password-recovery";
 import {
   parseSignIn,
   SIGN_IN_MESSAGES,
@@ -161,4 +186,216 @@ export function useSignOut(): UseSignOut {
   }
 
   return { isSubmitting, submit };
+}
+
+/**
+ * Where a visit to `/reset-password` is in the recovery check.
+ */
+export type RecoveryVisit = "checking" | "ready" | "expired";
+
+/**
+ * Request-link action exposed to the screen.
+ */
+export type UseForgotPassword = {
+  /** True while the send is in flight. */
+  readonly isSubmitting: boolean;
+  /** Validates and sends the link. A second call joins the first request. */
+  readonly submit: (
+    input: ForgotPasswordFormInput,
+  ) => Promise<ForgotPasswordResult>;
+};
+
+/**
+ * Submits the recovery request.
+ *
+ * This does not use a TanStack mutation. The mutation cache would keep the
+ * email in the root query client after the screen unmounts.
+ */
+export function useForgotPassword(): UseForgotPassword {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const inFlight = useRef<Promise<ForgotPasswordResult> | null>(null);
+
+  /** Starts a send, or returns the request already in flight. */
+  function submit(
+    input: ForgotPasswordFormInput,
+  ): Promise<ForgotPasswordResult> {
+    const parsed = parseForgotPassword(input);
+    if (!parsed.ok) {
+      return Promise.resolve(parsed);
+    }
+
+    if (inFlight.current) {
+      return inFlight.current;
+    }
+
+    setIsSubmitting(true);
+    const request = requestPasswordReset(input)
+      .catch(forgotPasswordFailure)
+      .finally(() => {
+        inFlight.current = null;
+        setIsSubmitting(false);
+      });
+    inFlight.current = request;
+    return request;
+  }
+
+  return { isSubmitting, submit };
+}
+
+/**
+ * New-password action exposed to the screen.
+ */
+export type UseNewPassword = {
+  /** True while the save is in flight. */
+  readonly isSubmitting: boolean;
+  /** Validates and saves the password. A second call joins the first request. */
+  readonly submit: (password: string) => Promise<NewPasswordResult>;
+};
+
+/**
+ * Submits the new password.
+ *
+ * This does not use a TanStack mutation. The mutation cache would keep the
+ * password in the root query client after the screen unmounts.
+ */
+export function useNewPassword(): UseNewPassword {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const inFlight = useRef<Promise<NewPasswordResult> | null>(null);
+
+  /** Starts a save, or returns the request already in flight. */
+  function submit(password: string): Promise<NewPasswordResult> {
+    const parsed = parseNewPassword(password);
+    if (!parsed.ok) {
+      return Promise.resolve(parsed);
+    }
+
+    if (inFlight.current) {
+      return inFlight.current;
+    }
+
+    setIsSubmitting(true);
+    const request = saveNewPassword(password)
+      .catch(newPasswordFailure)
+      .finally(() => {
+        inFlight.current = null;
+        setIsSubmitting(false);
+      });
+    inFlight.current = request;
+    return request;
+  }
+
+  return { isSubmitting, submit };
+}
+
+/**
+ * Whether this visit may set a new password.
+ * A normal signed-in visit stays `expired` and must not call `updateUser`.
+ */
+export function useRecoveryVisit(): RecoveryVisit {
+  const [visit, setVisit] = useState<RecoveryVisit>(() =>
+    hasPasswordRecovery() ? "ready" : "checking",
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    let exchanged = false;
+
+    /** Shows the form once this visit is a recovery. */
+    function ready(): void {
+      if (!cancelled) {
+        setVisit("ready");
+      }
+    }
+
+    /** Shows the expired link unless the form is already allowed. */
+    function expired(): void {
+      if (!cancelled) {
+        setVisit((current) => (current === "ready" ? current : "expired"));
+      }
+    }
+
+    if (hasPasswordRecovery()) {
+      ready();
+    }
+
+    const unsubscribe = subscribeToPasswordRecovery(ready);
+
+    /** Accepts a native recovery URL, or leaves the visit expired. */
+    function acceptUrl(url: string | null): void {
+      if (!url || !isRecoveryCallback(url)) {
+        expired();
+        return;
+      }
+      const code = recoveryCode(url);
+      if (!code) {
+        markPasswordRecovery();
+        ready();
+        return;
+      }
+      if (exchanged) {
+        return;
+      }
+      exchanged = true;
+      exchangeRecoveryCode(code)
+        .then((accepted) => {
+          if (accepted) {
+            ready();
+            return;
+          }
+          expired();
+        })
+        .catch(() => {
+          expired();
+        });
+    }
+
+    let removeLink = (): void => undefined;
+    if (Platform.OS === "web") {
+      if (!hasPasswordRecovery()) {
+        expired();
+      }
+    } else {
+      Linking.getInitialURL()
+        .then(acceptUrl)
+        .catch(() => {
+          expired();
+        });
+      const subscription = Linking.addEventListener("url", (event) => {
+        acceptUrl(event.url);
+      });
+      removeLink = () => {
+        subscription.remove();
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+      removeLink();
+    };
+  }, []);
+
+  return visit;
+}
+
+/**
+ * Unexpected send failures stay on the retry sentence.
+ */
+function forgotPasswordFailure(_error: unknown): ForgotPasswordResult {
+  return {
+    ok: false,
+    fieldErrors: {},
+    formMessage: FORGOT_PASSWORD_MESSAGES.couldNotSend,
+  };
+}
+
+/**
+ * Unexpected save failures stay on the retry sentence.
+ */
+function newPasswordFailure(_error: unknown): NewPasswordResult {
+  return {
+    ok: false,
+    fieldErrors: {},
+    formMessage: RESET_PASSWORD_MESSAGES.couldNotSave,
+  };
 }

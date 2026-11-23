@@ -1,47 +1,7 @@
 import { z } from "zod";
 
 import { isOldEnoughToJoin, parseBirthdate } from "../../../lib/age";
-
-/**
- * Hosted Auth rejects shorter passwords and passwords without each of these
- * character classes. The sign-up form shows the same rules.
- */
-const MIN_PASSWORD_LENGTH = 8;
-
-/**
- * One password rule shown under the field and enforced before Auth is called.
- */
-type PasswordRule = {
-  /** Stable id for the requirement row. */
-  readonly id: "length" | "lowercase" | "uppercase" | "digit";
-  /** Sentence the form shows for this rule. */
-  readonly label: string;
-  /** True when `password` satisfies the rule. */
-  readonly met: (password: string) => boolean;
-};
-
-const PASSWORD_RULES: readonly PasswordRule[] = [
-  {
-    id: "length",
-    label: "At least 8 characters",
-    met: (password) => password.length >= MIN_PASSWORD_LENGTH,
-  },
-  {
-    id: "lowercase",
-    label: "One lowercase letter",
-    met: (password) => /[a-z]/.test(password),
-  },
-  {
-    id: "uppercase",
-    label: "One uppercase letter",
-    met: (password) => /[A-Z]/.test(password),
-  },
-  {
-    id: "digit",
-    label: "One number",
-    met: (password) => /[0-9]/.test(password),
-  },
-];
+import { isPasswordValid, PASSWORD_RULE_MESSAGE } from "./password";
 
 /**
  * Display names are 3 to 30 ASCII letters, digits, underscores, or hyphens
@@ -112,8 +72,7 @@ export const SIGN_UP_MESSAGES = {
   couldNotCreate: "Could not create account.",
   created: "Account created.",
   email: "Enter a valid email address.",
-  password:
-    "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.",
+  password: PASSWORD_RULE_MESSAGE,
   invalidBirthdate: "Invalid birthdate.",
 } as const;
 
@@ -121,18 +80,6 @@ export const SIGN_UP_MESSAGES = {
  * A field on the sign-up form.
  */
 export type SignUpField = (typeof SIGN_UP_FIELDS)[number];
-
-/**
- * One password requirement and whether the current password meets it.
- */
-export type PasswordCheck = {
-  /** Stable id for the requirement row. */
-  readonly id: PasswordRule["id"];
-  /** Sentence the form shows for this rule. */
-  readonly label: string;
-  /** True when the current password satisfies the rule. */
-  readonly met: boolean;
-};
 
 /**
  * Values collected from the form, before validation.
@@ -239,24 +186,6 @@ function createSignUpSchema(today: Date = new Date()) {
       error: SIGN_UP_MESSAGES.contract,
     }),
   });
-}
-
-/**
- * Each password rule, in the order the form lists them.
- */
-export function passwordChecks(password: string): readonly PasswordCheck[] {
-  return PASSWORD_RULES.map((rule) => ({
-    id: rule.id,
-    label: rule.label,
-    met: rule.met(password),
-  }));
-}
-
-/**
- * True when the password satisfies every rule Auth enforces on this project.
- */
-export function isPasswordValid(password: string): boolean {
-  return passwordChecks(password).every((check) => check.met);
 }
 
 /**

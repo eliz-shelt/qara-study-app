@@ -5,8 +5,14 @@ export const SIGNED_IN_HOME = "/studies" as const;
 
 /**
  * Paths that exist only for signed-out users.
+ * `/reset-password` is not listed. A recovery link creates a session, and
+ * that session stays on the reset screen until the new password is saved.
  */
-const SIGNED_OUT_ENTRY_PATHS: readonly string[] = ["/", "/sign-up"];
+const SIGNED_OUT_ENTRY_PATHS: readonly string[] = [
+  "/",
+  "/sign-up",
+  "/forgot-password",
+];
 
 /**
  * Routes a `returnTo` value may point at. Keep in sync with `app/`.

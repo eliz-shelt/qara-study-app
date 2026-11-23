@@ -23,6 +23,17 @@ import type { DiscussionPlanDatabase } from "./database.ts";
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 /**
+ * Headers the browser requires before it will POST from the production site.
+ * The preflight is an OPTIONS request and carries no Groq key.
+ */
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+/**
  * Drafts a discussion plan for a leader. The draft is not stored.
  */
 Deno.serve((request) => handleDraft(request));
@@ -34,6 +45,9 @@ Deno.serve((request) => handleDraft(request));
  * @returns The draft, or a short error code.
  */
 async function handleDraft(request: Request): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
   if (request.method !== "POST") {
     return jsonError(400, "invalid_input");
   }
@@ -269,6 +283,6 @@ function jsonError(status: number, code: string): Response {
 function jsonResult(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...CORS_HEADERS },
   });
 }

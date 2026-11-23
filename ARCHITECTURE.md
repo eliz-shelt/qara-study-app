@@ -79,6 +79,8 @@ Expo Router owns navigation on iOS, Android, and web. Routes follow the product 
 
 - `/` signed-out landing and sign-in
 - `/sign-up` account creation and app Social Contract
+- `/forgot-password` request a link to choose a new password
+- `/reset-password` choose a new password from the recovery link
 - `/join/[code]` invite claim (web page and app deep link)
 - `/studies` studies the user belongs to
 - `/studies/[studyId]` study home

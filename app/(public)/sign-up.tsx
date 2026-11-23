@@ -13,13 +13,11 @@ import { TextField } from "../../src/components/text-field";
 import { BirthdateField } from "../../src/features/auth/birthdate-field";
 import { formatBirthdate } from "../../src/features/auth/model/birthdate";
 import type { BirthdateParts } from "../../src/features/auth/model/birthdate";
-import {
-  isPasswordValid,
-  passwordChecks,
-  SIGN_UP_MESSAGES,
-} from "../../src/features/auth/model/sign-up";
-import { SocialContractField } from "../../src/features/auth/social-contract-field";
+import { isPasswordValid } from "../../src/features/auth/model/password";
+import { SIGN_UP_MESSAGES } from "../../src/features/auth/model/sign-up";
+import { PasswordRequirements } from "../../src/features/auth/password-requirements";
 import type { SignUpField } from "../../src/features/auth/model/sign-up";
+import { SocialContractField } from "../../src/features/auth/social-contract-field";
 import { useSignUp } from "../../src/features/auth/queries";
 
 /**
@@ -161,29 +159,5 @@ export default function SignUpScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
-  );
-}
-
-/**
- * Password rules under the field. Unmet rules stay quiet until the person types.
- */
-function PasswordRequirements({ password }: { readonly password: string }) {
-  const started = password.length > 0;
-
-  return (
-    <View accessibilityLiveRegion="polite">
-      {passwordChecks(password).map((check) => (
-        <Text
-          className={
-            started && !check.met
-              ? "text-caption text-foreground"
-              : "text-caption text-muted"
-          }
-          key={check.id}
-        >
-          {check.met ? `✓ ${check.label}` : check.label}
-        </Text>
-      ))}
-    </View>
   );
 }

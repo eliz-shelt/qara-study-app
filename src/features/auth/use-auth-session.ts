@@ -5,6 +5,10 @@ import { AppState, Platform } from "react-native";
 import { registerAutoRefresh } from "../../lib/auth-options";
 import { getSupabase } from "../../lib/supabase";
 import { supabaseEnvError } from "../../lib/supabase-env";
+import {
+  isRecoveryCallback,
+  markPasswordRecovery,
+} from "./model/password-recovery";
 
 /**
  * Auth subscription state used by the session gate.
@@ -44,16 +48,20 @@ export function useAuthSession(): AuthSessionState {
     let unsubscribe: () => void = () => undefined;
 
     try {
+      if (Platform.OS === "web" && isRecoveryCallback(window.location.href)) {
+        markPasswordRecovery();
+      }
       const supabase = getSupabase();
-      const { data } = supabase.auth.onAuthStateChange(
-        (_event, nextSession) => {
-          setSession(nextSession);
-          setReady(true);
-          if (nextSession) {
-            setMessage(null);
-          }
-        },
-      );
+      const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+        if (event === "PASSWORD_RECOVERY") {
+          markPasswordRecovery();
+        }
+        setSession(nextSession);
+        setReady(true);
+        if (nextSession) {
+          setMessage(null);
+        }
+      });
       unsubscribe = () => data.subscription.unsubscribe();
 
       if (Platform.OS !== "web") {

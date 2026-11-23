@@ -248,6 +248,82 @@ Use one local password for all three. Do not commit it.
 - Verify: three `profiles` rows. `isTeen` true only for the teen.
 - Done: fixtures ready for every later Verify.
 
+### 2.5 Password validation
+
+- [x]
+- Depends: 2.2. Human: no. Model: Grok 4.7.
+- Libraries: none.
+- Platforms to verify: web.
+- Requirements:
+  - Supabase can reject a weak password only when Auth is configured to. This app owns the rules and shows them before `signUp`. Auth on the local stack enforces the same rules, so a client that skips the form cannot store a weaker password.
+  - The sign-up form already lists these rules and keeps Create account disabled until they pass (`passwordChecks` in `src/features/auth/model/sign-up.ts`). Keep the rules. Do not invent new ones.
+    - At least 8 characters.
+    - One lowercase letter.
+    - One uppercase letter.
+    - One number.
+  - Local Auth still allows a shorter password: `supabase/config.toml` has `minimum_password_length = 6` and `password_requirements = ""`. Set `minimum_password_length = 8` and `password_requirements = "lower_upper_letters_digits"`.
+  - Sign-in does not grow a second policy. A stored password that would fail these rules still signs in.
+  - Hosted Auth is unchanged here. `config.toml` does not update the hosted project. The parked Auth hardening step sets the same policy there.
+- Do:
+  1. Keep one password-rule module under `src/features/auth/model/`. Sign-up keeps using it. Unit tests stay on the cases already in `tests/features/auth/sign-up.test.ts`: too short, missing a required character, and a password that meets every rule.
+  2. Set the two Auth keys above. Restart the local stack so Auth reloads them. Do not add a migration.
+- Do not: a strength score, a symbol rule, a new screen, or a restyle of sign-up. Do not change sign-in validation. Do not commit a password or edit fixture passwords.
+- Verify:
+  1. `npm test` passes, including a rejected short password, a password missing one required character class, and a password that meets every rule.
+  2. After the local stack restarts, Auth rejects a sign-up whose password breaks these rules, and accepts one that meets them. Use a throwaway email. Do not commit the password.
+  3. An existing account can still sign in with its current password.
+- Done: choosing a password and storing one follow the same four rules.
+
+### 2.6 Password recovery
+
+- [x]
+- Depends: 2.5 and 2.3. Human: no. Model: Grok 4.7.
+- Libraries: none. `expo-linking` is already installed.
+- Platforms to verify: web and Expo Go.
+- Requirements:
+  - Supabase sends the recovery email. The app supplies the screens and the Auth calls. Do not send this mail through Resend, and do not enable email confirmation.
+  - `/forgot-password` is a signed-out screen. Sign in links to it with the words Forgot password. That link is the only change to the sign-in screen.
+  - The person enters an email. The client calls `resetPasswordForEmail` with `redirectTo` set to this app's `/reset-password` URL (`Linking.createURL` on native, the web origin on web). Add those exact URLs to `additional_redirect_urls` in `supabase/config.toml`: the local web origin Expo prints, plus `qara://reset-password`. Do not remove the URLs already listed. Do not change `site_url`.
+  - Success copy is the same whether or not an account uses that email: "If an account uses that email, we sent a link to choose a new password." A failure that can be retried now says "Could not send the email. Try again." Do not say that the address is missing.
+  - The email link opens `/reset-password`. Show the new-password form only after Auth establishes a recovery session (`PASSWORD_RECOVERY`, or the recovery callback in the URL). Any other visit shows "This link has expired. Request a new one." and does not call `updateUser`.
+  - The new password uses the 2.5 rules and the same requirement list as sign-up. Extract that list only because this second screen needs it. Save with `updateUser`. Then open `/studies`.
+  - `/forgot-password` is a signed-out entry path, same as `/` and `/sign-up`. A recovery session may stay on `/reset-password`; the session gate must not send that path to `/studies` before the new password is saved.
+  - Local mail stays in the local mail UI at `http://127.0.0.1:54324`. Hosted redirect URLs and custom SMTP stay in the parked Auth hardening step.
+  - Screen contracts:
+    ```text
+    Job:        Send a link to choose a new password.
+    Who:        signed out
+    Place:      title = Reset password; Back opens Sign in
+    Primary:    Send a link
+    Responses:  none
+    States:     loading — the primary control reads "Sending…"
+                empty — the email field starts blank
+                error — "Enter a valid email address." or "Could not send the email. Try again."
+                success — "If an account uses that email, we sent a link to choose a new password."
+    Words:      Back, Reset password, Email, Send a link, Forgot password
+    ```
+    ```text
+    Job:        Choose a new password from the email link.
+    Who:        the person who opened a recovery link
+    Place:      title = New password; Back opens Sign in
+    Primary:    Save password
+    Responses:  none
+                Hidden: the form, until a recovery session exists
+    States:     empty — "This link has expired. Request a new one."
+                error — the 2.5 rule message, or "Could not save the password. Try again."
+                success — the password is saved and Studies opens
+    Words:      Back, New password, Password, Save password, Request a new one
+    ```
+- Do: state the screen contracts, then add `app/(public)/forgot-password.tsx` and `app/(public)/reset-password.tsx`. Put the Auth calls in `src/features/auth/api.ts`, the rules for the form in `src/features/auth/model/`, and the hooks in `queries.ts`. Use `screen-header`, tokens, and the brand error lines. Update `ARCHITECTURE.md` §5.1 and `tests/features/auth/session-gate.test.ts`.
+- Do not: email confirmation, a Resend template, a service-role key, a signed-in change-password screen, or a second password field. Do not restyle sign-in beyond the Forgot password link. Do not raise `auth.rate_limit.email_sent`. Send one recovery email in Verify.
+- Verify:
+  1. `npm test` passes. A signed-in user on `/forgot-password` is sent to `/studies`. A recovery session on `/reset-password` stays there.
+  2. On web, Forgot password is on Sign in. Request a link for a fixture user. Open that message in the local mail UI. The link opens New password. A password that breaks the 2.5 rules is refused. A password that meets them signs the person in and opens Studies. The old password no longer signs in.
+  3. The same success sentence appears for an email with no account.
+  4. Opening `/reset-password` with no recovery session shows the expired-link sentence and does not change a password.
+  5. In Expo Go, Forgot password submits. Open one recovery link. If Expo Go cannot open the mail link, say so; the web proof in item 2 still stands.
+- Done: a person who forgot a password can set a new one from the email link.
+
 ---
 
 ## Phase 3 — Studies and invites
@@ -1018,7 +1094,7 @@ After Verify, mark the step `- [~]` and stop.
 - Requirements: Elizabeth confirms each item.
   - Re-read the ESV API terms and confirm the app's use (caching, attribution, limits) still complies.
   - Wake the Supabase project before each demo. Free projects pause when idle.
-- Deferred (school version, listed in Parked): enable Supabase email confirmation, set Site URL and redirect URLs including `/join/*`, and point Supabase Auth SMTP at Resend. The `@example.com` test users cannot receive confirmation email.
+- Deferred (school version, listed in Parked): enable Supabase email confirmation, set Site URL and redirect URLs including `/join/*` and `/reset-password`, set the Auth password policy from 2.5, and point Supabase Auth SMTP at Resend. The `@example.com` test users cannot receive confirmation email.
 - Verify: Elizabeth checks both items.
 - Done: evaluators will not hit a paused project or a terms violation.
 
@@ -1041,7 +1117,7 @@ Do not open these until Phase 8 is `[x]` and the human says so.
 ### Auth hardening
 
 - [ ] parked
-- Enable email confirmation. Set Site URL and redirect URLs, including `/join/*`. Point Supabase Auth SMTP at Resend. Deferred from `fixes.md` step 15 because the `@example.com` test users cannot receive mail.
+- Enable email confirmation. Set Site URL and redirect URLs, including `/join/*` and `/reset-password`. Set the Auth password policy to the 2.5 rules (minimum length 8 and `lower_upper_letters_digits`). Point Supabase Auth SMTP at Resend. Deferred from `fixes.md` step 15 because the `@example.com` test users cannot receive mail. `plan.md` 2.5 and 2.6 cover the app and the local stack; this step is the hosted project.
 
 ### P3 and stores
 
