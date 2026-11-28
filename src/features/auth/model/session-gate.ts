@@ -18,7 +18,9 @@ const SIGNED_OUT_ENTRY_PATHS: readonly string[] = [
  * Routes a `returnTo` value may point at. Keep in sync with `app/`.
  */
 const APP_ROUTE_PATTERNS: readonly RegExp[] = [
+  /^\/activity$/,
   /^\/practices$/,
+  /^\/profile$/,
   /^\/studies$/,
   /^\/studies\/[^/?#]+$/,
   /^\/studies\/[^/?#]+\/sessions\/[^/?#]+$/,

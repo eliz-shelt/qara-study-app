@@ -1,7 +1,20 @@
 import { Image, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { SignOutButton } from "./sign-out-button";
+import { useHasSession } from "../features/auth/use-has-session";
+import { AppNav } from "./app-nav";
+
+/**
+ * Circle around the centered footer mark. Its center is the bar's top line.
+ * Only the upper arc is drawn; the outline below that line is clipped.
+ */
+const NAV_MARK_CLASS = "h-nav-ring w-nav-ring";
+
+/**
+ * Inset for the page above the bar. The ring is centered on the line, so this
+ * is its upper half. The line stays put; page content ends at the top of the arc.
+ */
+export const NAV_RING_CLEARANCE_CLASS = "pb-nav-ring-rise";
 
 const LOGO = require("../../assets/qara-logo.png") as number;
 
@@ -12,6 +25,7 @@ const LOGO = require("../../assets/qara-logo.png") as number;
 const MARK_CLASS = {
   arrival: "h-40 w-40 self-center",
   footer: "h-10 w-10 self-center",
+  nav: "h-nav-mark w-nav-mark",
 } as const;
 
 /**
@@ -19,7 +33,7 @@ const MARK_CLASS = {
  * so this image is not announced again.
  *
  * @param props - Which size to draw.
- * @param props.size - `arrival` or `footer`.
+ * @param props.size - `arrival`, `footer`, or the larger `nav` circle.
  */
 export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
   return (
@@ -37,17 +51,48 @@ export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
 }
 
 /**
- * Small tree centered above the home indicator, with Sign Out on the right
- * while a session exists. One instance sits under the root navigator.
+ * Small tree above the home indicator. While a session exists, the menu
+ * fills the bar and the tree sits in a circle on the top line, halfway above it.
+ * The page above this footer is inset by {@link NAV_RING_CLEARANCE_CLASS} so
+ * that upper half does not cover the screen. One instance sits under the root navigator.
  */
 export function QaraMarkFooter() {
-  return (
-    <SafeAreaView className="bg-background px-lg pb-sm" edges={["bottom"]}>
-      <View className="flex-row items-center">
-        <View className="flex-1" />
+  const hasSession = useHasSession();
+
+  if (hasSession !== true) {
+    return (
+      <SafeAreaView className="bg-background px-lg pb-sm" edges={["bottom"]}>
         <QaraMark size="footer" />
-        <View className="flex-1 items-end">
-          <SignOutButton />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      className="z-10 overflow-visible bg-background"
+      edges={["bottom"]}
+    >
+      <View className="relative overflow-visible border-t border-line">
+        <View
+          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2"
+          pointerEvents="none"
+        >
+          <View
+            className={`relative ${NAV_MARK_CLASS} items-center justify-center`}
+          >
+            <View
+              className="absolute inset-x-0 top-0 h-1/2 overflow-hidden"
+              pointerEvents="none"
+            >
+              <View
+                className={`${NAV_MARK_CLASS} rounded-full border border-line bg-background`}
+              />
+            </View>
+            <QaraMark size="nav" />
+          </View>
+        </View>
+        <View className="px-sm pb-sm sm:px-lg">
+          <AppNav />
         </View>
       </View>
     </SafeAreaView>
