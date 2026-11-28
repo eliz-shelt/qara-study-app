@@ -60,6 +60,8 @@ module.exports = {
         md: "var(--space-md)",
         lg: "var(--space-lg)",
         xl: "var(--space-xl)",
+        "nav-ring": "var(--size-nav-ring)",
+        "nav-ring-rise": "var(--size-nav-ring-rise)",
       },
       width: {
         "nav-mark": "var(--size-nav-mark)",

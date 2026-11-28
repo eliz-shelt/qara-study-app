@@ -7,10 +7,10 @@ import {
 } from "../features/navigation/model/app-nav";
 
 /**
- * Width of the hole under the centered mark. Wider than the circle so the
- * labels do not sit on the ring.
+ * Width of the hole under the centered mark. Matches the ring so the
+ * labels sit beside it.
  */
-const APP_NAV_MARK_SLOT_CLASS = "w-28 shrink-0";
+const APP_NAV_MARK_SLOT_CLASS = "w-nav-ring shrink-0";
 
 const NAV_MIDPOINT = Math.ceil(APP_NAV_ITEMS.length / 2);
 

@@ -7,9 +7,14 @@ import { AppNav } from "./app-nav";
 /**
  * Circle around the centered footer mark. Its center is the bar's top line.
  * Only the upper arc is drawn; the outline below that line is clipped.
- * Sized to the larger ring from the layout sketch, about 7rem across.
  */
-const NAV_MARK_CLASS = "h-28 w-28";
+const NAV_MARK_CLASS = "h-nav-ring w-nav-ring";
+
+/**
+ * Inset for the page above the bar. The ring is centered on the line, so this
+ * is its upper half. The line stays put; page content ends at the top of the arc.
+ */
+export const NAV_RING_CLEARANCE_CLASS = "pb-nav-ring-rise";
 
 const LOGO = require("../../assets/qara-logo.png") as number;
 
@@ -48,7 +53,8 @@ export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
 /**
  * Small tree above the home indicator. While a session exists, the menu
  * fills the bar and the tree sits in a circle on the top line, halfway above it.
- * One instance sits under the root navigator.
+ * The page above this footer is inset by {@link NAV_RING_CLEARANCE_CLASS} so
+ * that upper half does not cover the screen. One instance sits under the root navigator.
  */
 export function QaraMarkFooter() {
   const hasSession = useHasSession();
