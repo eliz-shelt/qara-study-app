@@ -21,6 +21,10 @@ import {
   FACILITATION_MESSAGES,
 } from "../../../../../../src/features/facilitate/model/facilitation-summary";
 import { useFacilitationSummary } from "../../../../../../src/features/facilitate/queries";
+import { GuideDemo } from "../../../../../../src/features/guides/guide-demo";
+import { Hint } from "../../../../../../src/features/guides/hint";
+import { guideSteps } from "../../../../../../src/features/guides/model/guides";
+import { useSeenGuidesState } from "../../../../../../src/features/guides/seen-guides";
 import { useSessionDiscussion } from "../../../../../../src/features/interaction/queries";
 import { sessionPath } from "../../../../../../src/features/sessions/model/session-reader";
 import { useSession } from "../../../../../../src/features/sessions/queries";
@@ -144,6 +148,7 @@ function FacilitateBody({
   const summary = useFacilitationSummary(sessionId, true);
   const discussion = useSessionDiscussion(sessionId, summary.isSuccess);
   const session = useSession(studyId, sessionId);
+  const guides = useSeenGuidesState();
 
   if (summary.isPending) {
     return (
@@ -193,9 +198,19 @@ function FacilitateBody({
 
   return (
     <FacilitateFrame onBack={onBack}>
+      <Hint id="discussionGroups" />
       <FacilitationView copy={copy} />
+      {canDraft ? <Hint id="discussionDraft" /> : null}
       {canDraft ? (
         <DiscussionPlan sessionId={sessionId} studyId={studyId} />
+      ) : null}
+      {guides.shouldShow("prepare-discussion") ? (
+        <GuideDemo
+          onDone={() => {
+            guides.dismiss("prepare-discussion");
+          }}
+          steps={guideSteps("prepare-discussion")}
+        />
       ) : null}
     </FacilitateFrame>
   );

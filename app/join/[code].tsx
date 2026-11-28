@@ -10,6 +10,7 @@ import {
   signUpHref,
 } from "../../src/features/auth/model/session-gate";
 import { useHasSession } from "../../src/features/auth/use-has-session";
+import { Hint } from "../../src/features/guides/hint";
 import {
   canAcknowledgeJoin,
   JOIN_MESSAGES,
@@ -166,6 +167,7 @@ function JoinForm({
 
   return (
     <View className="gap-md">
+      <Hint id="joinStudy" />
       {needsAcknowledgement ? (
         <ContractAcknowledgement
           acknowledged={acknowledged}

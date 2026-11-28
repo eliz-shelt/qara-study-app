@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../src/components/button";
 import { ScreenHeader } from "../../../src/components/screen-header";
 import { TextField } from "../../../src/components/text-field";
+import { Hint } from "../../../src/features/guides/hint";
 import { joinReturnPath } from "../../../src/features/auth/model/session-gate";
 import { canCreateStudy } from "../../../src/features/studies/model/create-study";
 import { parseInviteCode } from "../../../src/features/studies/model/join-study";
@@ -81,8 +82,9 @@ export default function StudiesScreen() {
             }}
           />
           {showCreate ? (
-            <View className="mt-xl items-center gap-xl border-t border-line pt-xl">
+            <View className="mt-xl items-center gap-sm border-t border-line pt-xl">
               <Button label={STUDIES_MESSAGES.create} onPress={onCreate} />
+              <Hint id="createStudy" />
             </View>
           ) : null}
           <View className="mt-xl gap-xl border-t border-line pt-xl">
@@ -123,6 +125,7 @@ function JoinByCode() {
 
   return (
     <View className="w-full gap-sm">
+      <Hint id="inviteCode" />
       <TextField
         autoCapitalize="characters"
         error={error ?? undefined}

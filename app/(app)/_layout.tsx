@@ -1,5 +1,8 @@
 import { Stack } from "expo-router";
 
+import { ArrivalGuide } from "../../src/features/guides/arrival-guide";
+import { SeenGuidesProvider } from "../../src/features/guides/seen-guides";
+
 /**
  * First screen after sign-in. Without this, Expo Router opens `activity`,
  * the alphabetically first file in this group.
@@ -14,5 +17,10 @@ export const unstable_settings = {
  * Navigator for screens that require a session. The root guard mounts it only while signed in.
  */
 export default function AppLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <SeenGuidesProvider>
+      <Stack screenOptions={{ headerShown: false }} />
+      <ArrivalGuide />
+    </SeenGuidesProvider>
+  );
 }

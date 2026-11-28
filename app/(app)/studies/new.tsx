@@ -12,6 +12,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../src/components/button";
 import { ScreenHeader } from "../../../src/components/screen-header";
 import { TextField } from "../../../src/components/text-field";
+import { GuideDemo } from "../../../src/features/guides/guide-demo";
+import { Hint } from "../../../src/features/guides/hint";
+import { guideSteps } from "../../../src/features/guides/model/guides";
+import { useSeenGuidesState } from "../../../src/features/guides/seen-guides";
 import {
   canCreateStudy,
   CREATE_STUDY_MESSAGES,
@@ -95,6 +99,7 @@ function CreateStudyStatus({
  */
 function CreateStudyForm() {
   const router = useRouter();
+  const guides = useSeenGuidesState();
   const { isSubmitting, submit } = useCreateStudy();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -146,6 +151,7 @@ function CreateStudyForm() {
       >
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
           <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
+            <Hint id="createStudyForm" />
             <TextField
               autoCapitalize="words"
               error={fieldErrors.name}
@@ -198,6 +204,14 @@ function CreateStudyForm() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      {guides.shouldShow("create-study") ? (
+        <GuideDemo
+          onDone={() => {
+            guides.dismiss("create-study");
+          }}
+          steps={guideSteps("create-study")}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

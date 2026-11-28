@@ -16,6 +16,10 @@ import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-s
 import { ScreenHeader } from "../../../../../../src/components/screen-header";
 import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
 import { facilitatePath } from "../../../../../../src/features/facilitate/model/facilitation-summary";
+import { GuideDemo } from "../../../../../../src/features/guides/guide-demo";
+import { Hint } from "../../../../../../src/features/guides/hint";
+import { guideSteps } from "../../../../../../src/features/guides/model/guides";
+import { useSeenGuidesState } from "../../../../../../src/features/guides/seen-guides";
 import { RESPONSE_MESSAGES } from "../../../../../../src/features/interaction/model/response-panel";
 import { mayRecordVoice } from "../../../../../../src/features/interaction/model/voice-memo";
 import { PublishedPassageList } from "../../../../../../src/features/interaction/published-passage-list";
@@ -111,6 +115,7 @@ function SessionGate({
   const members = useStudyMembers(studyId);
   const edits = usePublishedSessionEdits(studyId, sessionId);
   const auth = useAuthSession();
+  const guides = useSeenGuidesState();
   const published = session.data?.status === "published";
   const discussion = useSessionDiscussion(sessionId, published);
   const reactions = useSessionReactions(sessionId, published);
@@ -236,6 +241,7 @@ function SessionGate({
           label={edits.isPublishing ? "Publishing…" : "Publish"}
           onPress={onPublish}
         />
+        <Hint id="publish" />
       </View>
     ) : null;
 
@@ -248,6 +254,12 @@ function SessionGate({
         <Text className="text-caption text-muted">
           {STUDY_SESSION_MESSAGES.draft}
         </Text>
+      ) : null}
+      {reader.status === "published" && toolsVisible ? (
+        <View className="gap-sm">
+          <Hint id="respond" />
+          <Hint id="hideTools" />
+        </View>
       ) : null}
       {meeting ? (
         <Text className="text-body text-foreground">{meeting}</Text>
@@ -290,117 +302,133 @@ function SessionGate({
   );
 
   return (
-    <ReaderFrame
-      bounded={reader.status === "published"}
-      footer={publishFooter}
-      interactionsOpen={interactionsOpen}
-      onBack={onBack}
-      onToggleInteractions={
-        toolsVisible && reader.status === "published"
-          ? () => {
-              setInteractionsOpen((current) => !current);
+    <>
+      <ReaderFrame
+        bounded={reader.status === "published"}
+        footer={publishFooter}
+        interactionsOpen={interactionsOpen}
+        onBack={onBack}
+        onToggleInteractions={
+          toolsVisible && reader.status === "published"
+            ? () => {
+                setInteractionsOpen((current) => !current);
+              }
+            : undefined
+        }
+        onToggleTools={() => {
+          setToolsVisible((current) => !current);
+        }}
+        title={reader.title}
+        toolsVisible={toolsVisible}
+      >
+        {reader.status === "published" ? (
+          <PublishedPassageList
+            following={following}
+            header={
+              toolsVisible ? (
+                <View>
+                  <ScreenHeader onBack={onBack} title={reader.title} />
+                  {canLead ? (
+                    <View className="w-full max-w-xl self-center gap-sm px-lg pb-md">
+                      <View className="flex-row flex-wrap justify-center gap-sm">
+                        <Button
+                          label="Prepare discussion"
+                          onPress={onPrepare}
+                        />
+                        <Button
+                          label={editing ? "Done" : "Edit"}
+                          onPress={() => {
+                            setEditing((current) => !current);
+                          }}
+                        />
+                      </View>
+                      <Hint id="prepareDiscussion" />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null
             }
-          : undefined
-      }
-      onToggleTools={() => {
-        setToolsVisible((current) => !current);
-      }}
-      title={reader.title}
-      toolsVisible={toolsVisible}
-    >
-      {reader.status === "published" ? (
-        <PublishedPassageList
-          following={following}
-          header={
-            toolsVisible ? (
-              <View>
-                <ScreenHeader onBack={onBack} title={reader.title} />
-                {canLead ? (
-                  <View className="w-full max-w-xl flex-row flex-wrap justify-center gap-sm self-center px-lg pb-md">
-                    <Button label="Prepare discussion" onPress={onPrepare} />
-                    <Button
-                      label={editing ? "Done" : "Edit"}
-                      onPress={() => {
-                        setEditing((current) => !current);
-                      }}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            ) : null
-          }
-          interactionsOpen={toolsVisible && interactionsOpen}
-          preface={preface}
-          actions={{
-            canModerate: canLead,
-            isSaving: replies.isSaving,
-            mayRecord,
-            onDeleteComment: replies.deleteComment,
-            onDeleteReply: replies.deleteReply,
-            onReply: replies.reply,
-            viewerId: auth.status === "loading" ? null : auth.userId,
+            interactionsOpen={toolsVisible && interactionsOpen}
+            preface={preface}
+            actions={{
+              canModerate: canLead,
+              isSaving: replies.isSaving,
+              mayRecord,
+              onDeleteComment: replies.deleteComment,
+              onDeleteReply: replies.deleteReply,
+              onReply: replies.reply,
+              viewerId: auth.status === "loading" ? null : auth.userId,
+            }}
+            canRemove={canEdit && editing && !edits.isSaving}
+            comments={discussion.data?.comments ?? []}
+            commentsStatus={
+              discussion.isError
+                ? "error"
+                : discussion.data === undefined
+                  ? "loading"
+                  : "ready"
+            }
+            isPosting={createComment.isPosting || createQuestion.isPosting}
+            isPublishing={publishQuestion.isPublishing}
+            isSavingReactions={saveReactions.isSaving}
+            memberIds={
+              members.isPending
+                ? null
+                : (members.data ?? []).map((member) => member.userId)
+            }
+            membersMessage={
+              members.isError
+                ? members.error instanceof Error
+                  ? members.error.message
+                  : ROLE_MESSAGES.couldNotLoadMembers
+                : null
+            }
+            onMakePublic={publishQuestion.makePublic}
+            onPostComment={createComment.post}
+            onPostQuestion={createQuestion.post}
+            onRemovePassage={onRemovePassage}
+            onRetryComments={() => discussion.refetch()}
+            onRetryReactions={() => reactions.refetch()}
+            onSaveReactions={saveReactions.save}
+            passages={reader.passages}
+            questions={discussion.data?.questions ?? []}
+            reactions={{
+              counts: reactions.data?.counts ?? [],
+              own: reactions.data?.own ?? [],
+            }}
+            reactionsStatus={
+              reactions.isError
+                ? "error"
+                : reactions.data === undefined
+                  ? "loading"
+                  : "ready"
+            }
+            replies={discussion.data?.replies ?? []}
+            toolsVisible={toolsVisible}
+          />
+        ) : (
+          <View className="gap-xl">
+            {preface}
+            {reader.passages.map((passage, index) => (
+              <PassageView
+                divided={index > 0}
+                key={passage.id}
+                passage={passage}
+              />
+            ))}
+            {following}
+          </View>
+        )}
+      </ReaderFrame>
+      {reader.status === "published" && guides.shouldShow("join-session") ? (
+        <GuideDemo
+          onDone={() => {
+            guides.dismiss("join-session");
           }}
-          canRemove={canEdit && editing && !edits.isSaving}
-          comments={discussion.data?.comments ?? []}
-          commentsStatus={
-            discussion.isError
-              ? "error"
-              : discussion.data === undefined
-                ? "loading"
-                : "ready"
-          }
-          isPosting={createComment.isPosting || createQuestion.isPosting}
-          isPublishing={publishQuestion.isPublishing}
-          isSavingReactions={saveReactions.isSaving}
-          memberIds={
-            members.isPending
-              ? null
-              : (members.data ?? []).map((member) => member.userId)
-          }
-          membersMessage={
-            members.isError
-              ? members.error instanceof Error
-                ? members.error.message
-                : ROLE_MESSAGES.couldNotLoadMembers
-              : null
-          }
-          onMakePublic={publishQuestion.makePublic}
-          onPostComment={createComment.post}
-          onPostQuestion={createQuestion.post}
-          onRemovePassage={onRemovePassage}
-          onRetryComments={() => discussion.refetch()}
-          onRetryReactions={() => reactions.refetch()}
-          onSaveReactions={saveReactions.save}
-          passages={reader.passages}
-          questions={discussion.data?.questions ?? []}
-          reactions={{
-            counts: reactions.data?.counts ?? [],
-            own: reactions.data?.own ?? [],
-          }}
-          reactionsStatus={
-            reactions.isError
-              ? "error"
-              : reactions.data === undefined
-                ? "loading"
-                : "ready"
-          }
-          replies={discussion.data?.replies ?? []}
-          toolsVisible={toolsVisible}
+          steps={guideSteps("join-session")}
         />
-      ) : (
-        <View className="gap-xl">
-          {preface}
-          {reader.passages.map((passage, index) => (
-            <PassageView
-              divided={index > 0}
-              key={passage.id}
-              passage={passage}
-            />
-          ))}
-          {following}
-        </View>
-      )}
-    </ReaderFrame>
+      ) : null}
+    </>
   );
 }
 

@@ -11,9 +11,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../src/components/button";
-import { ScreenHeader } from "../../../../../src/components/screen-header";
 import { ComingSoonScreen } from "../../../../../src/components/coming-soon-screen";
+import { ScreenHeader } from "../../../../../src/components/screen-header";
 import { TextField } from "../../../../../src/components/text-field";
+import { Hint } from "../../../../../src/features/guides/hint";
 import {
   DRAFT_SESSION_MESSAGES,
   draftSaveFormMessage,
@@ -232,6 +233,7 @@ function DraftSessionForm({
 
   return (
     <AuthorFrame onBack={onBack} title="New session">
+      <Hint id="newSessionForm" />
       <TextField
         autoCapitalize="sentences"
         autoCorrect
