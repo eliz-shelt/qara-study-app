@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 
 /**
- * First screen after sign-in. Without this, Expo Router opens `practices`,
+ * First screen after sign-in. Without this, Expo Router opens `activity`,
  * the alphabetically first file in this group.
  */
 // Expo Router requires this export name.

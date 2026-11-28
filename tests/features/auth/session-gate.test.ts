@@ -12,7 +12,9 @@ describe("isSafeReturnPath", () => {
     "/studies/abc",
     "/studies/abc/sessions/def",
     "/studies/abc/sessions/def/facilitate",
+    "/activity",
     "/practices",
+    "/profile",
     "/join/ABC23XYZ",
   ])("accepts %s", (returnTo) => {
     expect(isSafeReturnPath(returnTo)).toBe(true);
@@ -128,7 +130,13 @@ describe("resolveGateDestination", () => {
   );
 
   it("keeps a signed-in user on app routes and the join route", () => {
-    for (const pathname of ["/studies", "/practices", "/join/ABC23XYZ"]) {
+    for (const pathname of [
+      "/studies",
+      "/practices",
+      "/activity",
+      "/profile",
+      "/join/ABC23XYZ",
+    ]) {
       expect(resolveGateDestination({ pathname, hasSession: true })).toBeNull();
     }
   });

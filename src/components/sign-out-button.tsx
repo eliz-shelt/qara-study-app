@@ -7,14 +7,14 @@ import { useHasSession } from "../features/auth/use-has-session";
 import { Button } from "./button";
 
 /**
- * Brown Sign Out control for the footer. Hidden until a session exists.
+ * Brown Sign Out control. Hidden until a session exists. Shown on Profile.
  */
 export function SignOutButton() {
   const hasSession = useHasSession();
   const { isSubmitting, submit } = useSignOut();
   const [message, setMessage] = useState<string | null>(null);
 
-  /** Ends the session. A failure stays in the footer. */
+  /** Ends the session. A failure stays on this screen. */
   function onSignOut(): void {
     setMessage(null);
     submit().catch(() => {

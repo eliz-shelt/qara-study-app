@@ -23,7 +23,7 @@ import {
 
 /**
  * Studies home at `/studies`. The list is the body. Create and Join sit apart
- * from it. Teens do not see Create. Sign out lives in the footer.
+ * from it. Teens do not see Create. Sign out lives on Profile.
  * The signed-in profile is not loaded here, so this screen does not show a name.
  */
 export default function StudiesScreen() {
