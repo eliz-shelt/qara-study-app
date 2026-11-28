@@ -1,6 +1,13 @@
 import { useRouter, type Href } from "expo-router";
-import { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  BackHandler,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -42,6 +49,11 @@ type FilterOption = {
 };
 
 /**
+ * Which filter menu is open. One menu is open at a time.
+ */
+type OpenFilter = "window" | "studies";
+
+/**
  * Activity at `/activity`. Comments and questions from the viewer's studies,
  * newest first, with a study filter and a time frame.
  */
@@ -52,6 +64,7 @@ export default function ActivityScreen() {
   const [windowId, setWindowId] = useState<ActivityWindowId>(
     DEFAULT_ACTIVITY_WINDOW_ID,
   );
+  const [openFilter, setOpenFilter] = useState<OpenFilter | null>(null);
   const studies = sortStudyMemberships(memberships.data ?? []);
   const selectedStudyId = studies.some((study) => study.id === studyId)
     ? studyId
@@ -101,17 +114,45 @@ export default function ActivityScreen() {
     });
   }
 
+  useEffect(() => {
+    if (openFilter === null || Platform.OS === "web") {
+      return;
+    }
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        setOpenFilter(null);
+        return true;
+      },
+    );
+    return () => {
+      subscription.remove();
+    };
+  }, [openFilter]);
+
   const loading = memberships.isPending || feed.isLoading;
   const failed = memberships.isError || feed.isError;
   const showEmpty = !loading && !failed && items.length === 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="relative flex-1 bg-background">
       <ScreenHeader title="Activity" />
-      <View className="w-full max-w-xl flex-row gap-sm self-center px-lg pb-sm">
+      <View
+        className="z-20 w-full max-w-xl flex-row gap-sm self-center px-lg pb-sm"
+        style={{ zIndex: 20 }}
+      >
         <FilterMenu
           label="Time frame"
-          onChange={setWindowId}
+          onChange={(value) => {
+            setWindowId(value);
+            setOpenFilter(null);
+          }}
+          onToggle={() => {
+            setOpenFilter((current) =>
+              current === "window" ? null : "window",
+            );
+          }}
+          open={openFilter === "window"}
           options={windowOptions}
           value={windowId}
         />
@@ -119,11 +160,29 @@ export default function ActivityScreen() {
           label="Studies"
           onChange={(value) => {
             setStudyId(value === ALL_STUDIES_VALUE ? null : value);
+            setOpenFilter(null);
           }}
+          onToggle={() => {
+            setOpenFilter((current) =>
+              current === "studies" ? null : "studies",
+            );
+          }}
+          open={openFilter === "studies"}
           options={studyOptions}
           value={selectedStudyId ?? ALL_STUDIES_VALUE}
         />
       </View>
+      {openFilter !== null ? (
+        <Pressable
+          accessibilityLabel="Close menu"
+          accessibilityRole="button"
+          className="absolute bottom-0 left-0 right-0 top-0 z-10"
+          style={{ zIndex: 10 }}
+          onPress={() => {
+            setOpenFilter(null);
+          }}
+        />
+      ) : null}
       <ScrollView
         className="flex-1"
         onScroll={onScroll}
@@ -181,43 +240,46 @@ function reportFeedError(error: unknown): void {
 }
 
 /**
- * A closed control that opens a list of choices. The current choice is the label.
+ * A control whose choices open directly underneath it.
  *
- * @param props - The menu name, choices, and current value.
+ * @param props - The menu name, choices, and whether it is open.
  * @param props.label - Accessibility name, such as Time frame or Studies.
  * @param props.value - The chosen value.
  * @param props.options - Choices in menu order.
- * @param props.onChange - Called with the chosen value. The menu then closes.
+ * @param props.open - True when the choice list is showing.
+ * @param props.onToggle - Opens this menu, or closes it when it is already open.
+ * @param props.onChange - Called with the chosen value.
  */
 function FilterMenu<Value extends string>({
   label,
   value,
   options,
+  open,
+  onToggle,
   onChange,
 }: {
   readonly label: string;
   readonly value: Value;
   readonly options: readonly (FilterOption & { readonly value: Value })[];
+  readonly open: boolean;
+  readonly onToggle: () => void;
   readonly onChange: (value: Value) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const selectedLabel =
     options.find((option) => option.value === value)?.label ??
     options[0]?.label ??
     label;
 
   return (
-    <View className="min-w-0 flex-1">
+    <View className="relative min-w-0 flex-1">
       <Pressable
         accessibilityLabel={
           selectedLabel ? `${label}, ${selectedLabel}` : label
         }
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        className="flex-row items-center justify-between rounded-md border border-line px-md py-md"
-        onPress={() => {
-          setOpen(true);
-        }}
+        className={`flex-row items-center justify-between border border-line bg-background px-md py-md ${open ? "rounded-t-md" : "rounded-md"}`}
+        onPress={onToggle}
       >
         <Text
           className="min-w-0 flex-1 text-body text-foreground"
@@ -225,57 +287,41 @@ function FilterMenu<Value extends string>({
         >
           {selectedLabel}
         </Text>
-        <Text className="text-body text-muted">▾</Text>
+        <Text className="text-body text-muted">{open ? "▴" : "▾"}</Text>
       </Pressable>
-      <Modal
-        animationType="none"
-        onRequestClose={() => {
-          setOpen(false);
-        }}
-        transparent
-        visible={open}
-      >
-        <View className="flex-1 justify-center px-lg">
-          <Pressable
-            accessibilityLabel={`Close ${label}`}
-            className="absolute bottom-0 left-0 right-0 top-0 bg-overlay"
-            onPress={() => {
-              setOpen(false);
-            }}
-          />
-          <View className="relative z-10 max-h-64 overflow-hidden rounded-md bg-background">
-            <ScrollView>
-              {options.map((option) => {
-                const selected = option.value === value;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
+      {open ? (
+        <View
+          className="absolute left-0 right-0 z-20 max-h-64 overflow-hidden rounded-b-md border-x border-b border-line bg-background"
+          style={{ top: "100%" }}
+        >
+          <ScrollView>
+            {options.map((option) => {
+              const selected = option.value === value;
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  className={selected ? "bg-accent px-md py-md" : "px-md py-md"}
+                  key={option.value}
+                  onPress={() => {
+                    onChange(option.value);
+                  }}
+                >
+                  <Text
                     className={
-                      selected ? "bg-accent px-md py-md" : "px-md py-md"
+                      selected
+                        ? "text-body text-accent-foreground"
+                        : "text-body text-foreground"
                     }
-                    key={option.value}
-                    onPress={() => {
-                      onChange(option.value);
-                      setOpen(false);
-                    }}
                   >
-                    <Text
-                      className={
-                        selected
-                          ? "text-body text-accent-foreground"
-                          : "text-body text-foreground"
-                      }
-                    >
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
-      </Modal>
+      ) : null}
     </View>
   );
 }
