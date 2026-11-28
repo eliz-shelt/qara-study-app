@@ -4,6 +4,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useHasSession } from "../features/auth/use-has-session";
 import { AppNav } from "./app-nav";
 
+/**
+ * Circle around the centered footer mark. Half of it sits above the bar's top line.
+ * `h-16` is a little larger than the plain footer mark (`h-10`).
+ */
+const NAV_MARK_CLASS = "h-16 w-16";
+
 const LOGO = require("../../assets/qara-logo.png") as number;
 
 /**
@@ -13,6 +19,7 @@ const LOGO = require("../../assets/qara-logo.png") as number;
 const MARK_CLASS = {
   arrival: "h-40 w-40 self-center",
   footer: "h-10 w-10 self-center",
+  nav: "h-12 w-12",
 } as const;
 
 /**
@@ -20,7 +27,7 @@ const MARK_CLASS = {
  * so this image is not announced again.
  *
  * @param props - Which size to draw.
- * @param props.size - `arrival` or `footer`.
+ * @param props.size - `arrival`, `footer`, or the larger `nav` circle.
  */
 export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
   return (
@@ -38,8 +45,9 @@ export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
 }
 
 /**
- * Small tree above the home indicator. While a session exists, the bottom
- * menu sits beside it. One instance sits under the root navigator.
+ * Small tree above the home indicator. While a session exists, the menu
+ * fills the bar and the tree sits in a circle on the top line, halfway above it.
+ * One instance sits under the root navigator.
  */
 export function QaraMarkFooter() {
   const hasSession = useHasSession();
@@ -53,10 +61,24 @@ export function QaraMarkFooter() {
   }
 
   return (
-    <SafeAreaView className="bg-background px-lg pb-sm" edges={["bottom"]}>
-      <View className="flex-row items-center gap-sm border-t border-line pt-sm">
-        <AppNav />
-        <QaraMark size="footer" />
+    <SafeAreaView
+      className="z-10 overflow-visible bg-background"
+      edges={["bottom"]}
+    >
+      <View className="relative overflow-visible border-t border-line">
+        <View
+          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2"
+          pointerEvents="none"
+        >
+          <View
+            className={`${NAV_MARK_CLASS} items-center justify-center rounded-full border border-line bg-background`}
+          >
+            <QaraMark size="nav" />
+          </View>
+        </View>
+        <View className="px-lg pb-sm">
+          <AppNav />
+        </View>
       </View>
     </SafeAreaView>
   );
