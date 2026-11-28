@@ -7,9 +7,10 @@ import {
 } from "../features/navigation/model/app-nav";
 
 /**
- * Width of the hole under the centered mark. Matches the circle in the footer.
+ * Width of the hole under the centered mark. Wider than the circle so the
+ * labels do not sit on the ring.
  */
-const APP_NAV_MARK_SLOT_CLASS = "w-16 shrink-0";
+const APP_NAV_MARK_SLOT_CLASS = "w-28 shrink-0";
 
 const NAV_MIDPOINT = Math.ceil(APP_NAV_ITEMS.length / 2);
 
@@ -64,14 +65,14 @@ function NavGroup({
             accessibilityLabel={item.label}
             accessibilityRole="link"
             accessibilityState={{ selected }}
-            className="min-w-0 flex-1 items-center justify-center px-sm py-md"
+            className="min-w-0 flex-1 items-center justify-center px-xs py-md sm:px-sm"
             key={item.id}
             onPress={() => {
               onOpen(item.path);
             }}
           >
             <Text
-              className={`text-center text-body ${selected ? "text-accent underline" : "text-foreground"}`}
+              className={`text-center text-caption sm:text-body ${selected ? "text-accent underline" : "text-foreground"}`}
             >
               {item.label}
             </Text>

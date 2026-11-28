@@ -5,10 +5,11 @@ import { useHasSession } from "../features/auth/use-has-session";
 import { AppNav } from "./app-nav";
 
 /**
- * Circle around the centered footer mark. Half of it sits above the bar's top line.
- * `h-16` is a little larger than the plain footer mark (`h-10`).
+ * Circle around the centered footer mark. Its center is the bar's top line,
+ * so half the circle stands above the menu. Sized to the larger ring from
+ * the layout sketch: about 7rem across, with the tree inset inside it.
  */
-const NAV_MARK_CLASS = "h-16 w-16";
+const NAV_MARK_CLASS = "h-28 w-28";
 
 const LOGO = require("../../assets/qara-logo.png") as number;
 
@@ -76,7 +77,7 @@ export function QaraMarkFooter() {
             <QaraMark size="nav" />
           </View>
         </View>
-        <View className="px-lg pb-sm">
+        <View className="px-sm pb-sm sm:px-lg">
           <AppNav />
         </View>
       </View>
