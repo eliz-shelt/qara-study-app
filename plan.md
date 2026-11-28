@@ -996,7 +996,7 @@ After Verify, mark the step `- [~]` and stop.
 
 ### 7.11a Activity
 
-- [ ]
+- [~]
 - Depends: 7.11. Human: no. Model: Grok 4.7.
 - Screen contract:
   ```text
