@@ -5,9 +5,9 @@ import { useHasSession } from "../features/auth/use-has-session";
 import { AppNav } from "./app-nav";
 
 /**
- * Circle around the centered footer mark. Its center is the bar's top line,
- * so half the circle stands above the menu. Sized to the larger ring from
- * the layout sketch: about 7rem across, with the tree inset inside it.
+ * Circle around the centered footer mark. Its center is the bar's top line.
+ * Only the upper arc is drawn; the outline below that line is clipped.
+ * Sized to the larger ring from the layout sketch, about 7rem across.
  */
 const NAV_MARK_CLASS = "h-28 w-28";
 
@@ -72,8 +72,16 @@ export function QaraMarkFooter() {
           pointerEvents="none"
         >
           <View
-            className={`${NAV_MARK_CLASS} items-center justify-center rounded-full border border-line bg-background`}
+            className={`relative ${NAV_MARK_CLASS} items-center justify-center`}
           >
+            <View
+              className="absolute inset-x-0 top-0 h-1/2 overflow-hidden"
+              pointerEvents="none"
+            >
+              <View
+                className={`${NAV_MARK_CLASS} rounded-full border border-line bg-background`}
+              />
+            </View>
             <QaraMark size="nav" />
           </View>
         </View>
