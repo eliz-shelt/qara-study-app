@@ -57,7 +57,7 @@ A step that names two models splits at the database tests. The first model stops
 ```text
 app/                      Expo Router screens
 src/components/           shared UI only after a second use
-src/features/             auth, studies, sessions, interaction, facilitate
+src/features/             auth, studies, sessions, interaction, facilitate, activity
 src/lib/                  supabase client, age, validation, bible (re-export)
 supabase/migrations/      one concern per migration
 supabase/functions/       fetch-passage, send-invite, draft-discussion-plan, _shared (schemas, bible, discussion prompt)
@@ -836,7 +836,7 @@ Use one local password for all three. Do not commit it.
 
 One existing screen per step. The screen contract in [`docs/ui-principles.md`](docs/ui-principles.md) goes in the step summary before editing. Voice and visual values come from [`docs/brand-principles.md`](docs/brand-principles.md).
 
-Routes, permissions, and what each control does stay as they are. This pass changes place, hierarchy, and words. Logo, reaction icons, and the two typeface families wait until Elizabeth supplies them. No new library.
+7.11a is the next step. It fills `/activity`, which the menu already opens, and it adds the feed below. Every other step in this phase leaves routes, permissions, and behavior as they are and only changes place, hierarchy, and words. Logo, reaction icons, and the two typeface families wait until Elizabeth supplies them. No new library.
 
 After Verify, mark the step `- [~]` and stop.
 
@@ -993,6 +993,40 @@ After Verify, mark the step `- [~]` and stop.
   4. A leader sees Prepare discussion and, on a draft, Publish. A member sees neither.
   5. Large text still shows the title, Back, and the primary action. Phone and a wide window show the same destinations.
 - Done: the session is a passage a person can read, with tools that can step out of the way.
+
+### 7.11a Activity
+
+- [~]
+- Depends: 7.11. Human: no. Model: Grok 4.7.
+- Screen contract:
+  ```text
+  Job:        See recent comments and questions from the studies you belong to.
+  Who:        member, teen, or leader
+  Place:      title = Activity; no Back. The menu leaves this screen.
+  Primary:    open a comment or question in its session
+  Responses:  none. This screen does not compose.
+              Hidden for this role: another person's private question, unless the viewer leads that study
+  States:     loading — "Loading activity…"
+              empty — "Nothing's here yet."
+              error — "Could not load activity. Try again."
+              denied — a signed-out person does not reach this screen
+              success — the list shows the newest matching comments and questions
+  Words:      Activity, All studies, 1 day, 7 days, 30 days, 3 months, Comment, Question, Private question, Former member, Try again
+  ```
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Requirements: `/activity` replaces the Coming soon stub. It lists public comments and public questions on published sessions in studies the viewer belongs to, each with the verse it was posted on. A private question is included for a leader of that study, and for the person who asked it. Another member does not see it. Replies, reactions, and deleted posts are not listed. The viewer can limit the list to one study. All studies is the default. The time frame choices are 1 day, 7 days, 30 days, and 3 months, counted as 1, 7, 30, and 90 days. The default is 7 days. The list is newest first. The first page is the most recent 100 items inside that window. If the window has more than 100, scrolling to the end of the list loads the next 100 from the same window, and does not add anything older than the window. Changing the study or the time frame starts the list over. Each row shows the kind, the words, the author's display name, the verse, the session title, and the study name. A missing author is "Former member." A private question is labeled Private question. Opening a row opens that session.
+- Do: keep the screen contract above, then replace the body of `app/(app)/activity.tsx`. Put the window, the study filter, the page size, and who may see a private question in `src/features/activity/model`, with unit tests in `tests/features/activity/`. Read posts through the caller's existing `posts` SELECT policy. Use the citation helper already used on the session for the verse. A span that crosses verses shows the span. Use `ScreenHeader` with the title Activity and no Back. Keep the study and time-frame controls above the scrolling list, as two menus that open under the control: the time frame on the left and the studies on the right.
+- Do not: a new table, index, policy, or RPC. If the paged feed cannot be read with the caller's grants, stop and propose the query. Do not migrate. Do not list replies or reactions. Do not change who can read a private question. Do not add a date picker, a window shorter than 1 day, or a window longer than 3 months. Do not add a feed library. Do not compose, record, or reply from this screen. Do not change the menu.
+- Verify:
+  1. `npm test` covers the feed rules: public comments and questions inside the window, the study filter, newest first, a page of 100, a next page that stays inside the window, a private question visible to its asker and to a leader of that study, and hidden from another member.
+  2. Signed in as a member, Activity shows public comments and questions from the last 7 days across that person's studies. Each row names the verse. Another member's private question is absent.
+  3. Choosing one study, or 1 day, 30 days, or 3 months, replaces the list. All studies and 7 days are selected when the screen opens.
+  4. When the window has more than 100 items, the first screen shows 100. Scrolling to the end loads more from that window and does not show anything older than the window.
+  5. A leader sees private questions for sessions they lead, labeled Private question. A private question from a study where that person is only a member stays hidden, except one they asked.
+  6. Opening a row opens that session. An empty window says "Nothing's here yet." A failed load says "Could not load activity. Try again."
+  7. Phone and a wide window show the same filters and the same list.
+- Done: Activity is a feed of the comments and questions this person is allowed to read.
 
 ### 7.12 Prepare discussion
 
