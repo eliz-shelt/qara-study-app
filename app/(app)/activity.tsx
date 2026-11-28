@@ -1,6 +1,6 @@
 import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -27,6 +27,21 @@ import { sortStudyMemberships } from "../../src/features/studies/model/study-mem
 const LOAD_MORE_DISTANCE = 80;
 
 /**
+ * Menu value for every study the viewer belongs to.
+ */
+const ALL_STUDIES_VALUE = "all";
+
+/**
+ * One choice in a filter menu.
+ */
+type FilterOption = {
+  /** Stored value. */
+  readonly value: string;
+  /** Label shown in the menu and, when chosen, on the closed control. */
+  readonly label: string;
+};
+
+/**
  * Activity at `/activity`. Comments and questions from the viewer's studies,
  * newest first, with a study filter and a time frame.
  */
@@ -41,6 +56,14 @@ export default function ActivityScreen() {
   const selectedStudyId = studies.some((study) => study.id === studyId)
     ? studyId
     : null;
+  const studyOptions = [
+    { value: ALL_STUDIES_VALUE, label: ALL_STUDIES_LABEL },
+    ...studies.map((study) => ({ value: study.id, label: study.name })),
+  ];
+  const windowOptions = ACTIVITY_WINDOWS.map((window) => ({
+    value: window.id,
+    label: window.label,
+  }));
   const feed = useActivityFeed(selectedStudyId, windowId);
   const items = feed.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -85,38 +108,21 @@ export default function ActivityScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <ScreenHeader title="Activity" />
-      <View className="w-full max-w-xl self-center px-lg">
-        <View className="flex-row flex-wrap">
-          <FilterChoice
-            label={ALL_STUDIES_LABEL}
-            onPress={() => {
-              setStudyId(null);
-            }}
-            selected={selectedStudyId === null}
-          />
-          {studies.map((study) => (
-            <FilterChoice
-              key={study.id}
-              label={study.name}
-              onPress={() => {
-                setStudyId(study.id);
-              }}
-              selected={selectedStudyId === study.id}
-            />
-          ))}
-        </View>
-        <View className="flex-row flex-wrap">
-          {ACTIVITY_WINDOWS.map((window) => (
-            <FilterChoice
-              key={window.id}
-              label={window.label}
-              onPress={() => {
-                setWindowId(window.id);
-              }}
-              selected={windowId === window.id}
-            />
-          ))}
-        </View>
+      <View className="w-full max-w-xl flex-row gap-sm self-center px-lg pb-sm">
+        <FilterMenu
+          label="Time frame"
+          onChange={setWindowId}
+          options={windowOptions}
+          value={windowId}
+        />
+        <FilterMenu
+          label="Studies"
+          onChange={(value) => {
+            setStudyId(value === ALL_STUDIES_VALUE ? null : value);
+          }}
+          options={studyOptions}
+          value={selectedStudyId ?? ALL_STUDIES_VALUE}
+        />
       </View>
       <ScrollView
         className="flex-1"
@@ -175,33 +181,102 @@ function reportFeedError(error: unknown): void {
 }
 
 /**
- * One study or time-frame choice. The selected choice is underlined as well as colored.
+ * A closed control that opens a list of choices. The current choice is the label.
+ *
+ * @param props - The menu name, choices, and current value.
+ * @param props.label - Accessibility name, such as Time frame or Studies.
+ * @param props.value - The chosen value.
+ * @param props.options - Choices in menu order.
+ * @param props.onChange - Called with the chosen value. The menu then closes.
  */
-function FilterChoice({
+function FilterMenu<Value extends string>({
   label,
-  selected,
-  onPress,
+  value,
+  options,
+  onChange,
 }: {
-  /** Visible label. */
   readonly label: string;
-  /** True when this choice is the current filter. */
-  readonly selected: boolean;
-  /** Selects this choice. */
-  readonly onPress: () => void;
+  readonly value: Value;
+  readonly options: readonly (FilterOption & { readonly value: Value })[];
+  readonly onChange: (value: Value) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const selectedLabel =
+    options.find((option) => option.value === value)?.label ??
+    options[0]?.label ??
+    label;
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      className="justify-center px-sm py-md"
-      onPress={onPress}
-    >
-      <Text
-        className={`text-body ${selected ? "text-accent underline" : "text-foreground"}`}
+    <View className="min-w-0 flex-1">
+      <Pressable
+        accessibilityLabel={
+          selectedLabel ? `${label}, ${selectedLabel}` : label
+        }
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        className="flex-row items-center justify-between rounded-md border border-line px-md py-md"
+        onPress={() => {
+          setOpen(true);
+        }}
       >
-        {label}
-      </Text>
-    </Pressable>
+        <Text
+          className="min-w-0 flex-1 text-body text-foreground"
+          numberOfLines={1}
+        >
+          {selectedLabel}
+        </Text>
+        <Text className="text-body text-muted">▾</Text>
+      </Pressable>
+      <Modal
+        animationType="none"
+        onRequestClose={() => {
+          setOpen(false);
+        }}
+        transparent
+        visible={open}
+      >
+        <View className="flex-1 justify-center px-lg">
+          <Pressable
+            accessibilityLabel={`Close ${label}`}
+            className="absolute bottom-0 left-0 right-0 top-0 bg-overlay"
+            onPress={() => {
+              setOpen(false);
+            }}
+          />
+          <View className="relative z-10 max-h-64 overflow-hidden rounded-md bg-background">
+            <ScrollView>
+              {options.map((option) => {
+                const selected = option.value === value;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    className={
+                      selected ? "bg-accent px-md py-md" : "px-md py-md"
+                    }
+                    key={option.value}
+                    onPress={() => {
+                      onChange(option.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <Text
+                      className={
+                        selected
+                          ? "text-body text-accent-foreground"
+                          : "text-body text-foreground"
+                      }
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
