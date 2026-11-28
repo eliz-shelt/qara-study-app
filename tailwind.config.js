@@ -61,6 +61,12 @@ module.exports = {
         lg: "var(--space-lg)",
         xl: "var(--space-xl)",
       },
+      width: {
+        "nav-mark": "var(--size-nav-mark)",
+      },
+      height: {
+        "nav-mark": "var(--size-nav-mark)",
+      },
       borderRadius: {
         sm: "var(--radius-sm)",
         md: "var(--radius-md)",

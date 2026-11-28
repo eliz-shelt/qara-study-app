@@ -20,7 +20,7 @@ const LOGO = require("../../assets/qara-logo.png") as number;
 const MARK_CLASS = {
   arrival: "h-40 w-40 self-center",
   footer: "h-10 w-10 self-center",
-  nav: "h-12 w-12",
+  nav: "h-nav-mark w-nav-mark",
 } as const;
 
 /**
