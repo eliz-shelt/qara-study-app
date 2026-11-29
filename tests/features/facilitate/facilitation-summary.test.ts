@@ -168,10 +168,11 @@ describe("describeFacilitation", () => {
     ]);
   });
 
-  it("names a verse with no response and skips one that has a private question", () => {
-    expect(lines(copy, FACILITATION_SECTIONS.quiet)).toEqual([
-      "John 1:2 has no comments, questions, or reactions.",
-    ]);
+  it("does not list verses that have no response", () => {
+    expect(text).not.toMatch(/no comments, questions, or reactions/);
+    expect(copy.sections.map((section) => section.title)).not.toContain(
+      "Verses with no response",
+    );
   });
 });
 

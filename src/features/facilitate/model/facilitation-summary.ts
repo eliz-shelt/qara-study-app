@@ -21,7 +21,6 @@ export const FACILITATION_MESSAGES = {
   noPublicQuestions: "There are no public questions.",
   noPrivate: "There are no private questions.",
   noPublicItems: "No public comments or questions.",
-  noQuiet: "Every verse in the passage has a comment, question, or reaction.",
   stillInStudy: "This asker is still in the study.",
   leftStudy: "This asker is no longer in the study.",
 } as const;
@@ -34,7 +33,6 @@ export const FACILITATION_SECTIONS = {
   unanswered: "Unanswered public questions",
   privateQuestions: "Private questions",
   participation: "Who has posted",
-  quiet: "Verses with no response",
   publicItems: "Public comments and questions",
 } as const;
 
@@ -269,10 +267,6 @@ export function describeFacilitation(
         ],
       },
       {
-        title: FACILITATION_SECTIONS.quiet,
-        lines: quietLines(summary),
-      },
-      {
         title: FACILITATION_SECTIONS.publicItems,
         lines: publicLines(summary.publicItems),
       },
@@ -387,31 +381,6 @@ function participationLine(
       ? "no one"
       : members.map((member) => member.displayName).join(", ");
   return `${label}: ${names}.`;
-}
-
-/**
- * Verses with no public comment, public question, reaction, or private question.
- *
- * @param summary - Parsed summary.
- * @returns The quiet section.
- */
-function quietLines(summary: FacilitationSummary): readonly string[] {
-  const quiet = summary.verses.filter(
-    (verse) =>
-      verse.commentCount === 0 &&
-      verse.questionCount === 0 &&
-      verse.reactionCount === 0 &&
-      !summary.privateQuestions.some((question) =>
-        covers(question.startRef, question.endRef, verse.verseRef),
-      ),
-  );
-  if (quiet.length === 0) {
-    return [FACILITATION_MESSAGES.noQuiet];
-  }
-  return quiet.map(
-    (verse) =>
-      `${formatVerseCitation(verse.verseRef)} has no comments, questions, or reactions.`,
-  );
 }
 
 /**
@@ -565,16 +534,6 @@ function publicQuestions(
   return summary.publicItems.flatMap((group) =>
     group.posts.filter((post) => post.kind === "question"),
   );
-}
-
-/**
- * @param startRef - First verse of an anchor.
- * @param endRef - Last verse of an anchor.
- * @param verseRef - A verse to test.
- * @returns Whether the anchor covers that verse.
- */
-function covers(startRef: number, endRef: number, verseRef: number): boolean {
-  return verseRef >= startRef && verseRef <= endRef;
 }
 
 /**

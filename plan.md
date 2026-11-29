@@ -1038,7 +1038,7 @@ After Verify, mark the step `- [~]` and stop.
 - Do: state the screen contract, then edit `facilitate.tsx` and the labels it shows. Use `screen-header`. Replace the word Facilitate with Prepare discussion. Keep the evidence groups in plain language. Use brand error lines. Update tests that assert the old label.
 - Do not: scores, ranks, or a stored draft. Do not show the screen to a member.
 - Verify:
-  1. A leader can name a confusing verse, a loved verse, and a silent stretch, and can request a draft.
+  1. A leader can name a confusing verse and a loved verse, and can request a draft. The screen does not list every verse that has no response.
   2. Back opens the session.
   3. A member cannot open the screen.
 - Done: the leader screen reads as help preparing the conversation.
