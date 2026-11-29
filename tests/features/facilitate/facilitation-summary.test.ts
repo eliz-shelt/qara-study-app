@@ -2,6 +2,7 @@ import { encodeVerseRef } from "../../../src/lib/bible";
 import {
   canOpenFacilitation,
   describeFacilitation,
+  FACILITATION_MESSAGES,
   FACILITATION_SECTIONS,
   parseFacilitationSummary,
 } from "../../../src/features/facilitate/model/facilitation-summary";
@@ -125,6 +126,12 @@ function lines(copy: FacilitationCopy, title: string): readonly string[] {
   return copy.sections.find((section) => section.title === title)?.lines ?? [];
 }
 
+describe("FACILITATION_MESSAGES", () => {
+  it("names the way back to the session", () => {
+    expect(FACILITATION_MESSAGES.backToSession).toBe("Back to session");
+  });
+});
+
 describe("canOpenFacilitation", () => {
   it("opens for a leader or an admin and not for a member", () => {
     expect(canOpenFacilitation("leader")).toBe(true);
@@ -141,6 +148,7 @@ describe("describeFacilitation", () => {
   const text = copy.sections.flatMap((section) => section.lines).join(" ");
 
   it("names the verse with the strongest confusion and does not rank a person", () => {
+    expect(FACILITATION_SECTIONS.feeling).toBe("Reactions");
     const feeling = lines(copy, FACILITATION_SECTIONS.feeling);
     expect(feeling[0]).toBe(
       "The strongest confusion or hard feeling is on John 1:1: 2 Confused, 1 Happy.",
@@ -168,10 +176,21 @@ describe("describeFacilitation", () => {
     ]);
   });
 
-  it("names a verse with no response and skips one that has a private question", () => {
-    expect(lines(copy, FACILITATION_SECTIONS.quiet)).toEqual([
-      "John 1:2 has no comments, questions, or reactions.",
+  it("puts who has posted after the public comments", () => {
+    expect(copy.sections.map((section) => section.title)).toEqual([
+      "Reactions",
+      "Unanswered public questions",
+      "Private questions",
+      "Public comments and questions",
+      "Who has posted",
     ]);
+  });
+
+  it("does not list verses that have no response", () => {
+    expect(text).not.toMatch(/no comments, questions, or reactions/);
+    expect(copy.sections.map((section) => section.title)).not.toContain(
+      "Verses with no response",
+    );
   });
 });
 

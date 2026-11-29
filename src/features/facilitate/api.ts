@@ -4,6 +4,7 @@ import { getSupabase } from "../../lib/supabase";
 import {
   discussionPlanFailureMessage,
   discussionPlanObjectPath,
+  discussionPlanReplacesFile,
   discussionPlanStoredPath,
   readDraftBlob,
   DISCUSSION_PLAN_MESSAGES,
@@ -177,7 +178,8 @@ export async function readSharedDiscussionPlan(
 }
 
 /**
- * Replaces the study's shared draft. The model is not called here.
+ * Stores the study's shared draft. The first save inserts the file, and a
+ * later save replaces it. The model is not called here.
  *
  * @param studyId - Study that owns the session.
  * @param sessionId - Published session.
@@ -208,7 +210,7 @@ export async function saveSharedDiscussionPlan(
     .storage.from(DISCUSSION_PLAN_BUCKET)
     .upload(path, text, {
       contentType: DISCUSSION_PLAN_MIME,
-      upsert: true,
+      upsert: discussionPlanReplacesFile(existing.data !== null),
     });
   if (uploaded.error) {
     return false;

@@ -17,7 +17,9 @@ export function FacilitationView({
     <View className="gap-lg">
       {copy.sections.map((section) => (
         <View className="gap-sm" key={section.title}>
-          <Text className="text-body text-foreground">{section.title}</Text>
+          <Text className="text-body font-bold text-foreground">
+            {section.title}
+          </Text>
           {section.lines.map((line, index) => (
             <Text
               className="text-body text-foreground"

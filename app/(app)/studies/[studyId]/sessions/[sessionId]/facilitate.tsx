@@ -235,7 +235,10 @@ function FacilitateFrame({
       <ScreenHeader title="Facilitate" />
       <ScrollView className="flex-1">
         <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
-          <Button label="Session" onPress={onBack} />
+          <Button
+            label={FACILITATION_MESSAGES.backToSession}
+            onPress={onBack}
+          />
           {children}
         </View>
       </ScrollView>
