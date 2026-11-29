@@ -329,8 +329,13 @@ export function PublishedPassageList({
               retryMessage={retryMessage}
             />
           ) : null}
-          {passages.map((passage) => (
-            <View className="gap-lg" key={passage.id}>
+          {passages.map((passage, index) => (
+            <View
+              className={
+                index > 0 ? "gap-lg border-t border-line pt-lg" : "gap-lg"
+              }
+              key={passage.id}
+            >
               <AnchoredPassage
                 interactive={toolsVisible}
                 onSelectVerse={onSelectVerse}

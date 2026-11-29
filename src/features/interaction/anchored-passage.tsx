@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { decodeVerseRef } from "../../lib/bible";
+import { PassageHeading } from "../sessions/passage-heading";
 import { superscriptVerseNumber } from "../sessions/model/session-reader";
 import type {
   ReaderPassage,
@@ -26,7 +27,7 @@ export function AnchoredPassage({
 }) {
   return (
     <View className="gap-lg">
-      <Text className="text-body text-foreground">{passage.label}</Text>
+      <PassageHeading label={passage.label} />
       {passage.verses.map((verse, index) => {
         const parts = decodeVerseRef(verse.verseRef);
         const showChapter = chapterChanged(
