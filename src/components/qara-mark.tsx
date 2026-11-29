@@ -11,10 +11,10 @@ import { AppNav } from "./app-nav";
 const NAV_MARK_CLASS = "h-nav-ring w-nav-ring";
 
 /**
- * Inset for the page above the bar. The ring is centered on the line, so this
- * is its upper half. The line stays put; page content ends at the top of the arc.
+ * Inset for the page above the bar on a wide screen. The ring is centered on
+ * the line, so this is its upper half. A phone has no rising ring.
  */
-export const NAV_RING_CLEARANCE_CLASS = "pb-nav-ring-rise";
+export const NAV_RING_CLEARANCE_CLASS = "sm:pb-nav-ring-rise";
 
 const LOGO = require("../../assets/qara-logo.png") as number;
 
@@ -52,9 +52,10 @@ export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
 
 /**
  * Small tree above the home indicator. While a session exists, the menu
- * fills the bar and the tree sits in a circle on the top line, halfway above it.
- * The page above this footer is inset by {@link NAV_RING_CLEARANCE_CLASS} so
- * that upper half does not cover the screen. One instance sits under the root navigator.
+ * fills the bar. On a wide screen the tree sits in a circle on the top line,
+ * halfway above it, and the page is inset by {@link NAV_RING_CLEARANCE_CLASS}.
+ * On a phone the tree stays inside the bar so the labels keep the width.
+ * One instance sits under the root navigator.
  */
 export function QaraMarkFooter() {
   const hasSession = useHasSession();
@@ -73,8 +74,11 @@ export function QaraMarkFooter() {
       edges={["bottom"]}
     >
       <View className="relative overflow-visible border-t border-line">
+        <View className="items-center pt-sm sm:hidden">
+          <QaraMark size="footer" />
+        </View>
         <View
-          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2"
+          className="absolute left-1/2 top-0 z-10 hidden -translate-x-1/2 -translate-y-1/2 sm:flex"
           pointerEvents="none"
         >
           <View

@@ -65,3 +65,13 @@
 .text-caption {
   font-family: var(--font-family);
 }
+
+/*
+ * A phone browser's layout viewport is taller than the visible screen.
+ * Height 100% parks the bottom menu under the toolbar. 100dvh stays in view.
+ */
+html,
+body,
+#root {
+  height: 100dvh;
+}

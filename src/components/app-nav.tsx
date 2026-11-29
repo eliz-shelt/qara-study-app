@@ -7,17 +7,19 @@ import {
 } from "../features/navigation/model/app-nav";
 
 /**
- * Width of the hole under the centered mark. Matches the ring so the
- * labels sit beside it.
+ * Hole under the centered mark on a wide screen. A phone hides it so the
+ * four labels share the width. Profile is the last label, and it is where
+ * Sign out lives.
  */
-const APP_NAV_MARK_SLOT_CLASS = "w-nav-ring shrink-0";
+const APP_NAV_MARK_SLOT_CLASS = "hidden w-nav-ring shrink-0 sm:flex";
 
 const NAV_MIDPOINT = Math.ceil(APP_NAV_ITEMS.length / 2);
 
 /**
  * Signed-in menu for Studies, Practices, Activity, and Profile.
  * The current destination is underlined as well as colored.
- * A gap in the middle leaves room for the mark.
+ * On a wide screen a gap in the middle leaves room for the mark.
+ * On a phone the four labels share the bar.
  */
 export function AppNav() {
   const pathname = usePathname();
@@ -35,7 +37,7 @@ export function AppNav() {
   return (
     <View
       accessibilityLabel="Main"
-      className="min-w-0 flex-1 flex-row items-center"
+      className="w-full min-w-0 flex-row items-center"
     >
       <NavGroup activeId={activeId} items={leading} onOpen={openItem} />
       <View className={APP_NAV_MARK_SLOT_CLASS} />
@@ -73,6 +75,7 @@ function NavGroup({
           >
             <Text
               className={`text-center text-caption sm:text-body ${selected ? "text-accent underline" : "text-foreground"}`}
+              numberOfLines={1}
             >
               {item.label}
             </Text>
