@@ -63,6 +63,18 @@ export function discussionPlanActionLabel(
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
+ * The first save inserts the file. A later save replaces it.
+ * Storage can replace a file only when the leader can already read it,
+ * and that read is allowed only after the draft row exists.
+ *
+ * @param hasSavedRow - A discussion plan row is already stored for this session.
+ * @returns Whether the upload should overwrite the existing file.
+ */
+export function discussionPlanReplacesFile(hasSavedRow: boolean): boolean {
+  return hasSavedRow;
+}
+
+/**
  * Storage object name for the one draft a session's leaders share.
  * Ids are lowercased so the path matches the database helper.
  *

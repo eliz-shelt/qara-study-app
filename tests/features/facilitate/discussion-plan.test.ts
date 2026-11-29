@@ -9,6 +9,7 @@ import {
   discussionPlanActionLabel,
   discussionPlanFailureMessage,
   discussionPlanObjectPath,
+  discussionPlanReplacesFile,
   discussionPlanStoredPath,
   readDraftBlob,
   discussionPlanProviderCode,
@@ -303,6 +304,11 @@ describe("shared discussion plan", () => {
     expect(discussionPlanActionLabel(true, true)).toBe(
       "Regenerating the discussion draft…",
     );
+  });
+
+  it("inserts the first draft and replaces one that is already saved", () => {
+    expect(discussionPlanReplacesFile(false)).toBe(false);
+    expect(discussionPlanReplacesFile(true)).toBe(true);
   });
 
   it("names the one file every leader of the study shares", () => {
