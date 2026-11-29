@@ -32,8 +32,8 @@ export const FACILITATION_SECTIONS = {
   feeling: "Reactions",
   unanswered: "Unanswered public questions",
   privateQuestions: "Private questions",
-  participation: "Who has posted",
   publicItems: "Public comments and questions",
+  participation: "Who has posted",
 } as const;
 
 const HARD_FEELING: readonly ReactionType[] = ["confused", "sad", "angry"];
@@ -254,6 +254,10 @@ export function describeFacilitation(
         lines: privateLines(summary.privateQuestions),
       },
       {
+        title: FACILITATION_SECTIONS.publicItems,
+        lines: publicLines(summary.publicItems),
+      },
+      {
         title: FACILITATION_SECTIONS.participation,
         lines: [
           participationLine(
@@ -265,10 +269,6 @@ export function describeFacilitation(
             summary.membersWithoutPosts,
           ),
         ],
-      },
-      {
-        title: FACILITATION_SECTIONS.publicItems,
-        lines: publicLines(summary.publicItems),
       },
     ],
   };

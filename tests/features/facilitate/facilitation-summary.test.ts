@@ -169,6 +169,16 @@ describe("describeFacilitation", () => {
     ]);
   });
 
+  it("puts who has posted after the public comments", () => {
+    expect(copy.sections.map((section) => section.title)).toEqual([
+      "Reactions",
+      "Unanswered public questions",
+      "Private questions",
+      "Public comments and questions",
+      "Who has posted",
+    ]);
+  });
+
   it("does not list verses that have no response", () => {
     expect(text).not.toMatch(/no comments, questions, or reactions/);
     expect(copy.sections.map((section) => section.title)).not.toContain(
