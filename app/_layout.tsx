@@ -14,6 +14,7 @@ import { useHasSession } from "../src/features/auth/use-has-session";
 import { OPEN_SANS } from "../src/lib/open-sans";
 import { createQueryClient } from "../src/lib/query-client";
 import { supabaseEnvError } from "../src/lib/supabase-env";
+import { useVisibleAppHeight } from "../src/lib/use-visible-app-height";
 
 /**
  * Startup failure. Shown before the session gate.
@@ -43,14 +44,16 @@ function StartupMessage({
 }
 
 /**
- * Page column and footer. While signed in, the page ends at the top of the
- * nav ring so the arc does not cover the last controls. The bar line stays put.
+ * Page column and footer. On a wide screen the page ends at the top of the
+ * nav ring so the arc does not cover the last controls. The bar stays at the
+ * bottom of the visible screen.
  *
  * @param props - The navigator body.
  * @param props.children - Session gate, or a startup message.
  */
 function AppChrome({ children }: { readonly children: ReactNode }) {
   const hasSession = useHasSession();
+  useVisibleAppHeight();
 
   return (
     <View className="flex-1 bg-background">
