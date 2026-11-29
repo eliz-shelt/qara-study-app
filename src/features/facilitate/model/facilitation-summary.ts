@@ -21,6 +21,7 @@ export const FACILITATION_MESSAGES = {
   noPublicQuestions: "There are no public questions.",
   noPrivate: "There are no private questions.",
   noPublicItems: "No public comments or questions.",
+  backToSession: "Back to session",
   stillInStudy: "This asker is still in the study.",
   leftStudy: "This asker is no longer in the study.",
 } as const;

@@ -2,6 +2,7 @@ import { encodeVerseRef } from "../../../src/lib/bible";
 import {
   canOpenFacilitation,
   describeFacilitation,
+  FACILITATION_MESSAGES,
   FACILITATION_SECTIONS,
   parseFacilitationSummary,
 } from "../../../src/features/facilitate/model/facilitation-summary";
@@ -124,6 +125,12 @@ function sampleSummary(): FacilitationSummary {
 function lines(copy: FacilitationCopy, title: string): readonly string[] {
   return copy.sections.find((section) => section.title === title)?.lines ?? [];
 }
+
+describe("FACILITATION_MESSAGES", () => {
+  it("names the way back to the session", () => {
+    expect(FACILITATION_MESSAGES.backToSession).toBe("Back to session");
+  });
+});
 
 describe("canOpenFacilitation", () => {
   it("opens for a leader or an admin and not for a member", () => {
