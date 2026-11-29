@@ -29,7 +29,7 @@ export const FACILITATION_MESSAGES = {
  * Section titles, in the order the screen shows them.
  */
 export const FACILITATION_SECTIONS = {
-  feeling: "Where feeling showed up",
+  feeling: "Reactions",
   unanswered: "Unanswered public questions",
   privateQuestions: "Private questions",
   participation: "Who has posted",

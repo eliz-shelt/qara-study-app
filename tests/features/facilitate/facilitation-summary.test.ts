@@ -141,6 +141,7 @@ describe("describeFacilitation", () => {
   const text = copy.sections.flatMap((section) => section.lines).join(" ");
 
   it("names the verse with the strongest confusion and does not rank a person", () => {
+    expect(FACILITATION_SECTIONS.feeling).toBe("Reactions");
     const feeling = lines(copy, FACILITATION_SECTIONS.feeling);
     expect(feeling[0]).toBe(
       "The strongest confusion or hard feeling is on John 1:1: 2 Confused, 1 Happy.",
