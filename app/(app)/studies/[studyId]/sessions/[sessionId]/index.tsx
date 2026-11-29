@@ -41,6 +41,7 @@ import {
   formatMeetingAt,
   STUDY_SESSION_MESSAGES,
 } from "../../../../../../src/features/sessions/model/study-sessions";
+import { PassageHeading } from "../../../../../../src/features/sessions/passage-heading";
 import { PublishedSessionEditor } from "../../../../../../src/features/sessions/published-session-editor";
 import {
   usePublishedSessionEdits,
@@ -124,6 +125,7 @@ function SessionGate({
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
   const [toolsVisible, setToolsVisible] = useState(true);
   const [interactionsOpen, setInteractionsOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   /** Returns to the study home. */
   function onBack(): void {
@@ -265,7 +267,7 @@ function SessionGate({
           {message}
         </Text>
       ) : null}
-      {toolsVisible && canEdit ? (
+      {toolsVisible && canEdit && editing ? (
         <PublishedSessionEditor edits={edits} resources={reader.resources} />
       ) : (
         reader.resources.map((resource) => (
@@ -314,8 +316,14 @@ function SessionGate({
               <View>
                 <ScreenHeader onBack={onBack} title={reader.title} />
                 {canLead ? (
-                  <View className="w-full max-w-xl self-center px-lg pb-md">
+                  <View className="w-full max-w-xl flex-row flex-wrap justify-center gap-sm self-center px-lg pb-md">
                     <Button label="Prepare discussion" onPress={onPrepare} />
+                    <Button
+                      label={editing ? "Done" : "Edit"}
+                      onPress={() => {
+                        setEditing((current) => !current);
+                      }}
+                    />
                   </View>
                 ) : null}
               </View>
@@ -332,7 +340,7 @@ function SessionGate({
             onReply: replies.reply,
             viewerId: auth.status === "loading" ? null : auth.userId,
           }}
-          canRemove={canEdit && !edits.isSaving}
+          canRemove={canEdit && editing && !edits.isSaving}
           comments={discussion.data?.comments ?? []}
           commentsStatus={
             discussion.isError
@@ -382,8 +390,12 @@ function SessionGate({
       ) : (
         <View className="gap-xl">
           {preface}
-          {reader.passages.map((passage) => (
-            <PassageView key={passage.id} passage={passage} />
+          {reader.passages.map((passage, index) => (
+            <PassageView
+              divided={index > 0}
+              key={passage.id}
+              passage={passage}
+            />
           ))}
           {following}
         </View>
@@ -398,11 +410,19 @@ function SessionGate({
  *
  * @param props - The passage.
  * @param props.passage - Verses and footnotes in reading order.
+ * @param props.divided - True when a rule separates this passage from the one above it.
  */
-function PassageView({ passage }: { readonly passage: ReaderPassage }) {
+function PassageView({
+  passage,
+  divided = false,
+}: {
+  readonly passage: ReaderPassage;
+  /** True when a rule should separate this passage from the one above it. */
+  readonly divided?: boolean;
+}) {
   return (
-    <View className="gap-lg">
-      <Text className="text-body text-foreground">{passage.label}</Text>
+    <View className={divided ? "gap-lg border-t border-line pt-lg" : "gap-lg"}>
+      <PassageHeading label={passage.label} />
       {passage.verses.length > 0 ? (
         <Text className="text-passage text-foreground" selectable>
           {formatPassageReading(passage.verses)}
