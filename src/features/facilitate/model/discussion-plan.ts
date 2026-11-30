@@ -31,7 +31,7 @@ export {
  */
 export const DISCUSSION_PLAN_MESSAGES = {
   button: "Draft a discussion plan",
-  showPrinciples: "Show Educational Principles",
+  showPrinciples: "Show educational principles",
   working: "Drafting a discussion plan…",
   regenerate: "Regenerate discussion draft",
   regenerating: "Regenerating the discussion draft…",

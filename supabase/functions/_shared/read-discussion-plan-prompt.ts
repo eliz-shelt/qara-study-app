@@ -66,7 +66,7 @@ export const FOR_EDUCATORS_OMITTED =
  * choice is the last instruction the model reads.
  *
  * @param prompt - The prompt file's text.
- * @param showPrinciples - The leader checked Show Educational Principles.
+ * @param showPrinciples - The leader checked Show educational principles.
  * @returns The system prompt for this request.
  */
 export function discussionPlanSystemPrompt(
