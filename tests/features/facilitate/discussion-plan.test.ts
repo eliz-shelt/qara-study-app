@@ -14,8 +14,11 @@ import {
   readDraftBlob,
   discussionPlanProviderCode,
   discussionPlanRequestSchema,
+  discussionPlanSystemPrompt,
   draftAccess,
   estimateTokens,
+  FOR_EDUCATORS_INCLUDED,
+  FOR_EDUCATORS_OMITTED,
   fitDiscussionEvidence,
   groqChatBody,
   groqDraftText,
@@ -293,6 +296,24 @@ describe("discussion plan request", () => {
     ).toBe(false);
   });
 
+  it("leaves out For Educators unless the leader asks for it", () => {
+    const withoutFlag = discussionPlanRequestSchema.safeParse({
+      sessionId: SESSION_ID,
+    });
+    expect(withoutFlag.success && withoutFlag.data.showPrinciples).toBe(false);
+    const withFlag = discussionPlanRequestSchema.safeParse({
+      sessionId: SESSION_ID,
+      showPrinciples: true,
+    });
+    expect(withFlag.success && withFlag.data.showPrinciples).toBe(true);
+    expect(
+      discussionPlanRequestSchema.safeParse({
+        sessionId: SESSION_ID,
+        showPrinciples: "yes",
+      }).success,
+    ).toBe(false);
+  });
+
   it("reports a missing key or HTTP 429 as plan_unavailable", () => {
     expect(discussionPlanProviderCode(false, null)).toBe("plan_unavailable");
     expect(discussionPlanProviderCode(true, 429)).toBe("plan_unavailable");
@@ -319,6 +340,15 @@ describe("discussion plan prompt", () => {
       "supabase/functions/_shared/discussion-plan-prompt.md",
     );
     expect(DISCUSSION_PLAN_PROMPT).toBe(file);
+  });
+
+  it("ends with the leader's For Educators choice", () => {
+    const included = discussionPlanSystemPrompt(DISCUSSION_PLAN_PROMPT, true);
+    const omitted = discussionPlanSystemPrompt(DISCUSSION_PLAN_PROMPT, false);
+    expect(included.startsWith(DISCUSSION_PLAN_PROMPT.trimEnd())).toBe(true);
+    expect(included.trimEnd().endsWith(FOR_EDUCATORS_INCLUDED)).toBe(true);
+    expect(omitted.trimEnd().endsWith(FOR_EDUCATORS_OMITTED)).toBe(true);
+    expect(omitted).not.toContain(FOR_EDUCATORS_INCLUDED);
   });
 });
 

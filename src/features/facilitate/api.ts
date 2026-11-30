@@ -50,10 +50,12 @@ export async function readFacilitationSummary(
  * Asks for one draft. Saving the text for the study's leaders is separate.
  *
  * @param sessionId - Published session a leader is reviewing.
+ * @param showPrinciples - Include the For Educators section.
  * @returns The draft, or a sentence explaining why it was not written.
  */
 export async function requestDiscussionPlan(
   sessionId: string,
+  showPrinciples: boolean,
 ): Promise<DiscussionPlanResult> {
   if (sessionId.length === 0) {
     return {
@@ -65,7 +67,7 @@ export async function requestDiscussionPlan(
   try {
     const invoked = await getSupabase().functions.invoke<unknown>(
       "draft-discussion-plan",
-      { body: { sessionId } },
+      { body: { sessionId, showPrinciples } },
     );
     if (invoked.error) {
       const code = await discussionPlanErrorCode(invoked.error);

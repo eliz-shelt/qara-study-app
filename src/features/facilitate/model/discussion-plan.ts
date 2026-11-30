@@ -19,13 +19,19 @@ export {
   draftAccess,
   groqDraftText,
 } from "../../../../supabase/functions/_shared/discussion-plan-request.ts";
-export { DISCUSSION_PLAN_PROMPT } from "../../../../supabase/functions/_shared/read-discussion-plan-prompt.ts";
+export {
+  DISCUSSION_PLAN_PROMPT,
+  discussionPlanSystemPrompt,
+  FOR_EDUCATORS_INCLUDED,
+  FOR_EDUCATORS_OMITTED,
+} from "../../../../supabase/functions/_shared/read-discussion-plan-prompt.ts";
 
 /**
  * Copy for the draft control on the facilitate screen.
  */
 export const DISCUSSION_PLAN_MESSAGES = {
   button: "Draft a discussion plan",
+  showPrinciples: "Show Educational Principles",
   working: "Drafting a discussion plan…",
   regenerate: "Regenerate discussion draft",
   regenerating: "Regenerating the discussion draft…",

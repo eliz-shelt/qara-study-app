@@ -39,6 +39,6 @@ Use these sections, in this order, in plain sentences:
 4. Quiet stretches. Verses in the passage with no comments, questions, or reactions. Offer at most two as optional openings. Describe them as unseen by the group so far, not as unimportant.
 5. A 30-minute sequence derived using the context and the pedagogical principles above. Use bullet points for this. The discussion is one part of a longer gathering. Open by reading aloud the verses the plan uses, suit the format to the group's size, and leave the last few minutes open.
 6. Leader prep. Each private question, without an asker, and one way to prepare for that topic, such as something to research before the meeting. If there are no private questions, say so in one sentence.
-7. For Educators: A brief summary of how the chosen curriculum applies pedagogical principles. Do not discuss these principles explicitly in any other part of this guide.
+7. For Educators, only when the leader asks for it: A brief summary of how the chosen curriculum applies pedagogical principles. Do not discuss these principles explicitly in any other part of this guide.
 
 End with one sentence: this is a draft for the leader, drawn only from this session's discussion.

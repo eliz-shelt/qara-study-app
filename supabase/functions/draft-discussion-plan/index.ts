@@ -21,7 +21,10 @@ import {
   draftAccess,
   groqDraftText,
 } from "../_shared/discussion-plan-request.ts";
-import { readDiscussionPlanPrompt } from "../_shared/read-discussion-plan-prompt.ts";
+import {
+  discussionPlanSystemPrompt,
+  readDiscussionPlanPrompt,
+} from "../_shared/read-discussion-plan-prompt.ts";
 import type { DiscussionPlanDatabase } from "./database.ts";
 
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -135,17 +138,21 @@ async function handleDraft(request: Request): Promise<Response> {
     return jsonError(502, "plan_failed");
   }
 
-  let systemPrompt: string;
+  let promptFile: string;
   try {
-    systemPrompt = await readDiscussionPlanPrompt();
+    promptFile = await readDiscussionPlanPrompt();
   } catch {
     console.error("draft-discussion-plan prompt");
     return jsonError(502, "plan_failed");
   }
-  if (systemPrompt.trim().length === 0) {
+  if (promptFile.trim().length === 0) {
     console.error("draft-discussion-plan prompt");
     return jsonError(502, "plan_failed");
   }
+  const systemPrompt = discussionPlanSystemPrompt(
+    promptFile,
+    parsed.data.showPrinciples,
+  );
 
   const fitted = fitDiscussionEvidence(evidence, systemPrompt);
   const dataMessage = discussionDataMessage(fitted);

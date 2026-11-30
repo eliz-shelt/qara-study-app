@@ -44,10 +44,40 @@ Use these sections, in this order, in plain sentences:
 4. Quiet stretches. Verses in the passage with no comments, questions, or reactions. Offer at most two as optional openings. Describe them as unseen by the group so far, not as unimportant.
 5. A 30-minute sequence derived using the context and the pedagogical principles above. Use bullet points for this. The discussion is one part of a longer gathering. Open by reading aloud the verses the plan uses, suit the format to the group's size, and leave the last few minutes open.
 6. Leader prep. Each private question, without an asker, and one way to prepare for that topic, such as something to research before the meeting. If there are no private questions, say so in one sentence.
-7. For Educators: A brief summary of how the chosen curriculum applies pedagogical principles. Do not discuss these principles explicitly in any other part of this guide.
+7. For Educators, only when the leader asks for it: A brief summary of how the chosen curriculum applies pedagogical principles. Do not discuss these principles explicitly in any other part of this guide.
 
 End with one sentence: this is a draft for the leader, drawn only from this session's discussion.
 `;
+
+/**
+ * The last line of the system prompt when the leader asks for For Educators.
+ */
+export const FOR_EDUCATORS_INCLUDED =
+  "The leader asked for the For Educators section. Include section 7.";
+
+/**
+ * The last line of the system prompt when the leader does not ask for it.
+ */
+export const FOR_EDUCATORS_OMITTED =
+  "The leader did not ask for the For Educators section. Leave out section 7, and do not name the pedagogical principles anywhere in the guide.";
+
+/**
+ * Adds the leader's For Educators choice to the end of the prompt, so the
+ * choice is the last instruction the model reads.
+ *
+ * @param prompt - The prompt file's text.
+ * @param showPrinciples - The leader checked Show Educational Principles.
+ * @returns The system prompt for this request.
+ */
+export function discussionPlanSystemPrompt(
+  prompt: string,
+  showPrinciples: boolean,
+): string {
+  const choice = showPrinciples
+    ? FOR_EDUCATORS_INCLUDED
+    : FOR_EDUCATORS_OMITTED;
+  return `${prompt.trimEnd()}\n\n${choice}\n`;
+}
 
 /**
  * Reads the discussion prompt for this request. Uses the markdown file when
