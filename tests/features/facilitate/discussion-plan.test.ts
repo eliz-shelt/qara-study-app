@@ -20,6 +20,7 @@ import {
   groqChatBody,
   groqDraftText,
   passageTextForPlan,
+  textResourcesForPlan,
 } from "../../../src/features/facilitate/model/discussion-plan";
 
 /**
@@ -134,6 +135,37 @@ describe("anonymizeDiscussion", () => {
   });
 });
 
+describe("textResourcesForPlan", () => {
+  it("keeps text notes in reading order and drops links", () => {
+    const notes = textResourcesForPlan([
+      {
+        id: "b",
+        type: "link",
+        body: "A label",
+        url: "https://example.com/study",
+        sort: 0,
+      },
+      { id: "c", type: "text", body: "  Second note  ", sort: 2 },
+      { id: "a", type: "text", body: "First note", sort: 1 },
+      { id: "d", type: "text", body: "Later tie", sort: 1 },
+    ]);
+    expect(notes).toEqual([
+      { text: "First note" },
+      { text: "Later tie" },
+      { text: "Second note" },
+    ]);
+    expect(JSON.stringify(notes)).not.toContain("https://");
+    expect(JSON.stringify(notes)).not.toContain("A label");
+  });
+
+  it("rejects a row that is not a text or link resource", () => {
+    expect(
+      textResourcesForPlan([{ id: "a", type: "video", body: "no", sort: 0 }]),
+    ).toBeNull();
+    expect(textResourcesForPlan("notes")).toBeNull();
+  });
+});
+
 describe("passageTextForPlan", () => {
   const verses = [
     { reference: "John 1:1", text: "In the beginning was the Word." },
@@ -173,6 +205,26 @@ describe("fitDiscussionEvidence", () => {
     expect(fitted.postedCount).toBe(1);
     expect(fitted.notPostedCount).toBe(2);
     expect(JSON.stringify(fitted)).not.toContain("Ada");
+  });
+
+  it("shortens a long leader note so the request stays under 6000 tokens", () => {
+    const evidence = anonymizeDiscussion(
+      namedSummary(),
+      [],
+      [{ text: "note ".repeat(20_000) }],
+    );
+    expect(evidence).not.toBeNull();
+    if (!evidence) {
+      return;
+    }
+    const fitted = fitDiscussionEvidence(evidence, "You draft a plan.");
+    const tokens = estimateTokens(
+      groqChatBody("You draft a plan.", discussionDataMessage(fitted)),
+    );
+    expect(tokens).toBeLessThanOrEqual(DISCUSSION_PLAN_TOKEN_LIMIT);
+    expect(fitted.leaderNotes[0]?.text.length).toBeLessThan(
+      evidence.leaderNotes[0]?.text.length ?? 0,
+    );
   });
 });
 

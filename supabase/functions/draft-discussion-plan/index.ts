@@ -9,8 +9,12 @@ import {
   groqChatBody,
   passageFromSessionVerses,
   passageTextForPlan,
+  textResourcesForPlan,
 } from "../_shared/anonymize-discussion.ts";
-import type { PassageVerse } from "../_shared/anonymize-discussion.ts";
+import type {
+  LeaderNote,
+  PassageVerse,
+} from "../_shared/anonymize-discussion.ts";
 import {
   discussionPlanProviderCode,
   discussionPlanRequestSchema,
@@ -108,22 +112,23 @@ async function handleDraft(request: Request): Promise<Response> {
     return jsonError(403, "not_a_leader");
   }
 
-  const summaryResult = await caller.rpc("facilitation_summary", {
-    session_id: session.id,
-  });
+  const [summaryResult, passage, notes] = await Promise.all([
+    caller.rpc("facilitation_summary", { session_id: session.id }),
+    loadPassage(caller, session.id, session.translation),
+    loadLeaderNotes(caller, session.id),
+  ]);
   if (summaryResult.error || summaryResult.data === null) {
     console.error("draft-discussion-plan summary");
     return jsonError(502, "plan_failed");
   }
-
-  const passage = await loadPassage(caller, session.id, session.translation);
-  if (!passage) {
+  if (!passage || !notes) {
     return jsonError(502, "plan_failed");
   }
 
   const evidence = anonymizeDiscussion(
     summaryResult.data,
     passageTextForPlan(session.translation, passage),
+    notes,
   );
   if (!evidence) {
     console.error("draft-discussion-plan evidence");
@@ -156,6 +161,36 @@ async function handleDraft(request: Request): Promise<Response> {
   }
 
   return requestDraft(key, requestBody);
+}
+
+/**
+ * Loads the leader's text resources. A link is omitted. A failed read or a
+ * row that is neither text nor a link fails the draft.
+ *
+ * @param caller - Client authenticated as the leader.
+ * @param sessionId - Published session.
+ * @returns Notes in reading order, or null when the read failed.
+ */
+async function loadLeaderNotes(
+  caller: ReturnType<typeof createClient<DiscussionPlanDatabase>>,
+  sessionId: string,
+): Promise<LeaderNote[] | null> {
+  const result = await caller
+    .from("resources")
+    .select("id, type, body, sort")
+    .eq("session_id", sessionId)
+    .order("sort", { ascending: true })
+    .order("id", { ascending: true });
+  if (result.error || result.data === null) {
+    console.error("draft-discussion-plan resources");
+    return null;
+  }
+  const notes = textResourcesForPlan(result.data);
+  if (notes === null) {
+    console.error("draft-discussion-plan resources");
+    return null;
+  }
+  return notes;
 }
 
 /**

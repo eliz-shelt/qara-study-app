@@ -62,6 +62,36 @@ export type DiscussionPlanDatabase = {
         /** No embedded resources. */
         Relationships: [];
       };
+      /** Member-visible notes and links on the session. */
+      resources: {
+        /** Columns this function reads. */
+        Row: {
+          /** Resource id. */
+          id: string;
+          /** Session that owns the resource. */
+          session_id: string;
+          /** `text` or `link`. */
+          type: string;
+          /** Note text, or a link's label. */
+          body: string | null;
+          /** Reading order. */
+          sort: number;
+        };
+        /** Unused. The function does not insert. */
+        Insert: {
+          /** Session id. */
+          session_id: string;
+          /** `text` or `link`. */
+          type: string;
+        };
+        /** Unused. The function does not update. */
+        Update: {
+          /** Note text, or a link's label. */
+          body?: string | null;
+        };
+        /** No embedded resources. */
+        Relationships: [];
+      };
     };
     /** No views. */
     Views: {

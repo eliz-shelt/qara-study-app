@@ -10,6 +10,7 @@ export {
   fitDiscussionEvidence,
   groqChatBody,
   passageTextForPlan,
+  textResourcesForPlan,
 } from "../../../../supabase/functions/_shared/anonymize-discussion.ts";
 export type { DiscussionEvidence } from "../../../../supabase/functions/_shared/anonymize-discussion.ts";
 export {
