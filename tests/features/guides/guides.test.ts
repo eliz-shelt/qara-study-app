@@ -101,7 +101,11 @@ describe("guideSteps", () => {
       .map((step) => step.body)
       .join(" ");
     expect(session).toContain("not your name");
-    expect(session).toContain("Hide tools");
+    expect(session).not.toContain("Hide tools");
+    expect(guideSteps("join-session").map((step) => step.title)).toEqual([
+      "Read the passage",
+      "Respond on a verse",
+    ]);
     const discussion = guideSteps("prepare-discussion")
       .map((step) => step.body)
       .join(" ");
@@ -111,6 +115,16 @@ describe("guideSteps", () => {
 });
 
 describe("hintCopy", () => {
+  it("uses the current labels for the renamed prompts", () => {
+    expect(hintCopy("newSession").label).toBe("Creating a new session");
+    expect(hintCopy("editMembers").label).toBe("Editing members");
+    expect(hintCopy("discussionGroups").label).toBe("About this page");
+    expect(hintCopy("discussionDraft").label).toBe("About drafting a plan");
+    expect(hintCopy("shareInvite").text).toBe(
+      "Anyone with this code can join your study.",
+    );
+  });
+
   it("gives every help control a label and a sentence", () => {
     const ids = Object.keys(HINTS) as HintId[];
     expect(ids.length).toBeGreaterThan(0);

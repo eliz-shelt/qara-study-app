@@ -40,21 +40,20 @@ export type GuideAudience = {
 };
 
 /**
- * The label a help control shows after it is opened.
- */
-export const HINT_HIDE_LABEL = "Hide help";
-
-/**
  * Help text. Each one stays available after its introduction is gone.
  */
 export const HINTS = {
   createStudy:
-    "A study is one group. You invite people, then add a session for them to read.",
+    "A study is a group of people who can all view and interact with the same sessions. You can organize a study around anything you want—for example, a weekly meeting, a particular topic, or a book of the Bible.",
   inviteCode:
-    "Enter the code your leader shared. It opens their study so you can join.",
-  sessions: "A session is one passage. Open it to read and respond.",
-  newSession: "Add the passage your group will read before you meet.",
-  shareInvite: "Share this code so someone can join the study.",
+    'To join a study, you\'ll need its invite code, which you can get from your leader. Enter the code into the text box, then click "Join a Study."',
+  sessions:
+    "A session is a selection of material that should be studied together. Sessions usually correspond to a single in-person Bible study session. Within a session, you can interact with the content and other members.",
+  newSession:
+    'Click "New session" to create a new session. Once there, you can add Bible passages and other resources for your members.',
+  shareInvite: "Anyone with this code can join your study.",
+  editMembers:
+    "You can click on a member's role to make them a leader or an admin, or to remove them from the study.",
   createStudyForm:
     "Name the group. You can add a description and a Study Social Contract if you want them.",
   newSessionForm:
@@ -62,16 +61,14 @@ export const HINTS = {
   joinStudy:
     "Joining adds you to this study. Then open a session to read and respond.",
   respond:
-    "Choose a verse to react, comment, or ask a question. A reaction is enough, and it does not show your name.",
-  hideTools:
-    "Hide tools leaves the passage. Show tools brings the buttons back.",
+    "Click on a verse to react, comment, or ask a question. Reactions are anonymous, comments are public, and questions can be public or private to group leaders.",
   prepareDiscussion:
-    "See the group's reactions, questions, and comments before you meet.",
+    "As a leader, you can see a summary of the group's reactions, comments, and questions, as well as receive a generated discussion plan for in-person meetings based on members' interactions.",
   publish: "Publishing lets the group read this passage and respond.",
   discussionGroups:
-    "Reactions, questions, comments, and who has posted describe the group. They are not a score for one person.",
+    "This page is a summary of users' interaction with the session. You can also generate a discussion guide.",
   discussionDraft:
-    "A draft is a starting point for the meeting. You can download it after it is ready.",
+    "Drafting a plan will use the current interaction information to create a plan for your in-person meeting, including a note of where to spend time preparing and what to focus on in the discussion itself. Plans can be re-generated whenever you'd like as new interactions occur, and you can also download them.",
 } as const;
 
 /**
@@ -86,17 +83,17 @@ export const HINT_LABELS: Record<HintId, string> = {
   createStudy: "About a study",
   inviteCode: "About the invite code",
   sessions: "About sessions",
-  newSession: "About a new session",
-  shareInvite: "About this code",
+  newSession: "Creating a new session",
+  shareInvite: "About the invite code",
+  editMembers: "Editing members",
   createStudyForm: "About this form",
   newSessionForm: "About this session",
   joinStudy: "About joining",
   respond: "How to respond",
-  hideTools: "About tools",
   prepareDiscussion: "About Prepare discussion",
   publish: "About publishing",
-  discussionGroups: "About this screen",
-  discussionDraft: "About the draft",
+  discussionGroups: "About this page",
+  discussionDraft: "About drafting a plan",
 };
 
 const ARRIVAL_WELCOME: GuideStep = {
@@ -127,11 +124,7 @@ const JOIN_SESSION_STEPS: readonly GuideStep[] = [
   },
   {
     title: "Respond on a verse",
-    body: "Choose a verse to react, comment, or ask a question. A reaction is enough. Others see how many people reacted, not your name.",
-  },
-  {
-    title: "Hide the tools",
-    body: "Hide tools leaves the passage by itself. Show tools brings the buttons back.",
+    body: "Click on a verse to react, comment, or ask a question. Reactions are anonymous. Others see how many people reacted, not your name.",
   },
 ];
 

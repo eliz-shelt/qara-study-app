@@ -17,8 +17,9 @@ import { ScreenHeader } from "../../../../../../src/components/screen-header";
 import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
 import { facilitatePath } from "../../../../../../src/features/facilitate/model/facilitation-summary";
 import { GuideDemo } from "../../../../../../src/features/guides/guide-demo";
-import { Hint } from "../../../../../../src/features/guides/hint";
+import { HelpMenu } from "../../../../../../src/features/guides/help-menu";
 import { guideSteps } from "../../../../../../src/features/guides/model/guides";
+import type { HintId } from "../../../../../../src/features/guides/model/guides";
 import { useSeenGuidesState } from "../../../../../../src/features/guides/seen-guides";
 import { RESPONSE_MESSAGES } from "../../../../../../src/features/interaction/model/response-panel";
 import { mayRecordVoice } from "../../../../../../src/features/interaction/model/voice-memo";
@@ -128,7 +129,6 @@ function SessionGate({
   const mayRecord = mayRecordVoice(birthdate.isSuccess ? birthdate.data : null);
   const [message, setMessage] = useState<string | null>(null);
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
-  const [toolsVisible, setToolsVisible] = useState(true);
   const [interactionsOpen, setInteractionsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
 
@@ -226,7 +226,7 @@ function SessionGate({
     reader.meetingAt === null ? null : formatMeetingAt(reader.meetingAt);
 
   const publishFooter =
-    toolsVisible && canLead && reader.status === "draft" ? (
+    canLead && reader.status === "draft" ? (
       <View className="gap-sm">
         {message ? (
           <Text
@@ -241,7 +241,6 @@ function SessionGate({
           label={edits.isPublishing ? "Publishing…" : "Publish"}
           onPress={onPublish}
         />
-        <Hint id="publish" />
       </View>
     ) : null;
 
@@ -254,12 +253,6 @@ function SessionGate({
         <Text className="text-caption text-muted">
           {STUDY_SESSION_MESSAGES.draft}
         </Text>
-      ) : null}
-      {reader.status === "published" && toolsVisible ? (
-        <View className="gap-sm">
-          <Hint id="respond" />
-          <Hint id="hideTools" />
-        </View>
       ) : null}
       {meeting ? (
         <Text className="text-body text-foreground">{meeting}</Text>
@@ -279,7 +272,7 @@ function SessionGate({
           {message}
         </Text>
       ) : null}
-      {toolsVisible && canEdit && editing ? (
+      {canEdit && editing ? (
         <PublishedSessionEditor edits={edits} resources={reader.resources} />
       ) : (
         reader.resources.map((resource) => (
@@ -301,54 +294,59 @@ function SessionGate({
     </View>
   );
 
+  const helpIds: HintId[] = [];
+  if (reader.status === "published") {
+    helpIds.push("respond");
+    if (canLead) {
+      helpIds.push("prepareDiscussion");
+    }
+  }
+  if (canLead && reader.status === "draft") {
+    helpIds.push("publish");
+  }
+  const help = <HelpMenu ids={helpIds} />;
+
   return (
     <>
       <ReaderFrame
         bounded={reader.status === "published"}
         footer={publishFooter}
+        help={help}
         interactionsOpen={interactionsOpen}
         onBack={onBack}
         onToggleInteractions={
-          toolsVisible && reader.status === "published"
+          reader.status === "published"
             ? () => {
                 setInteractionsOpen((current) => !current);
               }
             : undefined
         }
-        onToggleTools={() => {
-          setToolsVisible((current) => !current);
-        }}
         title={reader.title}
-        toolsVisible={toolsVisible}
       >
         {reader.status === "published" ? (
           <PublishedPassageList
             following={following}
             header={
-              toolsVisible ? (
-                <View>
-                  <ScreenHeader onBack={onBack} title={reader.title} />
-                  {canLead ? (
-                    <View className="w-full max-w-xl self-center gap-sm px-lg pb-md">
-                      <View className="flex-row flex-wrap justify-center gap-sm">
-                        <Button
-                          label="Prepare discussion"
-                          onPress={onPrepare}
-                        />
-                        <Button
-                          label={editing ? "Done" : "Edit"}
-                          onPress={() => {
-                            setEditing((current) => !current);
-                          }}
-                        />
-                      </View>
-                      <Hint id="prepareDiscussion" />
-                    </View>
-                  ) : null}
-                </View>
-              ) : null
+              <View>
+                <ScreenHeader
+                  help={help}
+                  onBack={onBack}
+                  title={reader.title}
+                />
+                {canLead ? (
+                  <View className="w-full max-w-xl flex-row flex-wrap justify-center gap-sm self-center px-lg pb-md">
+                    <Button label="Prepare discussion" onPress={onPrepare} />
+                    <Button
+                      label={editing ? "Done" : "Edit"}
+                      onPress={() => {
+                        setEditing((current) => !current);
+                      }}
+                    />
+                  </View>
+                ) : null}
+              </View>
             }
-            interactionsOpen={toolsVisible && interactionsOpen}
+            interactionsOpen={interactionsOpen}
             preface={preface}
             actions={{
               canModerate: canLead,
@@ -404,7 +402,6 @@ function SessionGate({
                   : "ready"
             }
             replies={discussion.data?.replies ?? []}
-            toolsVisible={toolsVisible}
           />
         ) : (
           <View className="gap-xl">
@@ -509,13 +506,12 @@ function ResourceView({
 
 /**
  * Shared chrome for the reader. Back returns to the study.
- * Hide tools leaves the passage and restores Back when the tools return.
+ * Show interactions opens the response list. Hide interactions closes it.
  *
- * @param props - Back handler, tool visibility, and body.
+ * @param props - Back handler and body.
  * @param props.onBack - Returns to the study home.
  * @param props.title - Session title once it has loaded.
- * @param props.toolsVisible - Whether Back and the tools are showing.
- * @param props.onToggleTools - Hides or brings back the tools. Omitted while loading.
+ * @param props.help - Help for this session.
  * @param props.footer - The draft Publish action, kept below the passage.
  * @param props.bounded - True when the body fills the screen and scrolls itself.
  * @param props.interactionsOpen - True when the full response list is showing.
@@ -525,59 +521,44 @@ function ResourceView({
 function ReaderFrame({
   onBack,
   title = "Session",
-  toolsVisible = true,
-  onToggleTools,
   interactionsOpen = false,
   onToggleInteractions,
   bounded = false,
+  help = null,
   footer = null,
   children,
 }: {
   readonly onBack: () => void;
   readonly title?: string;
-  readonly toolsVisible?: boolean;
-  readonly onToggleTools?: () => void;
   readonly interactionsOpen?: boolean;
   readonly onToggleInteractions?: () => void;
   readonly bounded?: boolean;
+  /** Help for this session. */
+  readonly help?: ReactNode;
   readonly footer?: ReactNode;
   readonly children: ReactNode;
 }) {
-  const showHeader = toolsVisible || onToggleTools === undefined;
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-      {onToggleTools || onToggleInteractions ? (
+      {onToggleInteractions ? (
         <View className="flex-row flex-wrap gap-lg px-lg pt-md">
-          {onToggleTools ? (
-            <Pressable
-              accessibilityRole="button"
-              className="justify-center py-md"
-              onPress={onToggleTools}
-            >
-              <Text className="text-body text-accent">
-                {toolsVisible ? "Hide tools" : "Show tools"}
-              </Text>
-            </Pressable>
-          ) : null}
-          {onToggleInteractions ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: interactionsOpen }}
-              className="justify-center py-md"
-              onPress={onToggleInteractions}
-            >
-              <Text className="text-body text-accent">
-                {interactionsOpen
-                  ? RESPONSE_MESSAGES.hideInteractions
-                  : RESPONSE_MESSAGES.showInteractions}
-              </Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: interactionsOpen }}
+            className="justify-center py-md"
+            onPress={onToggleInteractions}
+          >
+            <Text className="text-body text-accent">
+              {interactionsOpen
+                ? RESPONSE_MESSAGES.hideInteractions
+                : RESPONSE_MESSAGES.showInteractions}
+            </Text>
+          </Pressable>
         </View>
       ) : null}
-      {showHeader && !bounded ? (
-        <ScreenHeader onBack={onBack} title={title} />
-      ) : null}
+      {bounded ? null : (
+        <ScreenHeader help={help} onBack={onBack} title={title} />
+      )}
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"

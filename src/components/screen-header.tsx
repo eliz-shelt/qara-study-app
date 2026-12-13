@@ -1,4 +1,7 @@
-import { Pressable, Text, View } from "react-native";
+import type { ReactNode } from "react";
+import { Text, View } from "react-native";
+
+import { Button } from "./button";
 
 /**
  * Props for the bar at the top of a screen.
@@ -11,23 +14,27 @@ export type ScreenHeaderProps = {
    * such as Studies.
    */
   readonly onBack?: () => void;
+  /**
+   * Sits at the top right. Omitted when this screen has no help.
+   */
+  readonly help?: ReactNode;
 };
 
 /**
- * Centered screen title, with a quiet Back control when this screen has a parent.
- * The title is a heading. Back is not a second primary button.
+ * Centered screen title. Back, when this screen has a parent, is the button
+ * at the top left. Help, when present, is the button at the top right.
  */
-export function ScreenHeader({ title, onBack }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, help }: ScreenHeaderProps) {
+  const showActions = onBack !== undefined || help != null;
   return (
     <View className="px-lg pb-sm pt-md">
-      {onBack ? (
-        <Pressable
-          accessibilityRole="button"
-          className="-mx-sm self-start justify-center px-sm py-md"
-          onPress={onBack}
+      {showActions ? (
+        <View
+          className={`mb-sm flex-row items-center ${onBack ? "justify-between" : "justify-end"}`}
         >
-          <Text className="text-body text-accent">Back</Text>
-        </Pressable>
+          {onBack ? <Button label="Back" onPress={onBack} /> : null}
+          {help}
+        </View>
       ) : null}
       <Text
         accessibilityRole="header"

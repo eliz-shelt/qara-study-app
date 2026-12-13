@@ -14,7 +14,7 @@ import { Button } from "../../../../../src/components/button";
 import { ComingSoonScreen } from "../../../../../src/components/coming-soon-screen";
 import { ScreenHeader } from "../../../../../src/components/screen-header";
 import { TextField } from "../../../../../src/components/text-field";
-import { Hint } from "../../../../../src/features/guides/hint";
+import { HelpMenu } from "../../../../../src/features/guides/help-menu";
 import {
   DRAFT_SESSION_MESSAGES,
   draftSaveFormMessage,
@@ -232,8 +232,11 @@ function DraftSessionForm({
   }
 
   return (
-    <AuthorFrame onBack={onBack} title="New session">
-      <Hint id="newSessionForm" />
+    <AuthorFrame
+      help={<HelpMenu ids={["newSessionForm"]} />}
+      onBack={onBack}
+      title="New session"
+    >
       <TextField
         autoCapitalize="sentences"
         autoCorrect
@@ -543,20 +546,24 @@ function RemoveRow({
  * @param props - Title, back handler, and body.
  * @param props.title - Page title.
  * @param props.onBack - Returns to the study home.
+ * @param props.help - Help for the form. Omitted on a loading or error screen.
  * @param props.children - Form or status content.
  */
 function AuthorFrame({
   title,
   onBack,
+  help,
   children,
 }: {
   readonly title: string;
   readonly onBack: () => void;
+  /** Help for the form. Omitted on a loading or error screen. */
+  readonly help?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader onBack={onBack} title={title} />
+      <ScreenHeader help={help} onBack={onBack} title={title} />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"

@@ -91,7 +91,6 @@ export function PublishedPassageList({
   onRetryReactions,
   isSavingReactions,
   onSaveReactions,
-  toolsVisible,
   interactionsOpen,
   header = null,
   preface,
@@ -153,10 +152,6 @@ export function PublishedPassageList({
   readonly onSaveReactions: (
     writes: readonly VerseReactionWrite[],
   ) => Promise<ReactionWriteResult>;
-  /**
-   * When false, the passage text stays and the response tools hide.
-   */
-  readonly toolsVisible: boolean;
   /** True when the full response list is open beside the passage. */
   readonly interactionsOpen: boolean;
   /** Back and the session title, kept with the passage when the panel is open. */
@@ -180,7 +175,7 @@ export function PublishedPassageList({
   );
   const threads = nestReplies(ready ? replies : []);
   const openVerse = findVerse(passages, selectedVerseRef);
-  const showPanel = toolsVisible && (interactionsOpen || openVerse !== null);
+  const showPanel = interactionsOpen || openVerse !== null;
   const sideBySide = showPanel && width >= SIDE_BY_SIDE_MIN_WIDTH;
   const panelHeight = Math.round(height * PANEL_SCREEN_FRACTION);
   const unanchored = mergeUnanchoredPosts(
@@ -319,16 +314,14 @@ export function PublishedPassageList({
         {header ? <View className="bg-background">{header}</View> : null}
         <View className="w-full max-w-xl gap-xl self-center px-lg py-lg">
           {preface}
-          {toolsVisible ? (
-            <ToolAlerts
-              commentsStatus={commentsStatus}
-              onRetry={onRetry}
-              onRetryReactions={onRetryReactionsPress}
-              reactionMessage={reactionMessage}
-              reactionsStatus={reactionsStatus}
-              retryMessage={retryMessage}
-            />
-          ) : null}
+          <ToolAlerts
+            commentsStatus={commentsStatus}
+            onRetry={onRetry}
+            onRetryReactions={onRetryReactionsPress}
+            reactionMessage={reactionMessage}
+            reactionsStatus={reactionsStatus}
+            retryMessage={retryMessage}
+          />
           {passages.map((passage, index) => (
             <View
               className={
@@ -337,12 +330,12 @@ export function PublishedPassageList({
               key={passage.id}
             >
               <AnchoredPassage
-                interactive={toolsVisible}
+                interactive
                 onSelectVerse={onSelectVerse}
                 passage={passage}
-                selectedVerseRef={toolsVisible ? selectedVerseRef : null}
+                selectedVerseRef={selectedVerseRef}
               />
-              {toolsVisible && canRemove ? (
+              {canRemove ? (
                 <RemovePassageButton
                   onPress={() => {
                     onRemovePassage(passage.id);
@@ -351,7 +344,7 @@ export function PublishedPassageList({
               ) : null}
             </View>
           ))}
-          {toolsVisible && !interactionsOpen && unanchored.length > 0 ? (
+          {!interactionsOpen && unanchored.length > 0 ? (
             <View className="gap-sm">
               <Text className="text-body text-foreground">
                 {COMMENT_MESSAGES.unanchored}
@@ -375,9 +368,7 @@ export function PublishedPassageList({
               )}
             </View>
           ) : null}
-          {toolsVisible &&
-          !interactionsOpen &&
-          (membersMessage || loosePrivate.length > 0) ? (
+          {!interactionsOpen && (membersMessage || loosePrivate.length > 0) ? (
             <View className="gap-sm">
               <Text className="text-body text-foreground">
                 {QUESTION_MESSAGES.activePrivate}
