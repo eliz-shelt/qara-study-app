@@ -16,6 +16,11 @@ import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-s
 import { ScreenHeader } from "../../../../../../src/components/screen-header";
 import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
 import { facilitatePath } from "../../../../../../src/features/facilitate/model/facilitation-summary";
+import { GuideDemo } from "../../../../../../src/features/guides/guide-demo";
+import { HelpMenu } from "../../../../../../src/features/guides/help-menu";
+import { guideSteps } from "../../../../../../src/features/guides/model/guides";
+import type { HintId } from "../../../../../../src/features/guides/model/guides";
+import { useSeenGuidesState } from "../../../../../../src/features/guides/seen-guides";
 import { RESPONSE_MESSAGES } from "../../../../../../src/features/interaction/model/response-panel";
 import { mayRecordVoice } from "../../../../../../src/features/interaction/model/voice-memo";
 import { PublishedPassageList } from "../../../../../../src/features/interaction/published-passage-list";
@@ -111,6 +116,7 @@ function SessionGate({
   const members = useStudyMembers(studyId);
   const edits = usePublishedSessionEdits(studyId, sessionId);
   const auth = useAuthSession();
+  const guides = useSeenGuidesState();
   const published = session.data?.status === "published";
   const discussion = useSessionDiscussion(sessionId, published);
   const reactions = useSessionReactions(sessionId, published);
@@ -123,7 +129,6 @@ function SessionGate({
   const mayRecord = mayRecordVoice(birthdate.isSuccess ? birthdate.data : null);
   const [message, setMessage] = useState<string | null>(null);
   const [linkMessage, setLinkMessage] = useState<string | null>(null);
-  const [toolsVisible, setToolsVisible] = useState(true);
   const [interactionsOpen, setInteractionsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
 
@@ -221,7 +226,7 @@ function SessionGate({
     reader.meetingAt === null ? null : formatMeetingAt(reader.meetingAt);
 
   const publishFooter =
-    toolsVisible && canLead && reader.status === "draft" ? (
+    canLead && reader.status === "draft" ? (
       <View className="gap-sm">
         {message ? (
           <Text
@@ -267,7 +272,7 @@ function SessionGate({
           {message}
         </Text>
       ) : null}
-      {toolsVisible && canEdit && editing ? (
+      {canEdit && editing ? (
         <PublishedSessionEditor edits={edits} resources={reader.resources} />
       ) : (
         reader.resources.map((resource) => (
@@ -289,32 +294,45 @@ function SessionGate({
     </View>
   );
 
+  const helpIds: HintId[] = [];
+  if (reader.status === "published") {
+    helpIds.push("respond");
+    if (canLead) {
+      helpIds.push("prepareDiscussion");
+    }
+  }
+  if (canLead && reader.status === "draft") {
+    helpIds.push("publish");
+  }
+  const help = <HelpMenu ids={helpIds} />;
+
   return (
-    <ReaderFrame
-      bounded={reader.status === "published"}
-      footer={publishFooter}
-      interactionsOpen={interactionsOpen}
-      onBack={onBack}
-      onToggleInteractions={
-        toolsVisible && reader.status === "published"
-          ? () => {
-              setInteractionsOpen((current) => !current);
-            }
-          : undefined
-      }
-      onToggleTools={() => {
-        setToolsVisible((current) => !current);
-      }}
-      title={reader.title}
-      toolsVisible={toolsVisible}
-    >
-      {reader.status === "published" ? (
-        <PublishedPassageList
-          following={following}
-          header={
-            toolsVisible ? (
+    <>
+      <ReaderFrame
+        bounded={reader.status === "published"}
+        footer={publishFooter}
+        help={help}
+        interactionsOpen={interactionsOpen}
+        onBack={onBack}
+        onToggleInteractions={
+          reader.status === "published"
+            ? () => {
+                setInteractionsOpen((current) => !current);
+              }
+            : undefined
+        }
+        title={reader.title}
+      >
+        {reader.status === "published" ? (
+          <PublishedPassageList
+            following={following}
+            header={
               <View>
-                <ScreenHeader onBack={onBack} title={reader.title} />
+                <ScreenHeader
+                  help={help}
+                  onBack={onBack}
+                  title={reader.title}
+                />
                 {canLead ? (
                   <View className="w-full max-w-xl flex-row flex-wrap justify-center gap-sm self-center px-lg pb-md">
                     <Button label="Prepare discussion" onPress={onPrepare} />
@@ -327,80 +345,87 @@ function SessionGate({
                   </View>
                 ) : null}
               </View>
-            ) : null
-          }
-          interactionsOpen={toolsVisible && interactionsOpen}
-          preface={preface}
-          actions={{
-            canModerate: canLead,
-            isSaving: replies.isSaving,
-            mayRecord,
-            onDeleteComment: replies.deleteComment,
-            onDeleteReply: replies.deleteReply,
-            onReply: replies.reply,
-            viewerId: auth.status === "loading" ? null : auth.userId,
+            }
+            interactionsOpen={interactionsOpen}
+            preface={preface}
+            actions={{
+              canModerate: canLead,
+              isSaving: replies.isSaving,
+              mayRecord,
+              onDeleteComment: replies.deleteComment,
+              onDeleteReply: replies.deleteReply,
+              onReply: replies.reply,
+              viewerId: auth.status === "loading" ? null : auth.userId,
+            }}
+            canRemove={canEdit && editing && !edits.isSaving}
+            comments={discussion.data?.comments ?? []}
+            commentsStatus={
+              discussion.isError
+                ? "error"
+                : discussion.data === undefined
+                  ? "loading"
+                  : "ready"
+            }
+            isPosting={createComment.isPosting || createQuestion.isPosting}
+            isPublishing={publishQuestion.isPublishing}
+            isSavingReactions={saveReactions.isSaving}
+            memberIds={
+              members.isPending
+                ? null
+                : (members.data ?? []).map((member) => member.userId)
+            }
+            membersMessage={
+              members.isError
+                ? members.error instanceof Error
+                  ? members.error.message
+                  : ROLE_MESSAGES.couldNotLoadMembers
+                : null
+            }
+            onMakePublic={publishQuestion.makePublic}
+            onPostComment={createComment.post}
+            onPostQuestion={createQuestion.post}
+            onRemovePassage={onRemovePassage}
+            onRetryComments={() => discussion.refetch()}
+            onRetryReactions={() => reactions.refetch()}
+            onSaveReactions={saveReactions.save}
+            passages={reader.passages}
+            questions={discussion.data?.questions ?? []}
+            reactions={{
+              counts: reactions.data?.counts ?? [],
+              own: reactions.data?.own ?? [],
+            }}
+            reactionsStatus={
+              reactions.isError
+                ? "error"
+                : reactions.data === undefined
+                  ? "loading"
+                  : "ready"
+            }
+            replies={discussion.data?.replies ?? []}
+          />
+        ) : (
+          <View className="gap-xl">
+            {preface}
+            {reader.passages.map((passage, index) => (
+              <PassageView
+                divided={index > 0}
+                key={passage.id}
+                passage={passage}
+              />
+            ))}
+            {following}
+          </View>
+        )}
+      </ReaderFrame>
+      {reader.status === "published" && guides.shouldShow("join-session") ? (
+        <GuideDemo
+          onDone={() => {
+            guides.dismiss("join-session");
           }}
-          canRemove={canEdit && editing && !edits.isSaving}
-          comments={discussion.data?.comments ?? []}
-          commentsStatus={
-            discussion.isError
-              ? "error"
-              : discussion.data === undefined
-                ? "loading"
-                : "ready"
-          }
-          isPosting={createComment.isPosting || createQuestion.isPosting}
-          isPublishing={publishQuestion.isPublishing}
-          isSavingReactions={saveReactions.isSaving}
-          memberIds={
-            members.isPending
-              ? null
-              : (members.data ?? []).map((member) => member.userId)
-          }
-          membersMessage={
-            members.isError
-              ? members.error instanceof Error
-                ? members.error.message
-                : ROLE_MESSAGES.couldNotLoadMembers
-              : null
-          }
-          onMakePublic={publishQuestion.makePublic}
-          onPostComment={createComment.post}
-          onPostQuestion={createQuestion.post}
-          onRemovePassage={onRemovePassage}
-          onRetryComments={() => discussion.refetch()}
-          onRetryReactions={() => reactions.refetch()}
-          onSaveReactions={saveReactions.save}
-          passages={reader.passages}
-          questions={discussion.data?.questions ?? []}
-          reactions={{
-            counts: reactions.data?.counts ?? [],
-            own: reactions.data?.own ?? [],
-          }}
-          reactionsStatus={
-            reactions.isError
-              ? "error"
-              : reactions.data === undefined
-                ? "loading"
-                : "ready"
-          }
-          replies={discussion.data?.replies ?? []}
-          toolsVisible={toolsVisible}
+          steps={guideSteps("join-session")}
         />
-      ) : (
-        <View className="gap-xl">
-          {preface}
-          {reader.passages.map((passage, index) => (
-            <PassageView
-              divided={index > 0}
-              key={passage.id}
-              passage={passage}
-            />
-          ))}
-          {following}
-        </View>
-      )}
-    </ReaderFrame>
+      ) : null}
+    </>
   );
 }
 
@@ -481,13 +506,12 @@ function ResourceView({
 
 /**
  * Shared chrome for the reader. Back returns to the study.
- * Hide tools leaves the passage and restores Back when the tools return.
+ * Show interactions opens the response list. Hide interactions closes it.
  *
- * @param props - Back handler, tool visibility, and body.
+ * @param props - Back handler and body.
  * @param props.onBack - Returns to the study home.
  * @param props.title - Session title once it has loaded.
- * @param props.toolsVisible - Whether Back and the tools are showing.
- * @param props.onToggleTools - Hides or brings back the tools. Omitted while loading.
+ * @param props.help - Help for this session.
  * @param props.footer - The draft Publish action, kept below the passage.
  * @param props.bounded - True when the body fills the screen and scrolls itself.
  * @param props.interactionsOpen - True when the full response list is showing.
@@ -497,59 +521,44 @@ function ResourceView({
 function ReaderFrame({
   onBack,
   title = "Session",
-  toolsVisible = true,
-  onToggleTools,
   interactionsOpen = false,
   onToggleInteractions,
   bounded = false,
+  help = null,
   footer = null,
   children,
 }: {
   readonly onBack: () => void;
   readonly title?: string;
-  readonly toolsVisible?: boolean;
-  readonly onToggleTools?: () => void;
   readonly interactionsOpen?: boolean;
   readonly onToggleInteractions?: () => void;
   readonly bounded?: boolean;
+  /** Help for this session. */
+  readonly help?: ReactNode;
   readonly footer?: ReactNode;
   readonly children: ReactNode;
 }) {
-  const showHeader = toolsVisible || onToggleTools === undefined;
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-      {onToggleTools || onToggleInteractions ? (
+      {onToggleInteractions ? (
         <View className="flex-row flex-wrap gap-lg px-lg pt-md">
-          {onToggleTools ? (
-            <Pressable
-              accessibilityRole="button"
-              className="justify-center py-md"
-              onPress={onToggleTools}
-            >
-              <Text className="text-body text-accent">
-                {toolsVisible ? "Hide tools" : "Show tools"}
-              </Text>
-            </Pressable>
-          ) : null}
-          {onToggleInteractions ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: interactionsOpen }}
-              className="justify-center py-md"
-              onPress={onToggleInteractions}
-            >
-              <Text className="text-body text-accent">
-                {interactionsOpen
-                  ? RESPONSE_MESSAGES.hideInteractions
-                  : RESPONSE_MESSAGES.showInteractions}
-              </Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: interactionsOpen }}
+            className="justify-center py-md"
+            onPress={onToggleInteractions}
+          >
+            <Text className="text-body text-accent">
+              {interactionsOpen
+                ? RESPONSE_MESSAGES.hideInteractions
+                : RESPONSE_MESSAGES.showInteractions}
+            </Text>
+          </Pressable>
         </View>
       ) : null}
-      {showHeader && !bounded ? (
-        <ScreenHeader onBack={onBack} title={title} />
-      ) : null}
+      {bounded ? null : (
+        <ScreenHeader help={help} onBack={onBack} title={title} />
+      )}
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"

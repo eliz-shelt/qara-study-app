@@ -6,6 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../src/components/button";
 import { ScreenHeader } from "../../../src/components/screen-header";
 import { TextField } from "../../../src/components/text-field";
+import { HelpMenu } from "../../../src/features/guides/help-menu";
+import type { HintId } from "../../../src/features/guides/model/guides";
 import { joinReturnPath } from "../../../src/features/auth/model/session-gate";
 import { canCreateStudy } from "../../../src/features/studies/model/create-study";
 import { parseInviteCode } from "../../../src/features/studies/model/join-study";
@@ -32,6 +34,9 @@ export default function StudiesScreen() {
   const router = useRouter();
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const showCreate = birthdate.isSuccess && canCreateStudy(birthdate.data);
+  const helpIds: HintId[] = showCreate
+    ? ["createStudy", "inviteCode"]
+    : ["inviteCode"];
 
   /** Opens the create form. The control is hidden unless the person is an adult. */
   function onCreate(): void {
@@ -55,7 +60,7 @@ export default function StudiesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader title="Studies" />
+      <ScreenHeader help={<HelpMenu ids={helpIds} />} title="Studies" />
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
         <View className="w-full max-w-xl self-center gap-xl px-lg py-lg">
           {birthdate.isError ? (
@@ -81,7 +86,7 @@ export default function StudiesScreen() {
             }}
           />
           {showCreate ? (
-            <View className="mt-xl items-center gap-xl border-t border-line pt-xl">
+            <View className="mt-xl items-center border-t border-line pt-xl">
               <Button label={STUDIES_MESSAGES.create} onPress={onCreate} />
             </View>
           ) : null}

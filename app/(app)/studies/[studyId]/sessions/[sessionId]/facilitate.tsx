@@ -21,6 +21,11 @@ import {
   FACILITATION_MESSAGES,
 } from "../../../../../../src/features/facilitate/model/facilitation-summary";
 import { useFacilitationSummary } from "../../../../../../src/features/facilitate/queries";
+import { GuideDemo } from "../../../../../../src/features/guides/guide-demo";
+import { HelpMenu } from "../../../../../../src/features/guides/help-menu";
+import { guideSteps } from "../../../../../../src/features/guides/model/guides";
+import type { HintId } from "../../../../../../src/features/guides/model/guides";
+import { useSeenGuidesState } from "../../../../../../src/features/guides/seen-guides";
 import { useSessionDiscussion } from "../../../../../../src/features/interaction/queries";
 import { sessionPath } from "../../../../../../src/features/sessions/model/session-reader";
 import { useSession } from "../../../../../../src/features/sessions/queries";
@@ -144,6 +149,7 @@ function FacilitateBody({
   const summary = useFacilitationSummary(sessionId, true);
   const discussion = useSessionDiscussion(sessionId, summary.isSuccess);
   const session = useSession(studyId, sessionId);
+  const guides = useSeenGuidesState();
 
   if (summary.isPending) {
     return (
@@ -192,13 +198,37 @@ function FacilitateBody({
     session.isSuccess && canDraftDiscussionPlan(role, session.data.status);
 
   return (
-    <FacilitateFrame onBack={onBack}>
+    <FacilitateFrame
+      help={<HelpMenu ids={discussionHelpIds(canDraft)} />}
+      onBack={onBack}
+    >
       <FacilitationView copy={copy} />
       {canDraft ? (
         <DiscussionPlan sessionId={sessionId} studyId={studyId} />
       ) : null}
+      {guides.shouldShow("prepare-discussion") ? (
+        <GuideDemo
+          onDone={() => {
+            guides.dismiss("prepare-discussion");
+          }}
+          steps={guideSteps("prepare-discussion")}
+        />
+      ) : null}
     </FacilitateFrame>
   );
+}
+
+/**
+ * Help on Prepare discussion. The draft entry appears only when a draft can be requested.
+ *
+ * @param canDraft - True when this leader can request a discussion plan.
+ * @returns Menu entries for this screen.
+ */
+function discussionHelpIds(canDraft: boolean): readonly HintId[] {
+  if (canDraft) {
+    return ["discussionGroups", "discussionDraft"];
+  }
+  return ["discussionGroups"];
 }
 
 /**
@@ -221,18 +251,21 @@ function useBackToSession(studyId: string, sessionId: string): () => void {
  *
  * @param props - Back handler and body.
  * @param props.onBack - Returns to the session.
+ * @param props.help - Help for this screen, at the top right.
  * @param props.children - Screen content.
  */
 function FacilitateFrame({
   onBack,
+  help,
   children,
 }: {
   readonly onBack: () => void;
+  readonly help?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader title="Facilitate" />
+      <ScreenHeader help={help} title="Facilitate" />
       <ScrollView className="flex-1">
         <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
           <Button

@@ -43,6 +43,11 @@ export type ButtonProps = {
   readonly size?: ButtonSize;
   /** Color. Defaults to the teal primary button. */
   readonly tone?: ButtonTone;
+  /**
+   * When set, the button announces as a disclosure.
+   * Help uses this while its menu is open.
+   */
+  readonly expanded?: boolean;
 };
 
 /**
@@ -54,11 +59,15 @@ export function Button({
   disabled = false,
   size = "regular",
   tone = "accent",
+  expanded,
 }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      accessibilityState={{
+        disabled,
+        ...(expanded === undefined ? {} : { expanded }),
+      }}
       className={`${BUTTON_SURFACE[tone]} border px-md ${BUTTON_PADDING[size]} rounded-md${disabled ? " opacity-50" : ""}`}
       disabled={disabled}
       onPress={onPress}

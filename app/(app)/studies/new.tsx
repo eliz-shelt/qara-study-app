@@ -12,6 +12,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "../../../src/components/button";
 import { ScreenHeader } from "../../../src/components/screen-header";
 import { TextField } from "../../../src/components/text-field";
+import { GuideDemo } from "../../../src/features/guides/guide-demo";
+import { HelpMenu } from "../../../src/features/guides/help-menu";
+import { guideSteps } from "../../../src/features/guides/model/guides";
+import { useSeenGuidesState } from "../../../src/features/guides/seen-guides";
 import {
   canCreateStudy,
   CREATE_STUDY_MESSAGES,
@@ -95,6 +99,7 @@ function CreateStudyStatus({
  */
 function CreateStudyForm() {
   const router = useRouter();
+  const guides = useSeenGuidesState();
   const { isSubmitting, submit } = useCreateStudy();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -139,7 +144,11 @@ function CreateStudyForm() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader onBack={onCancel} title="Create Study" />
+      <ScreenHeader
+        help={<HelpMenu ids={["createStudyForm"]} />}
+        onBack={onCancel}
+        title="Create Study"
+      />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
@@ -198,6 +207,14 @@ function CreateStudyForm() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      {guides.shouldShow("create-study") ? (
+        <GuideDemo
+          onDone={() => {
+            guides.dismiss("create-study");
+          }}
+          steps={guideSteps("create-study")}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

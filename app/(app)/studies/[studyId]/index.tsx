@@ -5,6 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../src/components/button";
 import { ScreenHeader } from "../../../../src/components/screen-header";
+import { HelpMenu } from "../../../../src/features/guides/help-menu";
+import type { HintId } from "../../../../src/features/guides/model/guides";
 import { sessionPath } from "../../../../src/features/sessions/model/session-reader";
 import {
   formatMeetingAt,
@@ -107,8 +109,16 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
 
   const leader = isStudyLeader(study.role);
 
+  const helpIds: HintId[] = leader
+    ? ["sessions", "newSession", "shareInvite", "editMembers"]
+    : ["sessions"];
+
   return (
-    <StudyFrame onBack={onBack} title={study.name}>
+    <StudyFrame
+      help={<HelpMenu ids={helpIds} />}
+      onBack={onBack}
+      title={study.name}
+    >
       <StudyIntro membership={study} />
       <StudySessions studyId={study.id} />
       {leader ? <NewSession studyId={study.id} /> : null}
@@ -322,20 +332,23 @@ function SharedInvite({ studyId }: { readonly studyId: string }) {
 }
 
 /**
- * Shared chrome for the study home: title, Back, then the page body.
+ * Shared chrome for the study home: Back, Help, the title, then the page body.
  */
 function StudyFrame({
   title,
   onBack,
+  help,
   children,
 }: {
   readonly title: string;
   readonly onBack: () => void;
+  /** Help for this screen. Omitted while the study is still loading. */
+  readonly help?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader onBack={onBack} title={title} />
+      <ScreenHeader help={help} onBack={onBack} title={title} />
       <ScrollView className="flex-1">
         <View className="w-full max-w-xl self-center gap-xl px-lg py-lg">
           {children}

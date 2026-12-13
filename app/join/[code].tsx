@@ -10,6 +10,7 @@ import {
   signUpHref,
 } from "../../src/features/auth/model/session-gate";
 import { useHasSession } from "../../src/features/auth/use-has-session";
+import { HelpMenu } from "../../src/features/guides/help-menu";
 import {
   canAcknowledgeJoin,
   JOIN_MESSAGES,
@@ -81,7 +82,10 @@ function JoinInvite({ code }: { readonly code: string }) {
   }
 
   return (
-    <JoinFrame title={preview.data.preview.name}>
+    <JoinFrame
+      help={hasSession ? <HelpMenu ids={["joinStudy"]} /> : undefined}
+      title={preview.data.preview.name}
+    >
       <InviteDetails
         code={code}
         hasSession={hasSession}
@@ -259,15 +263,18 @@ function SignedOutJoin({ code }: { readonly code: string }) {
 function JoinFrame({
   title = "Join",
   message,
+  help,
   children,
 }: {
   readonly title?: string;
   readonly message?: string;
+  /** Help for joining. Omitted until the invite has loaded for a signed-in person. */
+  readonly help?: ReactNode;
   readonly children?: ReactNode;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScreenHeader title={title} />
+      <ScreenHeader help={help} title={title} />
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
         <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
           {message ? (
