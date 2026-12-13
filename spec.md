@@ -335,6 +335,7 @@ A leader of a published session may ask for a draft discussion plan. The draft i
 - The instructions the model follows are the file `supabase/functions/_shared/discussion-plan-prompt.md`. Pedagogical principles from class are edited in that file. Leaders do not edit the prompt in the app.
 - A World English Bible session may include the passage text. An ESV session sends verse references only.
 - Voice memos have no transcript, so the draft is based on text.
+- Before drafting, the leader may check Show educational principles. Only then does the draft end with a For Educators section that names the pedagogical principles. The box starts unchecked.
 - If the provider key is missing, the summary still loads and the draft action explains that a plan cannot be drafted.
 
 ## 9. Personal spiritual practices (P2)

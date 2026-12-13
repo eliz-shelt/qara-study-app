@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Button } from "../../components/button";
+import { Checkbox } from "../../components/checkbox";
 import { DiscussionPlanBody } from "./discussion-plan-body";
 import { downloadDiscussionPlanPdf } from "./discussion-plan-pdf";
 import {
@@ -29,6 +30,7 @@ export function DiscussionPlan({
   const plan = useDiscussionPlan(studyId, sessionId);
   const [downloading, setDownloading] = useState(false);
   const [pdfFailed, setPdfFailed] = useState(false);
+  const [showPrinciples, setShowPrinciples] = useState(false);
   const hasDraft = plan.draft !== null || plan.loadFailed;
 
   if (!plan.ready) {
@@ -37,12 +39,18 @@ export function DiscussionPlan({
 
   return (
     <View className="gap-sm">
+      <Checkbox
+        checked={showPrinciples}
+        disabled={plan.pending}
+        label={DISCUSSION_PLAN_MESSAGES.showPrinciples}
+        onChange={setShowPrinciples}
+      />
       <Button
         disabled={plan.pending || downloading}
         label={discussionPlanActionLabel(hasDraft, plan.pending)}
         onPress={() => {
           setPdfFailed(false);
-          plan.generate();
+          plan.generate(showPrinciples);
         }}
       />
       {plan.loadFailed ? (

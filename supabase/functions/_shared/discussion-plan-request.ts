@@ -1,11 +1,13 @@
 import { z } from "zod";
 
 /**
- * Body of `draft-discussion-plan`. A session id only.
+ * Body of `draft-discussion-plan`: the session, and whether the leader wants
+ * the For Educators section. An older client sends no flag, which leaves it out.
  */
 export const discussionPlanRequestSchema = z
   .object({
     sessionId: z.uuid(),
+    showPrinciples: z.boolean().default(false),
   })
   .strict();
 

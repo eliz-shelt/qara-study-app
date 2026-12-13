@@ -73,6 +73,14 @@ export type PassageVerse = {
 };
 
 /**
+ * One text resource the leader attached to the session. Links are omitted.
+ */
+export type LeaderNote = {
+  /** Note text. */
+  readonly text: string;
+};
+
+/**
  * Evidence for one draft. No display names, user ids, or stand-in labels.
  */
 export type DiscussionEvidence = {
@@ -88,6 +96,8 @@ export type DiscussionEvidence = {
   readonly notPostedCount: number;
   /** Passage text. Empty unless the session translation is `web`. */
   readonly passage: readonly PassageVerse[];
+  /** Text resources the leader attached. Links are not included. */
+  readonly leaderNotes: readonly LeaderNote[];
 };
 
 /**
@@ -96,11 +106,13 @@ export type DiscussionEvidence = {
  *
  * @param summary - The `facilitation_summary` payload.
  * @param passage - Verse text to attach, or an empty list.
+ * @param leaderNotes - Text resources to attach. Links are already omitted.
  * @returns The evidence, or null when the payload is not a summary.
  */
 export function anonymizeDiscussion(
   summary: unknown,
   passage: readonly PassageVerse[],
+  leaderNotes: readonly LeaderNote[] = [],
 ): DiscussionEvidence | null {
   if (!isRecord(summary)) {
     return null;
@@ -126,6 +138,7 @@ export function anonymizeDiscussion(
     postedCount,
     notPostedCount,
     passage,
+    leaderNotes,
   };
 }
 
@@ -182,7 +195,52 @@ export function passageFromSessionVerses(rows: unknown): PassageVerse[] | null {
 }
 
 /**
- * Shortens post and passage text until the Groq request is under
+ * Text resources for the draft, in reading order. A link is dropped, including
+ * its label. Anything that is not a text or link resource rejects the list.
+ *
+ * @param rows - Resource rows for one session.
+ * @returns Notes ordered by `sort`, then id, or null when a row is unusable.
+ */
+export function textResourcesForPlan(rows: unknown): LeaderNote[] | null {
+  if (!Array.isArray(rows)) {
+    return null;
+  }
+  const notes: {
+    readonly text: string;
+    readonly sort: number;
+    readonly id: string;
+  }[] = [];
+  for (const row of rows) {
+    if (!isRecord(row) || typeof row.type !== "string") {
+      return null;
+    }
+    if (row.type === "link") {
+      continue;
+    }
+    if (row.type !== "text" || typeof row.body !== "string") {
+      return null;
+    }
+    if (typeof row.id !== "string" || row.id.length === 0) {
+      return null;
+    }
+    const sort = nonNegativeInteger(row.sort);
+    const text = row.body.trim();
+    if (sort === null || text.length === 0) {
+      return null;
+    }
+    notes.push({ text, sort, id: row.id });
+  }
+  notes.sort((left, right) => {
+    if (left.sort !== right.sort) {
+      return left.sort - right.sort;
+    }
+    return left.id.localeCompare(right.id);
+  });
+  return notes.map((note) => ({ text: note.text }));
+}
+
+/**
+ * Shortens post, passage, and leader-note text until the Groq request is under
  * {@link DISCUSSION_PLAN_TOKEN_LIMIT}. Names are already gone.
  *
  * @param evidence - Anonymized evidence.
@@ -274,6 +332,7 @@ function longestText(evidence: DiscussionEvidence): number {
     ...evidence.publicItems.map((item) => item.text.length),
     ...evidence.privateQuestions.map((item) => item.text.length),
     ...evidence.passage.map((verse) => verse.text.length),
+    ...evidence.leaderNotes.map((note) => note.text.length),
   ];
   return lengths.reduce((max, length) => Math.max(max, length), 0);
 }
@@ -306,6 +365,9 @@ function limitTexts(
     passage: evidence.passage.map((verse) => ({
       reference: verse.reference,
       text: verse.text.slice(0, limit),
+    })),
+    leaderNotes: evidence.leaderNotes.map((note) => ({
+      text: note.text.slice(0, limit),
     })),
   };
 }

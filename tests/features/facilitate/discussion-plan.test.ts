@@ -14,12 +14,16 @@ import {
   readDraftBlob,
   discussionPlanProviderCode,
   discussionPlanRequestSchema,
+  discussionPlanSystemPrompt,
   draftAccess,
   estimateTokens,
+  FOR_EDUCATORS_INCLUDED,
+  FOR_EDUCATORS_OMITTED,
   fitDiscussionEvidence,
   groqChatBody,
   groqDraftText,
   passageTextForPlan,
+  textResourcesForPlan,
 } from "../../../src/features/facilitate/model/discussion-plan";
 
 /**
@@ -134,6 +138,37 @@ describe("anonymizeDiscussion", () => {
   });
 });
 
+describe("textResourcesForPlan", () => {
+  it("keeps text notes in reading order and drops links", () => {
+    const notes = textResourcesForPlan([
+      {
+        id: "b",
+        type: "link",
+        body: "A label",
+        url: "https://example.com/study",
+        sort: 0,
+      },
+      { id: "c", type: "text", body: "  Second note  ", sort: 2 },
+      { id: "a", type: "text", body: "First note", sort: 1 },
+      { id: "d", type: "text", body: "Later tie", sort: 1 },
+    ]);
+    expect(notes).toEqual([
+      { text: "First note" },
+      { text: "Later tie" },
+      { text: "Second note" },
+    ]);
+    expect(JSON.stringify(notes)).not.toContain("https://");
+    expect(JSON.stringify(notes)).not.toContain("A label");
+  });
+
+  it("rejects a row that is not a text or link resource", () => {
+    expect(
+      textResourcesForPlan([{ id: "a", type: "video", body: "no", sort: 0 }]),
+    ).toBeNull();
+    expect(textResourcesForPlan("notes")).toBeNull();
+  });
+});
+
 describe("passageTextForPlan", () => {
   const verses = [
     { reference: "John 1:1", text: "In the beginning was the Word." },
@@ -173,6 +208,26 @@ describe("fitDiscussionEvidence", () => {
     expect(fitted.postedCount).toBe(1);
     expect(fitted.notPostedCount).toBe(2);
     expect(JSON.stringify(fitted)).not.toContain("Ada");
+  });
+
+  it("shortens a long leader note so the request stays under 6000 tokens", () => {
+    const evidence = anonymizeDiscussion(
+      namedSummary(),
+      [],
+      [{ text: "note ".repeat(20_000) }],
+    );
+    expect(evidence).not.toBeNull();
+    if (!evidence) {
+      return;
+    }
+    const fitted = fitDiscussionEvidence(evidence, "You draft a plan.");
+    const tokens = estimateTokens(
+      groqChatBody("You draft a plan.", discussionDataMessage(fitted)),
+    );
+    expect(tokens).toBeLessThanOrEqual(DISCUSSION_PLAN_TOKEN_LIMIT);
+    expect(fitted.leaderNotes[0]?.text.length).toBeLessThan(
+      evidence.leaderNotes[0]?.text.length ?? 0,
+    );
   });
 });
 
@@ -241,6 +296,24 @@ describe("discussion plan request", () => {
     ).toBe(false);
   });
 
+  it("leaves out For Educators unless the leader asks for it", () => {
+    const withoutFlag = discussionPlanRequestSchema.safeParse({
+      sessionId: SESSION_ID,
+    });
+    expect(withoutFlag.success && withoutFlag.data.showPrinciples).toBe(false);
+    const withFlag = discussionPlanRequestSchema.safeParse({
+      sessionId: SESSION_ID,
+      showPrinciples: true,
+    });
+    expect(withFlag.success && withFlag.data.showPrinciples).toBe(true);
+    expect(
+      discussionPlanRequestSchema.safeParse({
+        sessionId: SESSION_ID,
+        showPrinciples: "yes",
+      }).success,
+    ).toBe(false);
+  });
+
   it("reports a missing key or HTTP 429 as plan_unavailable", () => {
     expect(discussionPlanProviderCode(false, null)).toBe("plan_unavailable");
     expect(discussionPlanProviderCode(true, 429)).toBe("plan_unavailable");
@@ -267,6 +340,15 @@ describe("discussion plan prompt", () => {
       "supabase/functions/_shared/discussion-plan-prompt.md",
     );
     expect(DISCUSSION_PLAN_PROMPT).toBe(file);
+  });
+
+  it("ends with the leader's For Educators choice", () => {
+    const included = discussionPlanSystemPrompt(DISCUSSION_PLAN_PROMPT, true);
+    const omitted = discussionPlanSystemPrompt(DISCUSSION_PLAN_PROMPT, false);
+    expect(included.startsWith(DISCUSSION_PLAN_PROMPT.trimEnd())).toBe(true);
+    expect(included.trimEnd().endsWith(FOR_EDUCATORS_INCLUDED)).toBe(true);
+    expect(omitted.trimEnd().endsWith(FOR_EDUCATORS_OMITTED)).toBe(true);
+    expect(omitted).not.toContain(FOR_EDUCATORS_INCLUDED);
   });
 });
 

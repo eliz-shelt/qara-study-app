@@ -93,7 +93,9 @@ export function useDiscussionPlan(studyId: string, sessionId: string) {
   });
 
   const generate = useMutation({
-    mutationFn: async (): Promise<DiscussionPlanAttempt> => {
+    mutationFn: async (
+      showPrinciples: boolean,
+    ): Promise<DiscussionPlanAttempt> => {
       if (userId === null) {
         return {
           result: {
@@ -103,7 +105,7 @@ export function useDiscussionPlan(studyId: string, sessionId: string) {
           saved: false,
         };
       }
-      const result = await requestDiscussionPlan(sessionId);
+      const result = await requestDiscussionPlan(sessionId, showPrinciples);
       if (!result.ok) {
         return { result, saved: false };
       }
@@ -135,8 +137,8 @@ export function useDiscussionPlan(studyId: string, sessionId: string) {
       generate.data?.result.ok === false ? generate.data.result.message : null,
     saveFailed: generate.data?.result.ok === true && !generate.data.saved,
     pending: generate.isPending,
-    generate: (): void => {
-      generate.mutate();
+    generate: (showPrinciples: boolean): void => {
+      generate.mutate(showPrinciples);
     },
   };
 }

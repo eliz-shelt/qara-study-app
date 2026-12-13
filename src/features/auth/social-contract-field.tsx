@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { Button } from "../../components/button";
+import { CheckboxBox } from "../../components/checkbox";
 import {
   SOCIAL_CONTRACT_READ_HINT,
   socialContractParagraphs,
@@ -56,20 +57,11 @@ export function SocialContractField({
     <View className="gap-sm">
       <Text className="text-body text-foreground">Social Contract</Text>
       <View className="flex-row items-start gap-sm">
-        <Pressable
+        <CheckboxBox
           accessibilityLabel="I accept the Social Contract"
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: accepted }}
-          aria-checked={accepted}
-          className={`mt-xs min-h-6 min-w-6 items-center justify-center rounded-sm border border-foreground px-xs ${
-            accepted ? "bg-accent" : "bg-background"
-          }`}
+          checked={accepted}
           onPress={onToggle}
-        >
-          {accepted ? (
-            <Text className="text-body text-accent-foreground">✓</Text>
-          ) : null}
-        </Pressable>
+        />
         <Text className="flex-1 text-body text-foreground">
           <Text onPress={onToggle}>I accept the </Text>
           <Text
