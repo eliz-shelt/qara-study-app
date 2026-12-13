@@ -294,7 +294,8 @@ From a published session, a member can:
 - The **app Social Contract** is fixed text, shown and accepted at signup. It emphasizes respect, kindness, and fair treatment.
 - A study may have a separate **Study Social Contract**, written by a leader. It does not replace the app Social Contract. If one exists at join time, the joining user must acknowledge it before becoming a member. Members can still read the current text after they have joined.
 - Members can report a comment or public question.
-- Leaders can delete reported or violating content in their study.
+- Leaders see which posts are reported, how many times, and the reasons. They do not see who reported.
+- Leaders can delete reported or violating content in their study, or dismiss its reports.
 - There is no requirement in this project for automated content filtering.
 
 ## 8. Leader facilitation
@@ -337,6 +338,10 @@ A leader of a published session may ask for a draft discussion plan. The draft i
 - Voice memos have no transcript, so the draft is based on text.
 - Before drafting, the leader may check Show educational principles. Only then does the draft end with a For Educators section that names the pedagogical principles. The box starts unchecked.
 - If the provider key is missing, the summary still loads and the draft action explains that a plan cannot be drafted.
+
+### 8.4 Participation export
+
+A leader of a study can export anonymous participation counts, one row per published session, for the project evaluation. The export holds counts only: comments, questions, replies, and reactions by type, text versus voice, and how many current members have and have not posted. It has no names, ids, or post text, and nothing a leader cannot already see in the app.
 
 ## 9. Personal spiritual practices (P2)
 

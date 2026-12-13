@@ -732,7 +732,7 @@ Use one local password for all three. Do not commit it.
 ### 6.1 Storage
 
 - [x]
-- Depends: 5.7, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Opus 5.5. Filter and moderate (former 5.8) is parked and does not block voice.
+- Depends: 5.7, and `fixes.md` step 29 (voice format spike). Human: no. Model: Claude Opus 5.5. Filter by interaction type (5.8) is parked and does not block voice. Report and edit moved to 7.3a.
 - Libraries: none.
 - Platforms to verify: none (database and storage tests).
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md), [`docs/decisions/013-voice-format.md`](docs/decisions/013-voice-format.md). Follow `.cursor/rules/supabase-rls.mdc`.
@@ -829,6 +829,66 @@ Use one local password for all three. Do not commit it.
   3. With no `GROQ_API_KEY`, the evidence screen still loads and the draft action reports `plan_unavailable`.
   4. `npm test` shows the anonymizer removes display names and user ids, keeps private questions out of the public list, and sends participation as two counts.
 - Done: a leader can ask for a draft discussion plan. The evidence summary remains.
+
+---
+
+## Phase 7a — Social Contract and participation data
+
+These two steps come before the rest of Phase 7b. 7.3a makes the Social Contract enforceable, which `spec.md` §5.3 and §7.5 list as core text interaction. 7.3b gives the evaluation the participation counts the proposal compares with its surveys. Each step names two models and splits at the database tests (see **Models**).
+
+### 7.3a Report and edit
+
+- [ ]
+- Depends: 7.11. Human: yes (approve the schema before the migration). Model: Claude Opus 5.5 for the schema, RLS, and functions, then Grok 4.7 for the UI.
+- Libraries: none.
+- Platforms to verify: web and Expo Go.
+- Decision: write `docs/decisions/016-reports-and-edits.md` with the approved schema. Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
+- Already in place: an author can update the `body` of their own post (`posts` "Authors edit their posts"). An author can delete their own post or reply. A leader can delete posts and replies in sessions they lead. A post with replies becomes a tombstone instead of disappearing. This step does not change those rules.
+- Requirements:
+  - **Edit.** The author of a comment or question can edit its typed text. The anchor, kind, visibility, and voice memo do not change. A text-only post cannot be saved empty. An edited post shows the word Edited after its text, to every reader. The edit time is set by the database, not the client.
+  - **Report.** A member can report a public comment or a public question in a study they belong to. A person cannot report their own post, a private question, a deleted post, or the same post twice. A report may carry an optional reason of at most 500 characters. The reporter sees Reported on that post and can withdraw the report.
+  - **Leaders review reports.** A leader of the study sees which posts are reported, how many reports each has, and the reasons. A leader does not see who reported. A member cannot read anyone else's report. Leaders read reports through a security-definer function that never returns a reporter id.
+  - **Leaders resolve reports.** A leader can delete a reported post with the existing delete. Its reports go with it, including when the post becomes a tombstone. A leader can instead dismiss a post's reports, which removes them.
+  - **Where reports show.** On the session, a reported post shows Reported to a leader, with Delete and Dismiss. On the study, a leader sees a Reported posts section with one row per reported post. Each row opens the session. Members see neither.
+  - Reports never appear in the facilitation summary, the discussion draft, Activity, or the 7.3b export.
+- Proposed schema, to present with the template and approve before any migration:
+  - `post_reports`: `id`; `post_id` FK `posts` `on delete cascade`; nullable `reporter_id` FK `auth.users` `on delete set null`; nullable `reason` (1–500 characters, trimmed); `created_at`. Unique (`post_id`, `reporter_id`). Index on `post_id`. Members insert reports as themselves, and select and delete only their own. No client update. Leaders get no direct select.
+  - `posts.edited_at timestamptz null`, set by a trigger when `body` changes. No client grant.
+  - `study_reports(study_id)`: security definer, leaders of that study only. Returns post id, session id, session title, verse reference, kind, report count, reasons, and newest report time. It skips deleted and tombstoned posts.
+  - `dismiss_post_reports(post_id)`: security definer, leaders of the post's study only. Deletes that post's reports.
+- Decision for Elizabeth before migrating: reports cover comments and public questions, per `spec.md` §7.5. A report on a reply would need a second table, `reply_reports`, with the same rules, not a column that points at either table. Choose posts only, or posts and replies.
+- Do: propose the schema and stop for approval. Then write the migration and `supabase/tests/reports.test.sql`. Then put the edit and report rules in `src/features/interaction/model` with unit tests, add Edit and Report on the comment and question thread, add Reported, Delete, and Dismiss for leaders on the session, and add Reported posts to the study screen.
+- Do not: automated filtering, notifications, or a report on a private question. Do not show a reporter to anyone but themselves. Do not change who can delete. Do not let an edit move an anchor, change a kind, or remove a voice memo. Do not add a filter by interaction type; that stays parked in 5.8.
+- Verify:
+  1. `npm run test:db` passes. A member reports a public comment and a public question. A member cannot report a private question, their own post, a post twice, a post in a study they do not belong to, or as another user. A member cannot read another member's report. A leader reads the count and reasons through `study_reports` and gets no reporter id. A leader of another study gets nothing. Dismiss works only for that study's leaders. Deleting the post removes its reports, including the tombstone case. A client cannot write `edited_at`.
+  2. `npm test` covers who sees Edit, Report, Reported, Delete, and Dismiss, and the reason length.
+  3. The author edits a comment; every reader sees the new text and Edited. Clearing a text-only comment is refused with a plain message.
+  4. A member reports a public question and sees Reported. The leader sees it on the session and on the study, with the reason and without the reporter. Dismiss clears it. Reporting again and then Delete removes the post.
+  5. A teen can report and edit. Phone and a wide window show the same controls.
+- Done: the Social Contract has a way to be enforced inside the app.
+
+### 7.3b Participation export
+
+- [ ]
+- Depends: 7.3a. Human: yes (approve the function before the migration). Model: Claude Opus 5.5 for the function, then Grok 4.7 for the UI.
+- Libraries: none. On web the file downloads through the browser. On Expo Go the text goes to React Native's `Share` sheet.
+- Platforms to verify: web and Expo Go.
+- Decision: add the approved function and columns to `docs/decisions/016-reports-and-edits.md` or a new `017-participation-export.md`. Follow `.cursor/rules/supabase-rls.mdc`.
+- Requirements:
+  - A leader of a study can export one CSV row per published session in that study. The export is anonymous: no display names, emails, user ids, post text, reasons, or verse-level identities. It contains nothing a leader of that study cannot already see in the app.
+  - Columns, in this order: `session_title`, `meeting_date`, `current_members`, `members_who_posted`, `members_who_did_not_post`, `comments_text`, `comments_voice`, `public_questions`, `private_questions`, `replies_text`, `replies_voice`, `reactions_happy`, `reactions_sad`, `reactions_angry`, `reactions_confused`, `reactions_curious`, `verses_in_passage`, `verses_with_any_response`, `posts_before_meeting`, `posts_after_meeting`, `discussion_plan_saved`.
+  - A voice item is one with a voice memo, whether or not it also has text. Deleted posts and replies, and tombstones, are not counted. Posts by former members are counted. `members_who_posted` uses the same rule as the facilitation summary: current members with a comment or question, never reactions. `posts_before_meeting` and `posts_after_meeting` are empty when the session has no meeting date.
+  - Rows are ordered by meeting date, then creation time. The file is named `qara-participation-<study name>-<date>.csv`. Values are quoted and escaped so a session title with a comma, quote, or line break stays in one cell.
+  - The control, Export participation data, is secondary on the study screen and shown only to that study's leaders.
+- Proposed function, to present and approve before any migration: `participation_export(study_id)`, security definer, leaders of that study only, returning the columns above. No new table.
+- Do: propose the function and stop for approval. Then write the migration and `supabase/tests/participation-export.test.sql`. Then put the CSV builder in `src/features/studies/model/participation-csv.ts` with unit tests, and add the control on the study screen.
+- Do not: per-member rows, names, ids, post text, reactions by person, or a timeline that could single out one member. Do not include reports. Do not add surveys, consent, or grouping; `spec.md` §3.2 keeps those outside the product.
+- Verify:
+  1. `npm run test:db` passes. A leader gets one row per published session with counts that match fixture data. A member, a leader of another study, and a signed-out caller get nothing. The result has no user id, display name, or post text.
+  2. `npm test` covers the CSV column order, empty meeting-date columns, and escaping of commas, quotes, and line breaks.
+  3. On web, a leader downloads the file and it opens in a spreadsheet with one row per session. On Expo Go, the share sheet opens with the same text.
+  4. A member does not see the control.
+- Done: the evaluation can compare participation across sessions and groups without hand-written SQL.
 
 ---
 
@@ -1187,7 +1247,7 @@ Do not open these until Phase 8 is `[x]` and the human says so.
   7. A leader of study A whose body names a session in study B is rejected with `not_a_leader`.
 - Done: a new session can use ESV, within the license limits. WEB sessions stay on the World English Bible.
 
-### 5.8 Filter and moderate
+### 5.8 Filter by interaction type
 
 - [ ] parked
 - Depends: 5.7. Human: no. Model: Grok 4.7.
@@ -1195,17 +1255,13 @@ Do not open these until Phase 8 is `[x]` and the human says so.
 - Platforms to verify: web and Expo Go.
 - Decision: [`docs/decisions/007-posts-model.md`](docs/decisions/007-posts-model.md). Follow `.cursor/rules/database-schema.mdc` and `.cursor/rules/supabase-rls.mdc`.
 - Requirements:
-  - Filter verses by interaction type (comments, questions, each reaction). Author edit/delete own comment/question. Leader delete violating items.
-  - Member report of a public post. `reports`: `id`, `post_id` FK `posts` `on delete cascade`, nullable `reporter_id` FK `auth.users` `on delete set null`, nullable `reason`, `created_at`. Unique (`post_id`, `reporter_id`). Members insert reports as themselves on public posts they can read. The study's leaders read reports.
-- Do: propose the `reports` schema and stop for approval, then the migration with its tests, the filter control, edit/delete, and report. No automated filter.
+  - Filter verses by interaction type (comments, questions, each reaction). Edit, delete, and report moved to 7.3a.
+- Do: the filter control and its unit tests. No automated filter.
 - Do not: facilitation summary screen.
 - Verify:
-  1. `npm run check` passes. Tests: a member cannot report a private question, cannot report as another user, and cannot read reports; a leader reads them.
+  1. `npm run check` passes.
   2. Filter "Confused" hides verses with none.
-  3. Author edits a comment.
-  4. Leader deletes a comment.
-  5. Member reports a public question; the leader sees the report.
-- Done: P0 text interaction is complete.
+- Done: a reader can find verses by interaction type.
 
 ---
 
