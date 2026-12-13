@@ -106,7 +106,7 @@ const ARRIVAL_WELCOME: GuideStep = {
 
 const ARRIVAL_MENU: GuideStep = {
   title: "The menu",
-  body: "Studies, Activity, and Profile are along the bottom. Studies shows which groups you're a member of. Activity lists recent comments and questions. Profile is your account. Practices is coming soon.",
+  body: "Studies, Practices, Activity, and Profile are along the bottom. Studies shows which groups you're a member of. Practices has guided practices for your own time with God. Activity lists recent comments and questions. Profile is your account.",
 };
 
 const CREATE_STUDY_STEPS: readonly GuideStep[] = [

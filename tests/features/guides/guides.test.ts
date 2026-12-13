@@ -87,7 +87,8 @@ describe("guideSteps", () => {
     expect(adult).toContain("Activity lists recent comments and questions.");
     expect(adult.toLowerCase()).toContain("create a study");
     expect(teen).toContain("We're glad you're here!");
-    expect(teen).toContain("Practices is coming soon.");
+    expect(teen).toContain("Practices has guided practices");
+    expect(teen.toLowerCase()).not.toContain("coming soon");
     expect(teen.toLowerCase()).not.toContain("create");
     expect(teen.toLowerCase()).toContain("invite code");
   });

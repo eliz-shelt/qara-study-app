@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { BOX_ASPECT_RATIO, gridColumnCount } from "./model/box-grid";
+import { gridLayout } from "./model/box-grid";
 
 /**
  * Props for {@link BoxGrid}.
@@ -16,8 +16,10 @@ export type BoxGridProps<Item> = {
 };
 
 /**
- * Equal-size boxes in rows. The column count follows the grid's width and
- * the text size, so the grid reflows as the window resizes.
+ * Equal square boxes in centered rows. The column count and box size follow
+ * the grid's width and the text size, so the grid reflows as the window
+ * resizes. Sizes are set from the measured width because a percentage width
+ * with an aspect ratio stretches on web.
  */
 export function BoxGrid<Item>({
   items,
@@ -26,25 +28,26 @@ export function BoxGrid<Item>({
 }: BoxGridProps<Item>) {
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState(0);
-  const columns = gridColumnCount({ width, fontScale });
-  const cellWidth = `${100 / columns}%` as const;
+  const { boxSize } = gridLayout({ width, fontScale });
 
   return (
     <View
-      className="w-full flex-row flex-wrap"
+      className="w-full flex-row flex-wrap justify-center"
       onLayout={(event) => {
         setWidth(event.nativeEvent.layout.width);
       }}
     >
-      {items.map((item) => (
-        <View
-          className="p-xs"
-          key={itemKey(item)}
-          style={{ width: cellWidth, aspectRatio: BOX_ASPECT_RATIO }}
-        >
-          {renderItem(item)}
-        </View>
-      ))}
+      {width > 0
+        ? items.map((item) => (
+            <View
+              className="p-xs"
+              key={itemKey(item)}
+              style={{ width: boxSize, height: boxSize }}
+            >
+              {renderItem(item)}
+            </View>
+          ))
+        : null}
     </View>
   );
 }

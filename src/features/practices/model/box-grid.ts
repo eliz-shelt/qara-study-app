@@ -2,7 +2,13 @@
  * Narrowest a grid box may be at the default text size, in layout units.
  * Larger text widens this so names still fit.
  */
-export const MIN_BOX_WIDTH = 160;
+export const MIN_BOX_SIZE = 160;
+
+/**
+ * Widest a grid box may be at the default text size, in layout units, so
+ * boxes stay modest on large windows.
+ */
+export const MAX_BOX_SIZE = 220;
 
 /**
  * Most columns a grid shows, so boxes stay a consistent size on wide windows
@@ -11,14 +17,9 @@ export const MIN_BOX_WIDTH = 160;
 export const MAX_COLUMNS = 3;
 
 /**
- * Width divided by height for every grid box.
+ * Input to {@link gridLayout}.
  */
-export const BOX_ASPECT_RATIO = 4 / 3;
-
-/**
- * Input to {@link gridColumnCount}.
- */
-export type GridColumnInput = {
+export type GridLayoutInput = {
   /** Measured width of the grid. */
   readonly width: number;
   /** Text scale from the device or browser. 1 is the default size. */
@@ -26,13 +27,26 @@ export type GridColumnInput = {
 };
 
 /**
- * How many equal columns fit in the grid, from one up to {@link MAX_COLUMNS}.
+ * Column count and the side length of each square box.
  */
-export function gridColumnCount({
+export type GridLayout = {
+  readonly columns: number;
+  readonly boxSize: number;
+};
+
+/**
+ * How many equal columns fit in the grid, from one up to {@link MAX_COLUMNS},
+ * and how large each square box is. A box fills its column until it reaches
+ * the maximum size.
+ */
+export function gridLayout({
   width,
   fontScale = 1,
-}: GridColumnInput): number {
-  const minWidth = MIN_BOX_WIDTH * Math.max(fontScale, 1);
-  const fitting = Math.floor(width / minWidth);
-  return Math.max(1, Math.min(fitting, MAX_COLUMNS));
+}: GridLayoutInput): GridLayout {
+  const scale = Math.max(fontScale, 1);
+  const fitting = Math.floor(width / (MIN_BOX_SIZE * scale));
+  const columns = Math.max(1, Math.min(fitting, MAX_COLUMNS));
+  // Rounding down keeps a full row from overflowing onto the next line.
+  const boxSize = Math.floor(Math.min(width / columns, MAX_BOX_SIZE * scale));
+  return { columns, boxSize };
 }

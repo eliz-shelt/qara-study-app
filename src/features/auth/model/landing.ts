@@ -65,7 +65,7 @@ export const LANDING_AUDIENCES: readonly LandingAudience[] = [
   {
     id: "everyone",
     title: "For Everyone",
-    body: "Coming Soon: Practices! With Practices, you can explore individual spiritual formation resources related to prayer, Bible reading, worship, and more! Use our resources to guide your individual study, and set reminders so you don't forget.",
+    body: "Introducing Practices! With Practices, you can explore individual spiritual formation resources, starting with guided prayer practices, with Bible reading, worship, and more on the way! Use our resources to guide your personal time with God.",
   },
 ];
 

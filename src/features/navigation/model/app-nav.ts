@@ -1,6 +1,5 @@
 /**
  * Signed-in destinations in the bottom menu.
- * Practices and Activity are reserved routes; their screens can still be placeholders.
  */
 export const APP_NAV_ITEMS = [
   { id: "studies", label: "Studies", path: "/studies" },
