@@ -2,6 +2,7 @@ import { encodeVerseRef } from "../../../src/lib/bible";
 import {
   assembleSessionReader,
   formatPassageCitation,
+  sessionActions,
   formatPassageReading,
   formatVerseCitation,
   nextSort,
@@ -138,6 +139,29 @@ describe("formatPassageReading", () => {
     ).toBe(
       "⁵¹ You will see greater things than these!\n\n2 ¹ The third day, there was a wedding in Cana of Galilee.",
     );
+  });
+});
+
+describe("sessionActions", () => {
+  it("puts Show interactions above Prepare discussion and Edit for a leader", () => {
+    expect(sessionActions({ isLeader: true, status: "published" })).toEqual([
+      "interactions",
+      "prepare",
+      "edit",
+    ]);
+  });
+
+  it("gives a member only Show interactions", () => {
+    expect(sessionActions({ isLeader: false, status: "published" })).toEqual([
+      "interactions",
+    ]);
+  });
+
+  it("lets a leader edit a draft and hides interaction controls", () => {
+    expect(sessionActions({ isLeader: true, status: "draft" })).toEqual([
+      "edit",
+    ]);
+    expect(sessionActions({ isLeader: false, status: "draft" })).toEqual([]);
   });
 });
 

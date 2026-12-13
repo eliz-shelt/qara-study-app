@@ -112,8 +112,9 @@ Information architecture is the same at every width. Layout may reflow. Destinat
 
 ```text
 Signed out
-  Sign in
-  Create account
+  Landing                         what Qara is
+    Sign in
+    Create account
   Join with an invite
 
 Signed in
@@ -143,7 +144,7 @@ Name one primary action for the screen. It is the control the person came to use
 | --- | --- | --- |
 | Studies | Open a study | Create and Join are secondary. Sign out is an account action, separate from the list |
 | Study | Open a session | Invite, members, and new session are secondary and appear only for a role that can use them |
-| Session | Read the passage, then respond on a verse | Editing and Prepare discussion are secondary and appear only for a leader |
+| Session | Read the passage, then respond on a verse | Show interactions is a button under the title. Prepare discussion and Edit follow it for a leader. A leader can edit a draft before publishing |
 | Prepare discussion | Read where the group is confused, engaged, or silent | Regenerating a draft is secondary |
 
 The list or the passage is the body. Do not stack sign out, join, create, and the list as equal buttons.

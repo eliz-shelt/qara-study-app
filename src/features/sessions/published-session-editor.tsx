@@ -3,12 +3,117 @@ import { Pressable, Text, View } from "react-native";
 
 import { Button } from "../../components/button";
 import { TextField } from "../../components/text-field";
+import { MeetingMenus } from "./meeting-menus";
+import { parseSessionDetails } from "./model/draft-session";
+import { meetingFormValue } from "./model/meeting-choices";
 import { SESSION_READER_MESSAGES } from "./model/session-reader";
 import type { ReaderResource } from "./model/session-reader";
 import type { PublishedSessionEdits } from "./queries";
 
 /**
- * Add-passage and resource forms for a published session.
+ * Title and meeting fields for a draft. A published session keeps its title.
+ *
+ * @param props - The saved details and the write action.
+ * @param props.title - Current session title.
+ * @param props.meetingAt - Current meeting time, or null.
+ * @param props.edits - Detail writes.
+ */
+export function DraftDetailsForm({
+  title,
+  meetingAt,
+  edits,
+}: {
+  readonly title: string;
+  readonly meetingAt: string | null;
+  readonly edits: PublishedSessionEdits;
+}) {
+  const initialMeeting = meetingFormValue(meetingAt);
+  const [nextTitle, setNextTitle] = useState(title);
+  const [meetingDate, setMeetingDate] = useState(initialMeeting.date);
+  const [meetingTime, setMeetingTime] = useState(initialMeeting.time);
+  const [titleError, setTitleError] = useState<string | undefined>(undefined);
+  const [dateError, setDateError] = useState<string | undefined>(undefined);
+  const [timeError, setTimeError] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<string | null>(null);
+
+  /** Validates the title and meeting time, then saves them. */
+  function onSave(): void {
+    const parsed = parseSessionDetails({
+      title: nextTitle,
+      meetingDate,
+      meetingTime,
+    });
+    if (!parsed.ok) {
+      setTitleError(parsed.fieldErrors.title);
+      setDateError(parsed.fieldErrors.meetingDate);
+      setTimeError(parsed.fieldErrors.meetingTime);
+      setMessage(null);
+      return;
+    }
+    setTitleError(undefined);
+    setDateError(undefined);
+    setTimeError(undefined);
+    setMessage(null);
+    edits
+      .saveDetails({ title: nextTitle, meetingDate, meetingTime })
+      .then((result) => {
+        if (!result.ok) {
+          setMessage(result.message);
+        }
+      })
+      .catch(() => {
+        setMessage(SESSION_READER_MESSAGES.couldNotSaveDetails);
+      });
+  }
+
+  return (
+    <View className="gap-lg">
+      <TextField
+        autoCapitalize="sentences"
+        error={titleError}
+        label="Title"
+        onChangeText={(value) => {
+          setNextTitle(value);
+          setTitleError(undefined);
+          setMessage(null);
+        }}
+        value={nextTitle}
+      />
+      <MeetingMenus
+        date={meetingDate}
+        dateError={dateError}
+        onChangeDate={(value) => {
+          setMeetingDate(value);
+          setDateError(undefined);
+          setMessage(null);
+        }}
+        onChangeTime={(value) => {
+          setMeetingTime(value);
+          setTimeError(undefined);
+          setMessage(null);
+        }}
+        time={meetingTime}
+        timeError={timeError}
+      />
+      {message ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className="text-body text-foreground"
+        >
+          {message}
+        </Text>
+      ) : null}
+      <Button
+        disabled={edits.isSavingDetails}
+        label={edits.isSavingDetails ? "Saving…" : "Save"}
+        onPress={onSave}
+      />
+    </View>
+  );
+}
+
+/**
+ * Add-passage and resource forms for a session a leader can edit.
  */
 export function PublishedSessionEditor({
   resources,

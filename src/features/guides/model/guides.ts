@@ -47,6 +47,8 @@ export const HINTS = {
     "A study is a group of people who can all view and interact with the same sessions. You can organize a study around anything you want—for example, a weekly meeting, a particular topic, or a book of the Bible.",
   inviteCode:
     'To join a study, you\'ll need its invite code, which you can get from your leader. Enter the code into the text box, then click "Join a Study."',
+  leadersAndAdmins:
+    "Leaders can create sessions, remove members, and view private questions. Admins can grant and revoke leadership and admin status. By default, the admin of a group is the person who created it.",
   sessions:
     "A session is a selection of material that should be studied together. Sessions usually correspond to a single in-person Bible study session. Within a session, you can interact with the content and other members.",
   newSession:
@@ -82,6 +84,7 @@ export type HintId = keyof typeof HINTS;
 export const HINT_LABELS: Record<HintId, string> = {
   createStudy: "About a study",
   inviteCode: "About the invite code",
+  leadersAndAdmins: "Leaders and Admins",
   sessions: "About sessions",
   newSession: "Creating a new session",
   shareInvite: "About the invite code",
@@ -98,22 +101,22 @@ export const HINT_LABELS: Record<HintId, string> = {
 
 const ARRIVAL_WELCOME: GuideStep = {
   title: "Welcome",
-  body: "We're glad you're here. Qara is where a group reads a passage and responds before you meet.",
+  body: "We're glad you're here! Qara is a platform where you can read Bible passages alongside others in your group outside of your Bible study meetings.",
 };
 
 const ARRIVAL_MENU: GuideStep = {
   title: "The menu",
-  body: "Studies, Activity, and Profile are along the bottom. Studies holds your groups. Activity lists recent comments and questions. Profile is your account. Practices is coming soon.",
+  body: "Studies, Activity, and Profile are along the bottom. Studies shows which groups you're a member of. Activity lists recent comments and questions. Profile is your account. Practices is coming soon.",
 };
 
 const CREATE_STUDY_STEPS: readonly GuideStep[] = [
   {
-    title: "Name the group",
+    title: "Naming your study",
     body: "Give the study a name people will recognize. A description and a Study Social Contract are optional.",
   },
   {
-    title: "After you create it",
-    body: "Share the invite code so people can join. Then add a session with the passage you will read.",
+    title: "After creating a study",
+    body: "Anyone with an account can use the invite code to join your study! The next step is to prepare one or more sessions for your study.",
   },
 ];
 

@@ -32,6 +32,13 @@ module.exports = {
             fontWeight: "var(--text-display-weight)",
           },
         ],
+        section: [
+          "var(--text-section-size)",
+          {
+            lineHeight: "var(--text-section-leading)",
+            fontWeight: "var(--text-section-weight)",
+          },
+        ],
         passage: [
           "var(--text-passage-size)",
           {
@@ -64,9 +71,11 @@ module.exports = {
         "nav-ring-rise": "var(--size-nav-ring-rise)",
       },
       width: {
+        "landing-mark": "var(--size-landing-mark)",
         "nav-mark": "var(--size-nav-mark)",
       },
       height: {
+        "landing-mark": "var(--size-landing-mark)",
         "nav-mark": "var(--size-nav-mark)",
       },
       borderRadius: {

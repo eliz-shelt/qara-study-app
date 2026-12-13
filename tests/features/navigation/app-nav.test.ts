@@ -15,7 +15,7 @@ describe("activeAppNavId", () => {
     expect(activeAppNavId(pathname)).toBe(id);
   });
 
-  it.each(["/", "/sign-up", "/join/ABC23XYZ", "/reset-password"])(
+  it.each(["/", "/sign-in", "/sign-up", "/join/ABC23XYZ", "/reset-password"])(
     "selects nothing on %s",
     (pathname) => {
       expect(activeAppNavId(pathname)).toBeNull();

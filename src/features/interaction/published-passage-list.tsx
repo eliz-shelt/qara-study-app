@@ -8,6 +8,7 @@ import {
 } from "react-native";
 
 import { Button } from "../../components/button";
+import { LoadingMessage } from "../../components/loading-message";
 import type {
   ReaderPassage,
   ReaderVerse,
@@ -500,14 +501,10 @@ function ToolAlerts({
   return (
     <View className="gap-md">
       {reactionsStatus === "loading" ? (
-        <Text className="text-caption text-muted">
-          {REACTION_MESSAGES.loading}
-        </Text>
+        <LoadingMessage message={REACTION_MESSAGES.loading} tone="caption" />
       ) : null}
       {commentsStatus === "loading" ? (
-        <Text className="text-caption text-muted">
-          {COMMENT_MESSAGES.loading}
-        </Text>
+        <LoadingMessage message={COMMENT_MESSAGES.loading} tone="caption" />
       ) : null}
       {reactionsStatus === "error" ? (
         <View className="gap-sm">

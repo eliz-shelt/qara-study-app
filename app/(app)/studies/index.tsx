@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../src/components/button";
+import { LoadingMessage } from "../../../src/components/loading-message";
 import { ScreenHeader } from "../../../src/components/screen-header";
 import { TextField } from "../../../src/components/text-field";
 import { HelpMenu } from "../../../src/features/guides/help-menu";
@@ -35,8 +36,8 @@ export default function StudiesScreen() {
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const showCreate = birthdate.isSuccess && canCreateStudy(birthdate.data);
   const helpIds: HintId[] = showCreate
-    ? ["createStudy", "inviteCode"]
-    : ["inviteCode"];
+    ? ["createStudy", "inviteCode", "leadersAndAdmins"]
+    : ["inviteCode", "leadersAndAdmins"];
 
   /** Opens the create form. The control is hidden unless the person is an adult. */
   function onCreate(): void {
@@ -164,7 +165,7 @@ function MembershipList({
   readonly onRetry: () => void;
 }) {
   if (isPending) {
-    return <Text className="text-body text-muted">Loading studies…</Text>;
+    return <LoadingMessage message="Loading studies…" />;
   }
 
   if (isError || memberships === undefined) {

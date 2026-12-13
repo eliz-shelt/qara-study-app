@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Button } from "../../components/button";
+import { LoadingMessage } from "../../components/loading-message";
 import type { ButtonTone } from "../../components/button";
 import { StudiesRequestError } from "./model/studies-error";
 import { studyRoleLabel } from "./model/study-membership";
@@ -146,7 +147,7 @@ function MemberList({
   }
 
   if (members.isPending) {
-    return <Text className="text-body text-muted">Loading members…</Text>;
+    return <LoadingMessage message="Loading members…" />;
   }
   if (members.isError) {
     return (
@@ -253,9 +254,7 @@ function RemovedList({ studyId, disabled, onChange }: ListProps) {
   const removals = useStudyRemovals(studyId, true);
 
   if (removals.isPending) {
-    return (
-      <Text className="text-body text-muted">Loading removed members…</Text>
-    );
+    return <LoadingMessage message="Loading removed members…" />;
   }
   if (removals.isError) {
     return (

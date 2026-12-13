@@ -5,11 +5,12 @@ export const SIGNED_IN_HOME = "/studies" as const;
 
 /**
  * Paths that exist only for signed-out users.
+ * `/` is the landing page and stays open when a session exists.
  * `/reset-password` is not listed. A recovery link creates a session, and
  * that session stays on the reset screen until the new password is saved.
  */
 const SIGNED_OUT_ENTRY_PATHS: readonly string[] = [
-  "/",
+  "/sign-in",
   "/sign-up",
   "/forgot-password",
 ];
@@ -101,25 +102,60 @@ export function joinScreenActions(
 }
 
 /**
- * Where the sign-in screen sends someone who needs an account.
- * A safe invite path is kept. Anything else is dropped.
+ * A signed-out path, or that path with a safe invite return.
  */
-export type SignUpHref =
-  | "/sign-up"
+type PathWithReturn<Path extends string> =
+  | Path
   | {
-      readonly pathname: "/sign-up";
+      readonly pathname: Path;
       readonly params: { readonly returnTo: string };
     };
 
 /**
- * Sign-up link from the sign-in screen. Keeps a safe `returnTo` and drops
- * any other value so the invite path cannot be replaced by an open redirect.
+ * Keeps a safe `returnTo` and drops any other value so an invite path
+ * cannot be replaced by an open redirect.
+ *
+ * @param pathname - Signed-out screen that should come back to the invite.
+ * @param returnTo - Raw return path from the current screen.
+ */
+function pathWithReturn<Path extends string>(
+  pathname: Path,
+  returnTo: string | undefined,
+): PathWithReturn<Path> {
+  if (returnTo !== undefined && isSafeReturnPath(returnTo)) {
+    return { pathname, params: { returnTo } };
+  }
+  return pathname;
+}
+
+/**
+ * Where a screen sends someone who needs an account.
+ * A safe invite path is kept. Anything else is dropped.
+ */
+export type SignUpHref = PathWithReturn<"/sign-up">;
+
+/**
+ * Where a screen sends someone who already has an account.
+ * A safe invite path is kept. Anything else is dropped.
+ */
+export type SignInHref = PathWithReturn<"/sign-in">;
+
+/**
+ * Sign-in link. Keeps a safe `returnTo` and drops any other value.
+ *
+ * @param returnTo - Raw return path from the current screen.
+ */
+export function signInHref(returnTo: string | undefined): SignInHref {
+  return pathWithReturn("/sign-in", returnTo);
+}
+
+/**
+ * Sign-up link. Keeps a safe `returnTo` and drops any other value.
+ *
+ * @param returnTo - Raw return path from the current screen.
  */
 export function signUpHref(returnTo: string | undefined): SignUpHref {
-  if (returnTo !== undefined && isSafeReturnPath(returnTo)) {
-    return { pathname: "/sign-up", params: { returnTo } };
-  }
-  return "/sign-up";
+  return pathWithReturn("/sign-up", returnTo);
 }
 
 /**

@@ -1,4 +1,5 @@
-import { Image, View } from "react-native";
+import { useRouter, type Href } from "expo-router";
+import { Image, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useHasSession } from "../features/auth/use-has-session";
@@ -19,21 +20,21 @@ export const NAV_RING_CLEARANCE_CLASS = "sm:pb-nav-ring-rise";
 const LOGO = require("../../assets/qara-logo.png") as number;
 
 /**
- * Arrival is the tree at the top of the signed-out screen.
+ * Landing is the large tree on the signed-out home.
  * Footer is the small tree under every screen.
  */
 const MARK_CLASS = {
-  arrival: "h-40 w-40 self-center",
+  landing: "h-landing-mark w-landing-mark self-center",
   footer: "h-10 w-10 self-center",
   nav: "h-nav-mark w-nav-mark",
 } as const;
 
 /**
- * The Qara tree. The word Qara on the arrival screen carries the name,
+ * The Qara tree. The word Qara on the landing screen carries the name,
  * so this image is not announced again.
  *
  * @param props - Which size to draw.
- * @param props.size - `arrival`, `footer`, or the larger `nav` circle.
+ * @param props.size - `landing`, `footer`, or the larger `nav` circle.
  */
 export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
   return (
@@ -51,11 +52,39 @@ export function QaraMark({ size }: { readonly size: keyof typeof MARK_CLASS }) {
 }
 
 /**
+ * Footer tree. Opens the landing page. The image stays unnamed because
+ * this control announces Qara.
+ *
+ * @param props - Which footer size to draw.
+ * @param props.size - The small tree, or the larger tree in the wide-screen ring.
+ */
+function LandingMarkLink({ size }: { readonly size: "footer" | "nav" }) {
+  const router = useRouter();
+
+  /** Opens the landing page without stacking a copy of the current screen. */
+  function openLanding(): void {
+    const href: unknown = "/";
+    router.navigate(href as Href);
+  }
+
+  return (
+    <Pressable
+      accessibilityLabel="Qara"
+      accessibilityRole="link"
+      className={size === "footer" ? "self-center" : undefined}
+      onPress={openLanding}
+    >
+      <QaraMark size={size} />
+    </Pressable>
+  );
+}
+
+/**
  * Small tree above the home indicator. While a session exists, the menu
  * fills the bar. On a wide screen the tree sits in a circle on the top line,
  * halfway above it, and the page is inset by {@link NAV_RING_CLEARANCE_CLASS}.
  * On a phone the tree stays inside the bar so the labels keep the width.
- * One instance sits under the root navigator.
+ * One instance sits under the root navigator. The tree opens the landing page.
  */
 export function QaraMarkFooter() {
   const hasSession = useHasSession();
@@ -63,7 +92,7 @@ export function QaraMarkFooter() {
   if (hasSession !== true) {
     return (
       <SafeAreaView className="bg-background px-lg pb-sm" edges={["bottom"]}>
-        <QaraMark size="footer" />
+        <LandingMarkLink size="footer" />
       </SafeAreaView>
     );
   }
@@ -75,14 +104,15 @@ export function QaraMarkFooter() {
     >
       <View className="relative overflow-visible border-t border-line">
         <View className="items-center pt-sm sm:hidden">
-          <QaraMark size="footer" />
+          <LandingMarkLink size="footer" />
         </View>
         <View
           className="absolute left-1/2 top-0 z-10 hidden -translate-x-1/2 -translate-y-1/2 sm:flex"
-          pointerEvents="none"
+          pointerEvents="box-none"
         >
           <View
             className={`relative ${NAV_MARK_CLASS} items-center justify-center`}
+            pointerEvents="box-none"
           >
             <View
               className="absolute inset-x-0 top-0 h-1/2 overflow-hidden"
@@ -92,7 +122,7 @@ export function QaraMarkFooter() {
                 className={`${NAV_MARK_CLASS} rounded-full border border-line bg-background`}
               />
             </View>
-            <QaraMark size="nav" />
+            <LandingMarkLink size="nav" />
           </View>
         </View>
         <View className="px-sm pb-sm sm:px-lg">

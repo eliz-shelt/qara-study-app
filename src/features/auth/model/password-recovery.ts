@@ -21,6 +21,8 @@ let recoveryMarked = false;
  * Messages for the request screen.
  */
 export const FORGOT_PASSWORD_MESSAGES = {
+  adminsOnly:
+    "This page is for website admins only. You will not be able to reset your password if you're not a developer. Sorry!",
   email: "Enter a valid email address.",
   sent: "If an account uses that email, we sent a link to choose a new password.",
   couldNotSend: "Could not send the email. Try again.",

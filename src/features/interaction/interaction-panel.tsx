@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { LoadingMessage } from "../../components/loading-message";
 import { decodeVerseRef } from "../../lib/bible";
 import { superscriptVerseNumber } from "../sessions/model/session-reader";
 import type {
@@ -256,9 +257,7 @@ function VerseTools({
             totals={countsForVerse(verse.verseRef, counts)}
           />
         ) : (
-          <Text className="text-caption text-muted">
-            {REACTION_MESSAGES.loading}
-          </Text>
+          <LoadingMessage message={REACTION_MESSAGES.loading} tone="caption" />
         )}
       </View>
       <PostList

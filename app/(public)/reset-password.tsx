@@ -1,4 +1,4 @@
-import { Link, useRouter } from "expo-router";
+import { Link, useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -71,7 +71,8 @@ export default function ResetPasswordScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <ScreenHeader
         onBack={() => {
-          router.replace("/");
+          const href: unknown = "/sign-in";
+          router.replace(href as Href);
         }}
         title="New password"
       />

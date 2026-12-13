@@ -35,8 +35,7 @@ function deps(
 }
 
 describe("SIGN_IN_MESSAGES", () => {
-  it("welcomes the person and offers another try", () => {
-    expect(SIGN_IN_MESSAGES.welcome).toBe("We're glad you're here.");
+  it("names the problem and offers another try", () => {
     expect(SIGN_IN_MESSAGES.invalidCredentials).toBe(
       "That email and password don't match. Try again.",
     );

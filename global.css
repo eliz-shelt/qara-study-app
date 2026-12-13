@@ -25,6 +25,10 @@
   --text-display-size: 2.75rem;
   --text-display-leading: 3.25rem;
   --text-display-weight: 600;
+  /* Halfway between body and display. The About Qara heading. */
+  --text-section-size: 1.875rem;
+  --text-section-leading: 2.375rem;
+  --text-section-weight: 600;
   --text-passage-size: 1.25rem;
   --text-passage-leading: 2rem;
   --text-passage-weight: 400;
@@ -44,6 +48,8 @@
   --space-md: 1rem;
   --space-lg: 1.5rem;
   --space-xl: 2rem;
+  /* Large tree on the signed-out home. */
+  --size-landing-mark: 12rem;
   /* Nav tree is half again the previous 3rem mark, and still inside the 7rem ring. */
   --size-nav-mark: 4.5rem;
   /* Ring around the nav tree. Its center is the bar line, so the rise is the half above that line. */
@@ -60,6 +66,7 @@
  */
 .text-mark,
 .text-display,
+.text-section,
 .text-passage,
 .text-body,
 .text-caption {

@@ -4,6 +4,7 @@ import {
   draftSaveFormMessage,
   knownPassageErrorMessage,
   parseDraftSession,
+  parseSessionDetails,
   RESOURCE_BODY_MAX_LENGTH,
   SESSION_TITLE_MAX_LENGTH,
   toAddPassageArgs,
@@ -31,6 +32,34 @@ function validInput(
     ...overrides,
   };
 }
+
+describe("parseSessionDetails", () => {
+  it("accepts a title with no meeting", () => {
+    const parsed = parseSessionDetails({
+      title: " John 1 ",
+      meetingDate: "",
+      meetingTime: "",
+    });
+    expect(parsed).toEqual({
+      ok: true,
+      value: { title: "John 1", meetingAt: null },
+    });
+  });
+
+  it("rejects a title without a meeting time", () => {
+    const parsed = parseSessionDetails({
+      title: "John 1",
+      meetingDate: "2026-11-16",
+      meetingTime: "",
+    });
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) {
+      expect(parsed.fieldErrors.meetingTime).toBe(
+        DRAFT_SESSION_MESSAGES.meetingTimeRequired,
+      );
+    }
+  });
+});
 
 describe("parseDraftSession", () => {
   it("trims the title and note and leaves the meeting blank", () => {

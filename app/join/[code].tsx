@@ -4,9 +4,11 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/button";
+import { LoadingMessage } from "../../src/components/loading-message";
 import { ScreenHeader } from "../../src/components/screen-header";
 import {
   joinReturnPath,
+  signInHref,
   signUpHref,
 } from "../../src/features/auth/model/session-gate";
 import { useHasSession } from "../../src/features/auth/use-has-session";
@@ -54,7 +56,11 @@ function JoinInvite({ code }: { readonly code: string }) {
   const [retryMessage, setRetryMessage] = useState<string | null>(null);
 
   if (hasSession === null || preview.isPending) {
-    return <JoinFrame message="Loading invite…" />;
+    return (
+      <JoinFrame>
+        <LoadingMessage message="Loading invite…" />
+      </JoinFrame>
+    );
   }
 
   if (preview.isError) {
@@ -246,7 +252,7 @@ function SignedOutJoin({ code }: { readonly code: string }) {
         Sign in or create an account to join.
       </Text>
       <View className="items-center gap-sm">
-        <Link href={{ pathname: "/", params: { returnTo } }}>
+        <Link href={signInHref(returnTo)}>
           <Text className="text-body text-accent">Sign in</Text>
         </Link>
         <Link href={signUpHref(returnTo)}>

@@ -77,7 +77,8 @@ The client never holds the ESV API key or the Resend API key. The client talks t
 
 Expo Router owns navigation on iOS, Android, and web. Routes follow the product objects:
 
-- `/` signed-out landing and sign-in
+- `/` landing page. The footer tree opens it. Get Started opens sign-in, or Studies when a session already exists.
+- `/sign-in` email and password
 - `/sign-up` account creation and app Social Contract
 - `/forgot-password` request a link to choose a new password
 - `/reset-password` choose a new password from the recovery link

@@ -3,11 +3,24 @@ import {
   calendarMonth,
   canShowMonth,
   formatMeetingDate,
+  meetingFormValue,
   meetingChoiceLabel,
   meetingTimeChoices,
 } from "../../../src/features/sessions/model/meeting-choices";
 
 const TODAY = new Date(2026, 10, 16);
+
+describe("meetingFormValue", () => {
+  it("splits a local meeting instant into the draft fields", () => {
+    const iso = new Date(2026, 10, 16, 19, 30).toISOString();
+    expect(meetingFormValue(iso)).toEqual({
+      date: "2026-11-16",
+      time: "19:30",
+    });
+    expect(meetingFormValue(null)).toEqual({ date: "", time: "" });
+    expect(meetingFormValue("not-a-time")).toEqual({ date: "", time: "" });
+  });
+});
 
 describe("calendarMonth", () => {
   it("lays out November 2026 from Sunday and keeps earlier days visible", () => {

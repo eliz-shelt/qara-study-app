@@ -3,6 +3,7 @@ import {
   knownPassageErrorMessage,
   parseDraftSession,
   parseResource,
+  parseSessionDetails,
   toAddPassageArgs,
   toResourceInsert,
   toSessionInsert,
@@ -14,6 +15,7 @@ import type {
   NewDraftSession,
   ResourceFormInput,
   SaveDraftResult,
+  SessionDetailsInput,
 } from "./model/draft-session";
 import { parsePassageCitation } from "./model/passage-citation";
 import {
@@ -275,6 +277,45 @@ export async function publishSession(
   });
   if (error) {
     return { ok: false, message: publishErrorMessage(error) };
+  }
+  return { ok: true };
+}
+
+/**
+ * Updates the title and meeting time of a draft. Status stays draft.
+ *
+ * @param sessionId - Draft a leader is editing.
+ * @param input - Title and meeting fields from the draft editor.
+ * @returns Whether the session details were saved.
+ */
+export async function updateSessionDetails(
+  sessionId: string,
+  input: SessionDetailsInput,
+): Promise<SessionEditResult> {
+  const parsed = parseSessionDetails(input);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      message:
+        parsed.fieldErrors.title ??
+        parsed.fieldErrors.meetingDate ??
+        parsed.fieldErrors.meetingTime ??
+        SESSION_READER_MESSAGES.couldNotSaveDetails,
+    };
+  }
+
+  const { error } = await getSupabase()
+    .from("sessions")
+    .update({
+      title: parsed.value.title,
+      meeting_at: parsed.value.meetingAt,
+    })
+    .eq("id", sessionId);
+  if (error) {
+    return {
+      ok: false,
+      message: SESSION_READER_MESSAGES.couldNotSaveDetails,
+    };
   }
   return { ok: true };
 }

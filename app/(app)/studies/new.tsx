@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../src/components/button";
+import { LoadingMessage } from "../../../src/components/loading-message";
 import { ScreenHeader } from "../../../src/components/screen-header";
 import { TextField } from "../../../src/components/text-field";
 import { GuideDemo } from "../../../src/features/guides/guide-demo";
@@ -39,7 +40,7 @@ export default function CreateStudyScreen() {
   const birthdate = useOwnBirthdate();
 
   if (birthdate.isPending) {
-    return <CreateStudyStatus title="Loading" />;
+    return <CreateStudyStatus loading title="New study" />;
   }
 
   if (birthdate.isError) {
@@ -65,9 +66,12 @@ export default function CreateStudyScreen() {
 function CreateStudyStatus({
   title,
   message,
+  loading = false,
 }: {
   readonly title: string;
   readonly message?: string;
+  /** True while the age check is still loading. */
+  readonly loading?: boolean;
 }) {
   const router = useRouter();
 
@@ -81,6 +85,7 @@ function CreateStudyStatus({
     <SafeAreaView className="flex-1 bg-background">
       <ScreenHeader onBack={onBack} title={title} />
       <View className="w-full max-w-xl self-center gap-md px-lg py-lg">
+        {loading ? <LoadingMessage message="Loading…" /> : null}
         {message ? (
           <Text
             accessibilityLiveRegion="polite"

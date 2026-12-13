@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { LoadingMessage } from "../../components/loading-message";
 import { resolveGateDestination } from "./model/session-gate";
 import { useAuthSession } from "./use-auth-session";
 import { useClearQueryCacheOnUserChange } from "./use-clear-query-cache-on-user-change";
@@ -48,9 +49,7 @@ export function SessionGate() {
   if (auth.status === "loading") {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background px-lg">
-        <Text className="text-display text-foreground text-center">
-          Loading
-        </Text>
+        <LoadingMessage message="Loading" tone="display" />
       </SafeAreaView>
     );
   }

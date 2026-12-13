@@ -229,6 +229,66 @@ type ParsedResource =
   | { readonly ok: false; readonly error: ResourceFieldError };
 
 /**
+ * Title and meeting fields a leader can change on a draft.
+ */
+export type SessionDetailsInput = {
+  /** Session title. */
+  readonly title: string;
+  /** Meeting date, `YYYY-MM-DD`, or blank. */
+  readonly meetingDate: string;
+  /** Meeting time, `HH:MM`, or blank. */
+  readonly meetingTime: string;
+};
+
+/**
+ * A validated title and meeting, or the fields that failed.
+ */
+export type ParsedSessionDetails =
+  | {
+      readonly ok: true;
+      readonly value: {
+        /** Trimmed title. */
+        readonly title: string;
+        /** Meeting time as an ISO timestamp, or null when both fields are blank. */
+        readonly meetingAt: string | null;
+      };
+    }
+  | {
+      readonly ok: false;
+      readonly fieldErrors: Partial<Record<DraftSessionField, string>>;
+    };
+
+/**
+ * Validates a draft's title and meeting time. Passages and resources stay as they are.
+ *
+ * @param input - Title and meeting fields from the draft editor.
+ * @returns The columns a leader may update, or the fields that failed.
+ */
+export function parseSessionDetails(
+  input: SessionDetailsInput,
+): ParsedSessionDetails {
+  const fieldErrors: Partial<Record<DraftSessionField, string>> = {};
+  const title = parseTitle(input.title);
+  if (!title.ok) {
+    fieldErrors.title = title.message;
+  }
+
+  const meeting = parseMeeting(input.meetingDate, input.meetingTime);
+  if (!meeting.ok) {
+    fieldErrors[meeting.field] = meeting.message;
+  }
+
+  if (!title.ok || !meeting.ok) {
+    return { ok: false, fieldErrors };
+  }
+
+  return {
+    ok: true,
+    value: { title: title.value, meetingAt: meeting.value },
+  };
+}
+
+/**
  * Validates the draft form. Does not write a session.
  *
  * @param input - Values from the author form.

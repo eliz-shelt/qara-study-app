@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/button";
+import { LoadingMessage } from "../../src/components/loading-message";
 import { ScreenHeader } from "../../src/components/screen-header";
 import { SignOutButton } from "../../src/components/sign-out-button";
 import { TextField } from "../../src/components/text-field";
@@ -60,7 +61,7 @@ export default function ProfileScreen() {
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
         <View className="w-full max-w-xl self-center gap-xl px-lg py-lg">
           {profile.isPending ? (
-            <Text className="text-body text-muted">Loading your profile…</Text>
+            <LoadingMessage message="Loading your profile…" />
           ) : null}
           {profile.isError ? (
             <View className="gap-sm">

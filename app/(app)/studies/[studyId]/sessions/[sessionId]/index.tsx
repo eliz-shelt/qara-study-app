@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../../src/components/button";
+import { LoadingMessage } from "../../../../../../src/components/loading-message";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
 import { ScreenHeader } from "../../../../../../src/components/screen-header";
 import { useAuthSession } from "../../../../../../src/features/auth/use-auth-session";
@@ -35,19 +36,22 @@ import {
 } from "../../../../../../src/features/interaction/queries";
 import {
   formatPassageReading,
+  sessionActions,
   SESSION_READER_MESSAGES,
   translationName,
-} from "../../../../../../src/features/sessions/model/session-reader";
-import type {
-  ReaderPassage,
-  ReaderResource,
+  type ReaderPassage,
+  type ReaderResource,
+  type SessionActionId,
 } from "../../../../../../src/features/sessions/model/session-reader";
 import {
   formatMeetingAt,
   STUDY_SESSION_MESSAGES,
 } from "../../../../../../src/features/sessions/model/study-sessions";
 import { PassageHeading } from "../../../../../../src/features/sessions/passage-heading";
-import { PublishedSessionEditor } from "../../../../../../src/features/sessions/published-session-editor";
+import {
+  DraftDetailsForm,
+  PublishedSessionEditor,
+} from "../../../../../../src/features/sessions/published-session-editor";
 import {
   usePublishedSessionEdits,
   useSession,
@@ -185,7 +189,7 @@ function SessionGate({
   if (session.isPending) {
     return (
       <ReaderFrame onBack={onBack}>
-        <Text className="text-body text-muted">Loading session…</Text>
+        <LoadingMessage message="Loading session…" />
       </ReaderFrame>
     );
   }
@@ -221,7 +225,11 @@ function SessionGate({
     membership.data !== null &&
     membership.data !== undefined &&
     isStudyLeader(membership.data.role);
-  const canEdit = canLead && reader.status === "published";
+  const canEdit = canLead;
+  const actions = sessionActions({
+    isLeader: canLead,
+    status: reader.status,
+  });
   const meeting =
     reader.meetingAt === null ? null : formatMeetingAt(reader.meetingAt);
 
@@ -312,15 +320,7 @@ function SessionGate({
         bounded={reader.status === "published"}
         footer={publishFooter}
         help={help}
-        interactionsOpen={interactionsOpen}
         onBack={onBack}
-        onToggleInteractions={
-          reader.status === "published"
-            ? () => {
-                setInteractionsOpen((current) => !current);
-              }
-            : undefined
-        }
         title={reader.title}
       >
         {reader.status === "published" ? (
@@ -333,17 +333,20 @@ function SessionGate({
                   onBack={onBack}
                   title={reader.title}
                 />
-                {canLead ? (
-                  <View className="w-full max-w-xl flex-row flex-wrap justify-center gap-sm self-center px-lg pb-md">
-                    <Button label="Prepare discussion" onPress={onPrepare} />
-                    <Button
-                      label={editing ? "Done" : "Edit"}
-                      onPress={() => {
-                        setEditing((current) => !current);
-                      }}
-                    />
-                  </View>
-                ) : null}
+                <View className="w-full max-w-xl self-center px-lg pb-md">
+                  <SessionActions
+                    actions={actions}
+                    editing={editing}
+                    interactionsOpen={interactionsOpen}
+                    onEdit={() => {
+                      setEditing((current) => !current);
+                    }}
+                    onPrepare={onPrepare}
+                    onToggleInteractions={() => {
+                      setInteractionsOpen((current) => !current);
+                    }}
+                  />
+                </View>
               </View>
             }
             interactionsOpen={interactionsOpen}
@@ -405,11 +408,38 @@ function SessionGate({
           />
         ) : (
           <View className="gap-xl">
+            <SessionActions
+              actions={actions}
+              editing={editing}
+              interactionsOpen={interactionsOpen}
+              onEdit={() => {
+                setEditing((current) => !current);
+              }}
+              onPrepare={onPrepare}
+              onToggleInteractions={() => {
+                setInteractionsOpen((current) => !current);
+              }}
+            />
+            {canEdit && editing ? (
+              <DraftDetailsForm
+                edits={edits}
+                key={`${reader.title}:${reader.meetingAt ?? ""}`}
+                meetingAt={reader.meetingAt}
+                title={reader.title}
+              />
+            ) : null}
             {preface}
             {reader.passages.map((passage, index) => (
               <PassageView
                 divided={index > 0}
                 key={passage.id}
+                onRemove={
+                  canEdit && editing && !edits.isSaving
+                    ? () => {
+                        onRemovePassage(passage.id);
+                      }
+                    : undefined
+                }
                 passage={passage}
               />
             ))}
@@ -436,18 +466,31 @@ function SessionGate({
  * @param props - The passage.
  * @param props.passage - Verses and footnotes in reading order.
  * @param props.divided - True when a rule separates this passage from the one above it.
+ * @param props.onRemove - Removes this passage while the leader is editing.
  */
 function PassageView({
   passage,
   divided = false,
+  onRemove,
 }: {
   readonly passage: ReaderPassage;
   /** True when a rule should separate this passage from the one above it. */
   readonly divided?: boolean;
+  /** Removes this passage. Omitted while the leader is not editing. */
+  readonly onRemove?: () => void;
 }) {
   return (
     <View className={divided ? "gap-lg border-t border-line pt-lg" : "gap-lg"}>
       <PassageHeading label={passage.label} />
+      {onRemove ? (
+        <Pressable
+          accessibilityRole="button"
+          className="self-start justify-center py-md"
+          onPress={onRemove}
+        >
+          <Text className="text-body text-accent">Remove passage</Text>
+        </Pressable>
+      ) : null}
       {passage.verses.length > 0 ? (
         <Text className="text-passage text-foreground" selectable>
           {formatPassageReading(passage.verses)}
@@ -505,8 +548,75 @@ function ResourceView({
 }
 
 /**
+ * Buttons under the session title. Show interactions is first.
+ * Prepare discussion and Edit follow it for a leader.
+ *
+ * @param props - The actions this person can use.
+ * @param props.actions - Controls in display order.
+ * @param props.editing - True while Edit shows Done.
+ * @param props.interactionsOpen - True while the response list is open.
+ * @param props.onEdit - Toggles the editor.
+ * @param props.onPrepare - Opens Prepare discussion.
+ * @param props.onToggleInteractions - Shows or hides the response list.
+ */
+function SessionActions({
+  actions,
+  editing,
+  interactionsOpen,
+  onEdit,
+  onPrepare,
+  onToggleInteractions,
+}: {
+  readonly actions: readonly SessionActionId[];
+  readonly editing: boolean;
+  readonly interactionsOpen: boolean;
+  readonly onEdit: () => void;
+  readonly onPrepare: () => void;
+  readonly onToggleInteractions: () => void;
+}) {
+  if (actions.length === 0) {
+    return null;
+  }
+  return (
+    <View className="items-center gap-sm">
+      {actions.map((action) => {
+        if (action === "interactions") {
+          return (
+            <Button
+              expanded={interactionsOpen}
+              key={action}
+              label={
+                interactionsOpen
+                  ? RESPONSE_MESSAGES.hideInteractions
+                  : RESPONSE_MESSAGES.showInteractions
+              }
+              onPress={onToggleInteractions}
+            />
+          );
+        }
+        if (action === "prepare") {
+          return (
+            <Button
+              key={action}
+              label="Prepare discussion"
+              onPress={onPrepare}
+            />
+          );
+        }
+        return (
+          <Button
+            key={action}
+            label={editing ? "Done" : "Edit"}
+            onPress={onEdit}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/**
  * Shared chrome for the reader. Back returns to the study.
- * Show interactions opens the response list. Hide interactions closes it.
  *
  * @param props - Back handler and body.
  * @param props.onBack - Returns to the study home.
@@ -514,15 +624,11 @@ function ResourceView({
  * @param props.help - Help for this session.
  * @param props.footer - The draft Publish action, kept below the passage.
  * @param props.bounded - True when the body fills the screen and scrolls itself.
- * @param props.interactionsOpen - True when the full response list is showing.
- * @param props.onToggleInteractions - Shows or hides that list. Omitted for a draft.
  * @param props.children - Reader content.
  */
 function ReaderFrame({
   onBack,
   title = "Session",
-  interactionsOpen = false,
-  onToggleInteractions,
   bounded = false,
   help = null,
   footer = null,
@@ -530,8 +636,6 @@ function ReaderFrame({
 }: {
   readonly onBack: () => void;
   readonly title?: string;
-  readonly interactionsOpen?: boolean;
-  readonly onToggleInteractions?: () => void;
   readonly bounded?: boolean;
   /** Help for this session. */
   readonly help?: ReactNode;
@@ -540,22 +644,6 @@ function ReaderFrame({
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background" style={{ flex: 1 }}>
-      {onToggleInteractions ? (
-        <View className="flex-row flex-wrap gap-lg px-lg pt-md">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: interactionsOpen }}
-            className="justify-center py-md"
-            onPress={onToggleInteractions}
-          >
-            <Text className="text-body text-accent">
-              {interactionsOpen
-                ? RESPONSE_MESSAGES.hideInteractions
-                : RESPONSE_MESSAGES.showInteractions}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
       {bounded ? null : (
         <ScreenHeader help={help} onBack={onBack} title={title} />
       )}

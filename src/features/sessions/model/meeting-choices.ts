@@ -78,6 +78,30 @@ export type CalendarMonthView = CalendarMonth & {
 };
 
 /**
+ * Splits a stored meeting instant into the date and time the draft form edits.
+ * Blank fields mean the session has no meeting.
+ *
+ * @param iso - Meeting time as an ISO timestamp, or null.
+ * @returns Local `YYYY-MM-DD` and `HH:MM`, or blank strings.
+ */
+export function meetingFormValue(iso: string | null): {
+  readonly date: string;
+  readonly time: string;
+} {
+  if (iso === null) {
+    return { date: "", time: "" };
+  }
+  const instant = new Date(iso);
+  if (Number.isNaN(instant.getTime())) {
+    return { date: "", time: "" };
+  }
+  return {
+    date: formatIsoDate(instant),
+    time: `${pad(instant.getHours())}:${pad(instant.getMinutes())}`,
+  };
+}
+
+/**
  * The closed-field label for a meeting date.
  *
  * @param value - `YYYY-MM-DD`, or blank.

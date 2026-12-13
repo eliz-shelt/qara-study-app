@@ -10,11 +10,13 @@ import {
   removeSessionResource,
   saveDraftSession,
   saveSessionResource,
+  updateSessionDetails,
 } from "./api";
 import type {
   DraftSessionFormInput,
   ResourceFormInput,
   SaveDraftResult,
+  SessionDetailsInput,
 } from "./model/draft-session";
 import { SESSION_READER_MESSAGES } from "./model/session-reader";
 import type { SessionEditResult } from "./model/session-reader";
@@ -146,8 +148,14 @@ export type PublishedSessionEdits = {
   readonly isPublishing: boolean;
   /** True while a passage or resource write is in flight. */
   readonly isSaving: boolean;
+  /** True while the draft title or meeting time is saving. */
+  readonly isSavingDetails: boolean;
   /** Publishes the draft. */
   readonly publish: () => Promise<SessionEditResult>;
+  /** Saves the title and meeting time of a draft. */
+  readonly saveDetails: (
+    input: SessionDetailsInput,
+  ) => Promise<SessionEditResult>;
   /** Adds a passage citation. */
   readonly addPassage: (citation: string) => Promise<SessionEditResult>;
   /** Removes a passage. */
@@ -191,6 +199,16 @@ export function usePublishedSessionEdits(
     ]).then(() => undefined);
   }
 
+  const details = useMutation({
+    mutationFn: (input: SessionDetailsInput) =>
+      updateSessionDetails(sessionId, input),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return refresh();
+      }
+      return undefined;
+    },
+  });
   const publish = useMutation({
     mutationFn: () => publishSession(sessionId),
     onSuccess: (result) => {
@@ -242,12 +260,14 @@ export function usePublishedSessionEdits(
 
   return {
     isPublishing: publish.isPending,
+    isSavingDetails: details.isPending,
     isSaving:
       addPassage.isPending ||
       removePassage.isPending ||
       saveResource.isPending ||
       removeResource.isPending,
     publish: () => publish.mutateAsync(),
+    saveDetails: (input) => details.mutateAsync(input),
     addPassage: (citation) => addPassage.mutateAsync(citation),
     removePassage: (passageId) => removePassage.mutateAsync(passageId),
     saveResource: (resourceId, input) =>

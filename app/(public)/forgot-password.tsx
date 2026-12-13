@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -57,7 +57,8 @@ export default function ForgotPasswordScreen() {
     <SafeAreaView className="flex-1 bg-background">
       <ScreenHeader
         onBack={() => {
-          router.replace("/");
+          const href: unknown = "/sign-in";
+          router.replace(href as Href);
         }}
         title="Reset password"
       />
@@ -67,6 +68,9 @@ export default function ForgotPasswordScreen() {
       >
         <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
           <View className="w-full max-w-xl self-center gap-lg px-lg pb-xl">
+            <Text className="text-body text-foreground">
+              {FORGOT_PASSWORD_MESSAGES.adminsOnly}
+            </Text>
             <TextField
               autoComplete="email"
               error={emailError}

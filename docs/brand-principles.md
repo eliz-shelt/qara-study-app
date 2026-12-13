@@ -84,7 +84,7 @@ Do not add a texture, a dark theme, or another accent. Magenta is only for leavi
 
 ## Marks
 
-The tree is `assets/qara-logo.png`. Elizabeth supplied it. On arrival it sits above the word Qara. A small copy sits at the bottom of every screen. The same drawing is the app icon, the web favicon, and the splash image. Do not draw a replacement.
+The tree is `assets/qara-logo.png`. Elizabeth supplied it. On the landing page it sits large, above the word Qara. A small copy sits at the bottom of every screen and opens that page. The same drawing is the app icon, the web favicon, and the splash image. Do not draw a replacement.
 
 Reaction drawings live in `assets/reactions/`. Each reaction shows its drawing and its word: happy, sad, angry, confused, or curious. A drawing without a word is not a label.
 

@@ -83,10 +83,10 @@ describe("guideSteps", () => {
     const teen = guideSteps("arrival")
       .map((step) => step.body)
       .join(" ");
-    expect(adult).toContain("We're glad you're here.");
+    expect(adult).toContain("We're glad you're here!");
     expect(adult).toContain("Activity lists recent comments and questions.");
     expect(adult.toLowerCase()).toContain("create a study");
-    expect(teen).toContain("We're glad you're here.");
+    expect(teen).toContain("We're glad you're here!");
     expect(teen).toContain("Practices is coming soon.");
     expect(teen.toLowerCase()).not.toContain("create");
     expect(teen.toLowerCase()).toContain("invite code");
@@ -94,8 +94,8 @@ describe("guideSteps", () => {
 
   it("describes the first study, the first session, and the first discussion", () => {
     expect(guideSteps("create-study").map((step) => step.title)).toEqual([
-      "Name the group",
-      "After you create it",
+      "Naming your study",
+      "After creating a study",
     ]);
     const session = guideSteps("join-session")
       .map((step) => step.body)
@@ -123,6 +123,10 @@ describe("hintCopy", () => {
     expect(hintCopy("shareInvite").text).toBe(
       "Anyone with this code can join your study.",
     );
+    expect(hintCopy("leadersAndAdmins")).toEqual({
+      label: "Leaders and Admins",
+      text: "Leaders can create sessions, remove members, and view private questions. Admins can grant and revoke leadership and admin status. By default, the admin of a group is the person who created it.",
+    });
   });
 
   it("gives every help control a label and a sentence", () => {

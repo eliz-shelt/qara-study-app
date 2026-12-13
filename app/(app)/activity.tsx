@@ -12,6 +12,7 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../src/components/button";
+import { LoadingMessage } from "../../src/components/loading-message";
 import { ScreenHeader } from "../../src/components/screen-header";
 import { useActivityFeed } from "../../src/features/activity/queries";
 import {
@@ -190,9 +191,7 @@ export default function ActivityScreen() {
       >
         <View className="w-full max-w-xl self-center gap-sm px-lg pb-lg">
           {loading ? (
-            <Text className="text-body text-muted">
-              {ACTIVITY_MESSAGES.loading}
-            </Text>
+            <LoadingMessage message={ACTIVITY_MESSAGES.loading} />
           ) : null}
           {failed && !feed.isFetchNextPageError ? (
             <FeedNotice
@@ -209,9 +208,7 @@ export default function ActivityScreen() {
             <ActivityRow item={item} key={item.id} onOpen={onOpen} />
           ))}
           {feed.isFetchingNextPage ? (
-            <Text className="text-body text-muted">
-              {ACTIVITY_MESSAGES.loading}
-            </Text>
+            <LoadingMessage message={ACTIVITY_MESSAGES.loading} />
           ) : null}
           {feed.isFetchNextPageError ? (
             <FeedNotice

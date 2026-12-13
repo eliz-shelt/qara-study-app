@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../src/components/button";
+import { LoadingMessage } from "../../../../../src/components/loading-message";
 import { ComingSoonScreen } from "../../../../../src/components/coming-soon-screen";
 import { ScreenHeader } from "../../../../../src/components/screen-header";
 import { TextField } from "../../../../../src/components/text-field";
@@ -92,7 +93,7 @@ function NewSessionGate({ studyId }: { readonly studyId: string }) {
   if (membership.isPending) {
     return (
       <AuthorFrame onBack={onBack} title="New session">
-        <Text className="text-body text-muted">Loading study…</Text>
+        <LoadingMessage message="Loading study…" />
       </AuthorFrame>
     );
   }

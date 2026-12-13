@@ -21,6 +21,7 @@ export const SESSION_READER_MESSAGES = {
   couldNotSaveResource: "Could not save that resource. Try again.",
   couldNotRemoveResource: "Could not remove that resource. Try again.",
   couldNotOpenLink: "Could not open that link.",
+  couldNotSaveDetails: "Could not save this session. Try again.",
 } as const;
 
 /**
@@ -389,6 +390,38 @@ export function publishErrorMessage(
     return SESSION_READER_MESSAGES.unavailable;
   }
   return SESSION_READER_MESSAGES.couldNotPublish;
+}
+
+/**
+ * Controls under the session title, in the order the reader shows them.
+ * Show interactions is first on a published session. Prepare discussion and
+ * Edit follow it for a leader. A draft offers Edit only, because the group
+ * cannot respond until the session is published.
+ */
+export type SessionActionId = "interactions" | "prepare" | "edit";
+
+/**
+ * Which controls belong under the session title.
+ *
+ * @param input.isLeader - True when the caller leads this study.
+ * @param input.status - Draft or published.
+ * @returns Actions in display order.
+ */
+export function sessionActions(input: {
+  readonly isLeader: boolean;
+  readonly status: SessionStatus;
+}): readonly SessionActionId[] {
+  if (input.status === "published") {
+    const actions: SessionActionId[] = ["interactions"];
+    if (input.isLeader) {
+      actions.push("prepare", "edit");
+    }
+    return actions;
+  }
+  if (input.isLeader) {
+    return ["edit"];
+  }
+  return [];
 }
 
 /**

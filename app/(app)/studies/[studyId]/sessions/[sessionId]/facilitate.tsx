@@ -9,6 +9,7 @@ import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../../../src/components/button";
+import { LoadingMessage } from "../../../../../../src/components/loading-message";
 import { ComingSoonScreen } from "../../../../../../src/components/coming-soon-screen";
 import { ScreenHeader } from "../../../../../../src/components/screen-header";
 import { DiscussionPlan } from "../../../../../../src/features/facilitate/discussion-plan";
@@ -90,7 +91,7 @@ function FacilitateGate({
   if (membership.isPending) {
     return (
       <FacilitateFrame onBack={onBack}>
-        <Text className="text-body text-muted">Loading study…</Text>
+        <LoadingMessage message="Loading study…" />
       </FacilitateFrame>
     );
   }
@@ -154,7 +155,7 @@ function FacilitateBody({
   if (summary.isPending) {
     return (
       <FacilitateFrame onBack={onBack}>
-        <Text className="text-body text-muted">Loading facilitation…</Text>
+        <LoadingMessage message="Loading facilitation…" />
       </FacilitateFrame>
     );
   }
@@ -182,7 +183,7 @@ function FacilitateBody({
   if (discussion.isPending) {
     return (
       <FacilitateFrame onBack={onBack}>
-        <Text className="text-body text-muted">Loading facilitation…</Text>
+        <LoadingMessage message="Loading facilitation…" />
       </FacilitateFrame>
     );
   }

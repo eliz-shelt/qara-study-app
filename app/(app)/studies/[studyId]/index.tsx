@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "../../../../src/components/button";
+import { LoadingMessage } from "../../../../src/components/loading-message";
 import { ScreenHeader } from "../../../../src/components/screen-header";
 import { HelpMenu } from "../../../../src/features/guides/help-menu";
 import type { HintId } from "../../../../src/features/guides/model/guides";
@@ -69,7 +70,7 @@ function StudyHome({ studyId }: { readonly studyId: string }) {
   if (membership.isPending) {
     return (
       <StudyFrame onBack={onBack} title="Study">
-        <Text className="text-body text-muted">Loading study…</Text>
+        <LoadingMessage message="Loading study…" />
       </StudyFrame>
     );
   }
@@ -184,7 +185,7 @@ function StudySessions({ studyId }: { readonly studyId: string }) {
   }
 
   if (sessions.isPending) {
-    return <Text className="text-body text-muted">Loading sessions…</Text>;
+    return <LoadingMessage message="Loading sessions…" />;
   }
 
   if (sessions.isError) {
@@ -286,7 +287,7 @@ function SharedInvite({ studyId }: { readonly studyId: string }) {
   const [retryMessage, setRetryMessage] = useState<string | null>(null);
 
   if (invite.isPending) {
-    return <Text className="text-body text-muted">Loading invite…</Text>;
+    return <LoadingMessage message="Loading invite…" />;
   }
 
   if (invite.isError) {

@@ -15,6 +15,14 @@ import {
 } from "../../../src/features/auth/model/password-recovery";
 import { PASSWORD_RULE_MESSAGE } from "../../../src/features/auth/model/password";
 
+describe("FORGOT_PASSWORD_MESSAGES", () => {
+  it("tells a reader that reset is for developers", () => {
+    expect(FORGOT_PASSWORD_MESSAGES.adminsOnly).toBe(
+      "This page is for website admins only. You will not be able to reset your password if you're not a developer. Sorry!",
+    );
+  });
+});
+
 describe("parseForgotPassword", () => {
   it("normalizes a valid email", () => {
     expect(parseForgotPassword({ email: " Ada@Example.com " })).toEqual({

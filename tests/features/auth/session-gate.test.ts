@@ -3,6 +3,7 @@ import {
   joinReturnPath,
   joinScreenActions,
   resolveGateDestination,
+  signInHref,
   signUpHref,
 } from "../../../src/features/auth/model/session-gate";
 
@@ -52,6 +53,22 @@ describe("joinScreenActions", () => {
   });
 });
 
+describe("signInHref", () => {
+  it("keeps a safe invite return path", () => {
+    expect(signInHref("/join/ABC23XYZ")).toEqual({
+      pathname: "/sign-in",
+      params: { returnTo: "/join/ABC23XYZ" },
+    });
+  });
+
+  it.each([undefined, "//evil.com", "https://evil.com", "/\\evil"])(
+    "drops unsafe returnTo %s",
+    (returnTo) => {
+      expect(signInHref(returnTo)).toBe("/sign-in");
+    },
+  );
+});
+
 describe("signUpHref", () => {
   it("keeps a safe invite return path", () => {
     expect(signUpHref("/join/ABC23XYZ")).toEqual({
@@ -71,6 +88,7 @@ describe("signUpHref", () => {
 describe("resolveGateDestination", () => {
   it.each([
     "/",
+    "/sign-in",
     "/sign-up",
     "/forgot-password",
     "/reset-password",
@@ -81,9 +99,9 @@ describe("resolveGateDestination", () => {
   });
 
   it("sends a signed-in user from an entry path to /studies by default", () => {
-    expect(resolveGateDestination({ pathname: "/", hasSession: true })).toBe(
-      "/studies",
-    );
+    expect(
+      resolveGateDestination({ pathname: "/sign-in", hasSession: true }),
+    ).toBe("/studies");
     expect(
       resolveGateDestination({ pathname: "/sign-up/", hasSession: true }),
     ).toBe("/studies");
@@ -113,6 +131,13 @@ describe("resolveGateDestination", () => {
   it("honors a safe returnTo after sign-in", () => {
     expect(
       resolveGateDestination({
+        pathname: "/sign-in",
+        hasSession: true,
+        returnTo: "/join/ABC23XYZ",
+      }),
+    ).toBe("/join/ABC23XYZ");
+    expect(
+      resolveGateDestination({
         pathname: "/sign-up",
         hasSession: true,
         returnTo: "/join/ABC23XYZ",
@@ -124,13 +149,18 @@ describe("resolveGateDestination", () => {
     "ignores unsafe returnTo %s",
     (returnTo) => {
       expect(
-        resolveGateDestination({ pathname: "/", hasSession: true, returnTo }),
+        resolveGateDestination({
+          pathname: "/sign-in",
+          hasSession: true,
+          returnTo,
+        }),
       ).toBe("/studies");
     },
   );
 
   it("keeps a signed-in user on app routes and the join route", () => {
     for (const pathname of [
+      "/",
       "/studies",
       "/practices",
       "/activity",
