@@ -9,6 +9,8 @@ describe("activeAppNavId", () => {
     ["/studies/abc/sessions/def/facilitate", "studies"],
     ["/practices", "practices"],
     ["/practices/", "practices"],
+    ["/practices/prayer", "practices"],
+    ["/practices/prayer/sift", "practices"],
     ["/activity", "activity"],
     ["/profile", "profile"],
   ] as const)("selects %s as %s", (pathname, id) => {

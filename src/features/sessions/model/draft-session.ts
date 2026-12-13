@@ -46,7 +46,7 @@ export const DRAFT_SESSION_MESSAGES = {
   noteRequired: "Enter a note.",
   noteTooLong: `Note must be ${RESOURCE_BODY_MAX_LENGTH} characters or fewer.`,
   labelTooLong: `Label must be ${RESOURCE_BODY_MAX_LENGTH} characters or fewer.`,
-  urlRequired: "Enter a link that starts with http:// or https://.",
+  urlRequired: "Enter a link, such as worldenglish.bible.",
   urlTooLong: `Link must be ${RESOURCE_URL_MAX_LENGTH} characters or fewer.`,
   resourceType: "Choose a note or a link.",
   couldNotSave: "Could not save the draft. Try again.",
@@ -649,6 +649,26 @@ function parseNote(body: string): ParsedResource {
 }
 
 /**
+ * Adds `https://` when a link has no protocol.
+ * An address that already names a protocol, including `http://`, stays as typed.
+ * A blank value and a protocol-relative address stay unchanged so validation can reject them.
+ *
+ * @param url - URL typed on the form.
+ * @returns The link to check and save.
+ */
+function withWebProtocol(url: string): string {
+  const link = url.trim();
+  if (
+    link.length === 0 ||
+    link.startsWith("//") ||
+    /^[a-z][a-z0-9+.-]*:/i.test(link)
+  ) {
+    return link;
+  }
+  return `https://${link}`;
+}
+
+/**
  * Validates a link and its optional label.
  *
  * @param body - Label, or blank.
@@ -664,8 +684,8 @@ function parseLink(body: string, url: string): ParsedResource {
     };
   }
 
-  const link = url.trim();
-  if (link.length === 0 || !/^https?:\/\/\S+$/i.test(link)) {
+  const link = withWebProtocol(url);
+  if (!/^https?:\/\/\S+$/i.test(link)) {
     return {
       ok: false,
       error: { field: "url", message: DRAFT_SESSION_MESSAGES.urlRequired },

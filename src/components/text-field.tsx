@@ -26,8 +26,13 @@ export type TextFieldProps = {
   readonly keyboardType?: "default" | "email-address";
   /** Example shown while the field is empty. */
   readonly placeholder?: string;
-  /** Extra description for the accessibility tree. */
+  /**
+   * Extra description for the accessibility tree.
+   * Shown under the field when `hintVisible` is true.
+   */
   readonly hint?: string;
+  /** Draws `hint` under the field. Defaults to false, so existing hints stay quiet. */
+  readonly hintVisible?: boolean;
   /** iOS autofill content type. */
   readonly textContentType?:
     "emailAddress" | "password" | "newPassword" | "username" | "none";
@@ -56,6 +61,7 @@ export function TextField({
   keyboardType = "default",
   placeholder,
   hint,
+  hintVisible = false,
   textContentType,
   onSubmitEditing,
   returnKeyType,
@@ -85,6 +91,9 @@ export function TextField({
         textContentType={textContentType}
         value={value}
       />
+      {hintVisible && hint ? (
+        <Text className="text-caption text-muted">{hint}</Text>
+      ) : null}
       {error ? (
         <Text
           accessibilityLiveRegion="polite"

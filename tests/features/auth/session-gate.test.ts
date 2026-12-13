@@ -15,6 +15,8 @@ describe("isSafeReturnPath", () => {
     "/studies/abc/sessions/def/facilitate",
     "/activity",
     "/practices",
+    "/practices/prayer",
+    "/practices/prayer/sift",
     "/profile",
     "/join/ABC23XYZ",
   ])("accepts %s", (returnTo) => {

@@ -169,7 +169,7 @@ export function countsForVerse(
   verseRef: number,
   counts: readonly ReactionCount[],
 ): ReactionTotals {
-  const totals = emptyTotals();
+  const totals = emptyReactionTotals();
   for (const row of counts) {
     if (row.verseRef === verseRef) {
       totals[row.type] += row.count;
@@ -288,7 +288,7 @@ function readCount(value: number | string): number | null {
  *
  * @returns Totals with every type at zero.
  */
-function emptyTotals(): ReactionTotals {
+export function emptyReactionTotals(): ReactionTotals {
   return {
     happy: 0,
     sad: 0,

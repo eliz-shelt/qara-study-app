@@ -20,6 +20,19 @@ import {
   DRAFT_SESSION_MESSAGES,
   draftSaveFormMessage,
 } from "../../../../../src/features/sessions/model/draft-session";
+import {
+  isPublishAfterSaveFailure,
+  newSessionButtonLabels,
+  newSessionPublishPress,
+  newSessionSavePress,
+  savedDraftPublishMessage,
+} from "../../../../../src/features/sessions/model/new-session-actions";
+import type {
+  CreateSessionResult,
+  NewSessionFormState,
+  SessionCreateMode,
+} from "../../../../../src/features/sessions/model/new-session-actions";
+import { SESSION_READER_MESSAGES } from "../../../../../src/features/sessions/model/session-reader";
 import type {
   DraftSessionField,
   ResourceFieldError,
@@ -145,10 +158,10 @@ function NewSessionGate({ studyId }: { readonly studyId: string }) {
 
 /**
  * Title, optional meeting time, passages, and at least one resource.
- * Saving leaves the session as a draft in the World English Bible.
+ * Save as draft stores the session. Publish session stores it and lets the group read it.
  *
  * @param props - Study and the way back to it.
- * @param props.studyId - Study that will own the draft.
+ * @param props.studyId - Study that will own the session.
  * @param props.onBack - Returns to the study home.
  */
 function DraftSessionForm({
@@ -158,8 +171,7 @@ function DraftSessionForm({
   readonly studyId: string;
   readonly onBack: () => void;
 }) {
-  const router = useRouter();
-  const { isSubmitting, submit } = useSaveDraftSession();
+  const { submit, publishSaved } = useSaveDraftSession();
   const nextRowId = useRef(1);
   const [title, setTitle] = useState("");
   const [meetingDate, setMeetingDate] = useState("");
@@ -180,7 +192,12 @@ function DraftSessionForm({
     Partial<Record<number, ResourceFieldError>>
   >({});
   const [formMessage, setFormMessage] = useState<string | null>(null);
+  const [pendingMode, setPendingMode] = useState<SessionCreateMode | null>(
+    null,
+  );
   const [savedSessionId, setSavedSessionId] = useState<string | null>(null);
+  const [incomplete, setIncomplete] = useState(false);
+  const inFlight = useRef(false);
 
   /** Clears the form message while the draft has not been created yet. */
   function clearStatus(): void {
@@ -196,40 +213,119 @@ function DraftSessionForm({
     return id;
   }
 
-  /** Validates the form and saves the draft. */
-  function onSubmit(): void {
-    if (isSubmitting || savedSessionId !== null) {
+  const formState: NewSessionFormState = {
+    pending: pendingMode,
+    sessionId: savedSessionId,
+    incomplete,
+  };
+  const labels = newSessionButtonLabels(pendingMode);
+
+  /** Shows field errors, or keeps a finished draft so publish can be retried. */
+  function applyCreateResult(result: CreateSessionResult): void {
+    if (result.ok) {
+      onBack();
       return;
     }
+    if (isPublishAfterSaveFailure(result)) {
+      setSavedSessionId(result.sessionId);
+      setIncomplete(false);
+      setFormMessage(savedDraftPublishMessage(result.message));
+      return;
+    }
+    setFieldErrors(result.fieldErrors);
+    setPassageErrors(errorsByRow(passages, result.passageErrors));
+    setResourceErrors(errorsByRow(resources, result.resourceErrors));
+    setFormMessage(draftSaveFormMessage(result));
+    if (result.sessionId) {
+      setSavedSessionId(result.sessionId);
+      setIncomplete(true);
+    }
+  }
 
-    submit(studyId, {
-      title,
-      meetingDate,
-      meetingTime,
-      passages: passages.map((row) => row.citation),
-      resources: resources.map((row) => ({
-        type: row.type,
-        body: row.body,
-        url: row.url,
-      })),
-    })
+  /** Validates the form and saves it. Publishes when `mode` is `publish`. */
+  function beginCreate(mode: SessionCreateMode): void {
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
+    setPendingMode(mode);
+    submit(
+      studyId,
+      {
+        title,
+        meetingDate,
+        meetingTime,
+        passages: passages.map((row) => row.citation),
+        resources: resources.map((row) => ({
+          type: row.type,
+          body: row.body,
+          url: row.url,
+        })),
+      },
+      mode,
+    )
+      .then(applyCreateResult)
+      .catch(() => {
+        setFormMessage(
+          mode === "publish"
+            ? SESSION_READER_MESSAGES.couldNotPublish
+            : DRAFT_SESSION_MESSAGES.couldNotSave,
+        );
+      })
+      .finally(() => {
+        inFlight.current = false;
+        setPendingMode(null);
+      });
+  }
+
+  /** Publishes a draft this form already saved. */
+  function beginPublishSaved(sessionId: string): void {
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
+    setPendingMode("publish");
+    publishSaved(studyId, sessionId)
       .then((result) => {
         if (result.ok) {
-          const href: unknown = studyPath(studyId);
-          router.replace(href as Href);
+          onBack();
           return;
         }
-        setFieldErrors(result.fieldErrors);
-        setPassageErrors(errorsByRow(passages, result.passageErrors));
-        setResourceErrors(errorsByRow(resources, result.resourceErrors));
-        setFormMessage(draftSaveFormMessage(result));
-        if (result.sessionId) {
-          setSavedSessionId(result.sessionId);
-        }
+        setFormMessage(savedDraftPublishMessage(result.message));
       })
       .catch(() => {
-        setFormMessage(DRAFT_SESSION_MESSAGES.couldNotSave);
+        setFormMessage(
+          savedDraftPublishMessage(SESSION_READER_MESSAGES.couldNotPublish),
+        );
+      })
+      .finally(() => {
+        inFlight.current = false;
+        setPendingMode(null);
       });
+  }
+
+  /** Saves the session and returns to the study. */
+  function onSaveDraft(): void {
+    const action = newSessionSavePress(formState);
+    if (action === "leave") {
+      onBack();
+      return;
+    }
+    if (action === "create") {
+      beginCreate("draft");
+    }
+  }
+
+  /** Saves the session and publishes it, or publishes the draft already saved. */
+  function onPublish(): void {
+    const action = newSessionPublishPress(formState);
+    if (action === "publish-saved" && savedSessionId !== null) {
+      beginPublishSaved(savedSessionId);
+      return;
+    }
+    if (action === "create") {
+      beginCreate("publish");
+    }
   }
 
   return (
@@ -276,6 +372,7 @@ function DraftSessionForm({
               autoCapitalize="words"
               error={passageErrors[row.id]}
               hint="A verse range or a whole chapter, such as John 1:1–5 or Psalm 23."
+              hintVisible
               label={rowLabel("Passage", index, passages.length)}
               onChangeText={(value) => {
                 setPassages((rows) =>
@@ -358,11 +455,18 @@ function DraftSessionForm({
           {formMessage}
         </Text>
       ) : null}
-      <Button
-        disabled={isSubmitting || savedSessionId !== null}
-        label={isSubmitting ? "Saving draft…" : "Save draft"}
-        onPress={onSubmit}
-      />
+      <View className="gap-sm">
+        <Button
+          disabled={newSessionSavePress(formState) === "blocked"}
+          label={labels.save}
+          onPress={onSaveDraft}
+        />
+        <Button
+          disabled={newSessionPublishPress(formState) === "blocked"}
+          label={labels.publish}
+          onPress={onPublish}
+        />
+      </View>
     </AuthorFrame>
   );
 }

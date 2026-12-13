@@ -17,6 +17,10 @@ import type {
   SaveDraftResult,
   SessionDetailsInput,
 } from "./model/draft-session";
+import type {
+  CreateSessionResult,
+  SessionCreateMode,
+} from "./model/new-session-actions";
 import { parsePassageCitation } from "./model/passage-citation";
 import {
   assembleSessionReader,
@@ -105,6 +109,37 @@ export async function saveDraftSession(
       sessionId,
     }
   );
+}
+
+/**
+ * Saves a new session, then publishes it when that is what the form asked for.
+ * A publish failure leaves the completed draft in place so the form can retry.
+ *
+ * @param studyId - Study the leader is authoring in.
+ * @param input - Values from the author form.
+ * @param mode - Store a draft, or store it and publish it.
+ * @returns The new session, the form errors, or a saved draft that did not publish.
+ */
+export async function createStudySession(
+  studyId: string,
+  input: DraftSessionFormInput,
+  mode: SessionCreateMode,
+): Promise<CreateSessionResult> {
+  const saved = await saveDraftSession(studyId, input);
+  if (!saved.ok || mode === "draft") {
+    return saved;
+  }
+
+  const published = await publishSession(saved.sessionId);
+  if (!published.ok) {
+    return {
+      ok: false,
+      publishFailed: true,
+      sessionId: saved.sessionId,
+      message: published.message,
+    };
+  }
+  return saved;
 }
 
 /**

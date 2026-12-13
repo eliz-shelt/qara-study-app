@@ -8,32 +8,44 @@ import {
   readSession,
   removeSessionPassage,
   removeSessionResource,
-  saveDraftSession,
+  createStudySession,
   saveSessionResource,
   updateSessionDetails,
 } from "./api";
 import type {
   DraftSessionFormInput,
   ResourceFormInput,
-  SaveDraftResult,
   SessionDetailsInput,
 } from "./model/draft-session";
+import type {
+  CreateSessionResult,
+  SessionCreateMode,
+} from "./model/new-session-actions";
 import { SESSION_READER_MESSAGES } from "./model/session-reader";
 import type { SessionEditResult } from "./model/session-reader";
 import { SessionsRequestError } from "./model/sessions-error";
 import { STUDY_SESSION_MESSAGES } from "./model/study-sessions";
 
 /**
- * Save action exposed to the author form.
+ * Save and publish actions exposed to the new-session form.
  */
 export type UseSaveDraftSession = {
-  /** True while a save is in flight. */
+  /** True while a save or publish is in flight. */
   readonly isSubmitting: boolean;
-  /** Validates and saves a draft, then refreshes that study's session list. */
+  /**
+   * Validates and saves a session. Publishes it when `mode` is `publish`.
+   * Refreshes that study's session list when a session row exists.
+   */
   readonly submit: (
     studyId: string,
     input: DraftSessionFormInput,
-  ) => Promise<SaveDraftResult>;
+    mode: SessionCreateMode,
+  ) => Promise<CreateSessionResult>;
+  /** Publishes a draft the form already saved, then refreshes the study list. */
+  readonly publishSaved: (
+    studyId: string,
+    sessionId: string,
+  ) => Promise<SessionEditResult>;
 };
 
 /**
@@ -74,29 +86,57 @@ export function useStudySessions(studyId: string) {
 }
 
 /**
- * Saves a draft and refreshes the study home list when a session row exists.
+ * Saves a new session and refreshes the study home list when a session row exists.
+ * Publishing uses the same save, then `publish_session`.
  *
- * @returns The submit action for the author form.
+ * @returns The submit and publish actions for the author form.
  */
 export function useSaveDraftSession(): UseSaveDraftSession {
   const queryClient = useQueryClient();
   const userId = useSignedInUserId();
+
+  /** Drops the cached session list for this study. */
+  function refreshStudy(studyId: string): Promise<void> {
+    if (userId === null) {
+      return Promise.resolve();
+    }
+    return queryClient
+      .invalidateQueries({
+        queryKey: studySessionsQueryKey(userId, studyId),
+      })
+      .then(() => undefined);
+  }
+
   const mutation = useMutation({
-    mutationFn: (args: { studyId: string; input: DraftSessionFormInput }) =>
-      saveDraftSession(args.studyId, args.input),
+    mutationFn: (args: {
+      studyId: string;
+      input: DraftSessionFormInput;
+      mode: SessionCreateMode;
+    }) => createStudySession(args.studyId, args.input, args.mode),
     onSuccess: (result, args) => {
-      if (userId === null || (!result.ok && result.sessionId === undefined)) {
-        return;
+      if (result.sessionId === undefined) {
+        return undefined;
       }
-      return queryClient.invalidateQueries({
-        queryKey: studySessionsQueryKey(userId, args.studyId),
-      });
+      return refreshStudy(args.studyId);
+    },
+  });
+  const publishSaved = useMutation({
+    mutationFn: (args: { studyId: string; sessionId: string }) =>
+      publishSession(args.sessionId),
+    onSuccess: (result, args) => {
+      if (!result.ok) {
+        return undefined;
+      }
+      return refreshStudy(args.studyId);
     },
   });
 
   return {
-    isSubmitting: mutation.isPending,
-    submit: (studyId, input) => mutation.mutateAsync({ studyId, input }),
+    isSubmitting: mutation.isPending || publishSaved.isPending,
+    submit: (studyId, input, mode) =>
+      mutation.mutateAsync({ studyId, input, mode }),
+    publishSaved: (studyId, sessionId) =>
+      publishSaved.mutateAsync({ studyId, sessionId }),
   };
 }
 

@@ -21,6 +21,8 @@ const SIGNED_OUT_ENTRY_PATHS: readonly string[] = [
 const APP_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/activity$/,
   /^\/practices$/,
+  /^\/practices\/[^/?#]+$/,
+  /^\/practices\/[^/?#]+\/[^/?#]+$/,
   /^\/profile$/,
   /^\/studies$/,
   /^\/studies\/[^/?#]+$/,

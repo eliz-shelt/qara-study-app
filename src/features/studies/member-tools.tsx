@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { Button } from "../../components/button";
 import { LoadingMessage } from "../../components/loading-message";
 import type { ButtonTone } from "../../components/button";
+import { ExportParticipationButton } from "../participation/export-participation-button";
 import { StudiesRequestError } from "./model/studies-error";
 import { studyRoleLabel } from "./model/study-membership";
 import type { StudyRole } from "./model/study-membership";
@@ -166,6 +167,7 @@ function MemberList({
       >
         Members
       </Text>
+      <ExportParticipationButton studyId={studyId} />
       <View className="flex-row gap-md border-b border-line pb-sm">
         <Text className="flex-1 text-caption text-muted">Username</Text>
         <Text className="flex-1 text-caption text-muted">Role</Text>

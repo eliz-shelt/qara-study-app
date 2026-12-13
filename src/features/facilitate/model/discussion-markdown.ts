@@ -1,3 +1,5 @@
+import { escapeHtml } from "../../../lib/escape-html";
+
 /**
  * One run of text inside a discussion-plan paragraph or list item.
  */
@@ -194,16 +196,4 @@ function inlinesHtml(inlines: readonly DiscussionInline[]): string {
       return text;
     })
     .join("");
-}
-
-/**
- * @param value - Text that may contain markup characters.
- * @returns Text safe to place in HTML.
- */
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }

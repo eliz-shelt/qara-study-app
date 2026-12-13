@@ -152,14 +152,14 @@ Run as U4 unless noted.
 
 Run as U1 on the QA study.
 
-1. Press **New session**. Pass: title **New session**, Back, Title, **Meeting date**, **Meeting time**, "This is the passage the group will read.", one Passage field (placeholder "John 1:1–5"), one Resource with **Note** and **Link**, **Add another passage**, **Add another resource**, and **Save draft**.
-2. Press **Save draft** with everything empty. Pass: "Enter a title." and errors for the passage and the resource. No navigation.
-3. Title `QA Session A <RUN_ID>`. Passage `John 1:52`, press **Save draft**. Pass: "That verse does not exist." under the passage.
+1. Press **New session**. Pass: title **New session**, Back, Title, **Meeting date**, **Meeting time**, "This is the passage the group will read.", one Passage field (placeholder "John 1:1–5") with "A verse range or a whole chapter, such as John 1:1–5 or Psalm 23." under it, one Resource with **Note** and **Link**, **Add another passage**, **Add another resource**, **Save as draft**, and **Publish session**.
+2. Press **Save as draft** with everything empty. Pass: "Enter a title." and errors for the passage and the resource. No navigation.
+3. Title `QA Session A <RUN_ID>`. Passage `John 1:52`, press **Save as draft**. Pass: "That verse does not exist." under the passage.
 4. Passage `John 22:1`. Pass on save: "That chapter does not exist."
 5. Passage `John 1:5–1:1`. Pass on save: "The passage must start at or before where it ends."
-6. Passage `John 1:1–5`. Resource 1 **Note**: `Focus on light and darkness.` Press **Add another resource**, choose **Link**, type URL `worldenglish.bible`. Pass on save: "Enter a link that starts with http:// or https://."
-7. Fix the URL to `https://worldenglish.bible`, label `WEB Bible`. Open **Meeting date**, choose day 28 of the shown month. Open **Meeting time** and choose the first time that is not "No time". Press **Save draft**. Pass: the study opens. Session A is listed with **Draft** and its meeting date.
-8. Create Session B: **New session**, Title `QA Session B <RUN_ID>`, Passage `John 3:16`, Note `Draft only.`, **Save draft**. Pass: Session B is listed with **Draft**. Open it, record its URL as `SESSION_B_URL`, and press **Back**.
+6. Passage `John 1:1–5`. Resource 1 **Note**: `Focus on light and darkness.` Press **Add another resource**, choose **Link**, type URL `not a link`. Pass on save: "Enter a link, such as worldenglish.bible."
+7. Fix the URL to `worldenglish.bible`, label `WEB Bible`. Open **Meeting date**, choose day 28 of the shown month. Open **Meeting time** and choose the first time that is not "No time". Press **Save as draft**. Pass: the study opens. Session A is listed with **Draft** and its meeting date. The saved link is `https://worldenglish.bible`.
+8. Create Session B: **New session**, Title `QA Session B <RUN_ID>`, Passage `John 3:16`, Note `Draft only.`, **Save as draft**. Pass: Session B is listed with **Draft**. Open it, record its URL as `SESSION_B_URL`, and press **Back**.
 9. Open Session A and record its URL as `SESSION_A_URL`. Pass: title is the session title, Back, **Edit** under the title, "World English Bible", **Draft**, the meeting date, John 1:1–5 text, the note, the **WEB Bible** link, "Scripture quotations are from the World English Bible. Public domain.", and **Publish**. No **Show interactions**, no **Prepare discussion**, no reaction controls. Press **Edit**. Pass: the label changes to **Done**, and Title, Meeting date, Meeting time, **Save**, **Add a passage**, **Remove passage**, and the resource editor appear. Press **Done**.
 10. Switch to U2. Pass: the QA study shows "Nothing's here yet." Neither session is listed.
 11. Switch to U1. Open Session A, press **Publish**. Pass: the label reads "Publishing…", then **Draft** disappears. Under the title, **Show interactions** appears above **Prepare discussion** and **Edit**.

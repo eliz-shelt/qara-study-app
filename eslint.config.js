@@ -128,6 +128,7 @@ module.exports = defineConfig([
             "[code]",
             "[studyId]",
             "[sessionId]",
+            "[disciplineId]",
             "(app)",
             "(public)",
           ],

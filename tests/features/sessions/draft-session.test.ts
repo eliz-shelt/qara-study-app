@@ -238,6 +238,41 @@ describe("parseDraftSession", () => {
     }
   });
 
+  it("adds https when a link has no protocol", () => {
+    const parsed = parseDraftSession(
+      validInput({
+        resources: [{ type: "link", body: "", url: " worldenglish.bible " }],
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.value.resources).toEqual([
+        { type: "link", body: null, url: "https://worldenglish.bible" },
+      ]);
+    }
+  });
+
+  it("keeps http and https as typed", () => {
+    const secure = parseDraftSession(
+      validInput({
+        resources: [
+          { type: "link", body: "", url: "https://example.com/john" },
+        ],
+      }),
+    );
+    const plain = parseDraftSession(
+      validInput({
+        resources: [{ type: "link", body: "", url: "http://example.com" }],
+      }),
+    );
+    expect(secure.ok).toBe(true);
+    expect(plain.ok).toBe(true);
+    if (secure.ok && plain.ok) {
+      expect(secure.value.resources[0]?.url).toBe("https://example.com/john");
+      expect(plain.value.resources[0]?.url).toBe("http://example.com");
+    }
+  });
+
   it("rejects a link that is not http or is too long", () => {
     const bad = parseDraftSession(
       validInput({

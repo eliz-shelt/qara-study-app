@@ -169,6 +169,7 @@ function AddPassageForm({ edits }: { readonly edits: PublishedSessionEdits }) {
         autoCorrect={false}
         error={message ?? undefined}
         hint="A verse range or a whole chapter, such as John 1:1–5 or Psalm 23."
+        hintVisible
         label="Add a passage"
         onChangeText={(value) => {
           setCitation(value);
