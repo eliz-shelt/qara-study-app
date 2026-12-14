@@ -68,6 +68,8 @@ function sampleSummary(): FacilitationSummary {
             id: "comment-1",
             kind: "comment",
             body: "In the beginning",
+            voice: false,
+            deleted: false,
             displayName: "Ada",
             userId: "member-ada",
             startRef: JOHN_1_1,
@@ -77,6 +79,8 @@ function sampleSummary(): FacilitationSummary {
             id: "question-open",
             kind: "question",
             body: "Who is the Word?",
+            voice: false,
+            deleted: false,
             displayName: "Ada",
             userId: "member-ada",
             startRef: JOHN_1_1,
@@ -86,6 +90,8 @@ function sampleSummary(): FacilitationSummary {
             id: "question-answered",
             kind: "question",
             body: "What is the light?",
+            voice: false,
+            deleted: false,
             displayName: "Bea",
             userId: "member-bea",
             startRef: JOHN_1_1,
@@ -98,6 +104,8 @@ function sampleSummary(): FacilitationSummary {
       {
         id: "private-active",
         body: "Private worry",
+        voice: false,
+        deleted: false,
         displayName: "Ada",
         userId: "member-ada",
         startRef: JOHN_1_1,
@@ -107,6 +115,8 @@ function sampleSummary(): FacilitationSummary {
       {
         id: "private-left",
         body: "I am leaving",
+        voice: false,
+        deleted: false,
         displayName: "Former member",
         userId: null,
         startRef: JOHN_1_4,
@@ -212,6 +222,82 @@ describe("parseFacilitationSummary", () => {
       members_without_posts: [],
     };
     expect(parseFacilitationSummary(payload)).toBeNull();
+  });
+
+  it("names an empty body as a voice memo, which is how a voice-only post is stored", () => {
+    const payload = {
+      verses: [],
+      public_items: [
+        {
+          verse_ref: JOHN_1_1,
+          posts: [
+            {
+              id: "blank",
+              kind: "comment",
+              body: "",
+              display_name: "Ada",
+              user_id: "member-ada",
+              start_ref: JOHN_1_1,
+              end_ref: JOHN_1_1,
+            },
+          ],
+        },
+      ],
+      private_questions: [],
+      members_with_posts: [],
+      members_without_posts: [],
+    };
+    const summary = parseFacilitationSummary(payload);
+    const copy = summary ? describeFacilitation(summary, []) : null;
+    expect(
+      lines(copy ?? { sections: [] }, FACILITATION_SECTIONS.publicItems),
+    ).toEqual(["John 1:1. Ada commented: Voice memo"]);
+  });
+
+  it("names a voice memo and a removed comment", () => {
+    const payload = {
+      verses: [],
+      public_items: [
+        {
+          verse_ref: JOHN_1_1,
+          posts: [
+            {
+              id: "voice",
+              kind: "comment",
+              body: "",
+              voice: true,
+              deleted: false,
+              display_name: "Ada",
+              user_id: "member-ada",
+              start_ref: JOHN_1_1,
+              end_ref: JOHN_1_1,
+            },
+            {
+              id: "removed",
+              kind: "comment",
+              body: "",
+              voice: false,
+              deleted: true,
+              display_name: "Bea",
+              user_id: "member-bea",
+              start_ref: JOHN_1_1,
+              end_ref: JOHN_1_1,
+            },
+          ],
+        },
+      ],
+      private_questions: [],
+      members_with_posts: [],
+      members_without_posts: [],
+    };
+    const summary = parseFacilitationSummary(payload);
+    const copy = summary ? describeFacilitation(summary, []) : null;
+    expect(
+      lines(copy ?? { sections: [] }, FACILITATION_SECTIONS.publicItems),
+    ).toEqual([
+      "John 1:1. Ada commented: Voice memo",
+      "John 1:1. Bea commented: This comment has been deleted",
+    ]);
   });
 
   it("reads a summary whose reaction totals are only type and count", () => {

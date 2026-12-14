@@ -21,10 +21,18 @@ const SIGN_UP_FIELD_SET: ReadonlySet<string> = new Set(SIGN_UP_FIELDS);
 
 /**
  * Fixed app Social Contract (spec.md §7.5). A blank line starts a new paragraph.
- * Sign-up shows this in a popup. Replace this text with the longer contract.
+ * Sign-up shows this in a popup.
  */
-export const APP_SOCIAL_CONTRACT_TEXT =
-  "Treat everyone with respect, kindness, and fair treatment.";
+export const APP_SOCIAL_CONTRACT_TEXT = `Micah 6:8 says, \"He has shown you, O man, what is good. What does [the LORD] require of you, but to act justly, to love mercy, and to walk humbly with your God?\"
+
+At Qara, we ask the same of our community. Treat others with respect and fairness, show kindness and forgiveness, and respond with openness and humility. Everyone here is learning and growing, and we want to learn and grow together in a safe and welcoming environment.
+
+Put another way, in the words of Jesus: \"Love one another.\" (John 13:34). By agreeing to this social contract, you promise to uphold these values to the best of your ability. We all make mistakes sometimes, and that's part of growth, but if you are found to have a pattern of interaction that is harmful to others on the platform, you will be in violation of this social contract and may be removed.
+
+We don't want to do that. We really don't. So please: be kind, be respectful, and have fun!
+
+Blessings,
+the Qara team`;
 
 /**
  * Shown until the person opens the Social Contract popup.

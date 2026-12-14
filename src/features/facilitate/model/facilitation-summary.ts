@@ -21,6 +21,9 @@ export const FACILITATION_MESSAGES = {
   noPublicQuestions: "There are no public questions.",
   noPrivate: "There are no private questions.",
   noPublicItems: "No public comments or questions.",
+  voiceOnly: "Voice memo",
+  deletedComment: "This comment has been deleted",
+  deletedQuestion: "This question has been deleted",
   backToSession: "Back to session",
   stillInStudy: "This asker is still in the study.",
   leftStudy: "This asker is no longer in the study.",
@@ -74,8 +77,12 @@ export type FacilitationPost = {
   readonly id: string;
   /** Comment or question. */
   readonly kind: "comment" | "question";
-  /** Post text. */
+  /** Post text. Empty when the post is a voice memo or has been removed. */
   readonly body: string;
+  /** True when the post has a voice memo. */
+  readonly voice: boolean;
+  /** True when the author removed the post. */
+  readonly deleted: boolean;
   /** Author's display name, or "Former member". */
   readonly displayName: string;
   /** Author, or null when the account is gone. */
@@ -102,8 +109,12 @@ export type FacilitationPublicGroup = {
 export type FacilitationPrivateQuestion = {
   /** Post id. */
   readonly id: string;
-  /** Question text. */
+  /** Question text. Empty when the question is a voice memo or has been removed. */
   readonly body: string;
+  /** True when the question has a voice memo. */
+  readonly voice: boolean;
+  /** True when the author removed the question. */
+  readonly deleted: boolean;
   /** Asker's display name, or "Former member". */
   readonly displayName: string;
   /** Asker, or null when the account is gone. */
@@ -342,7 +353,7 @@ function unansweredLines(
   }
   return waiting.map(
     (question) =>
-      `${question.body} on ${formatPassageCitation(question.startRef, question.endRef)}, from ${question.displayName}.`,
+      `${spokenText(question)} on ${formatPassageCitation(question.startRef, question.endRef)}, from ${question.displayName}.`,
   );
 }
 
@@ -362,7 +373,7 @@ function privateLines(
     const status = question.active
       ? FACILITATION_MESSAGES.stillInStudy
       : FACILITATION_MESSAGES.leftStudy;
-    return `${question.body} on ${formatPassageCitation(question.startRef, question.endRef)}, from ${question.displayName}. ${status}`;
+    return `${spokenText(question)} on ${formatPassageCitation(question.startRef, question.endRef)}, from ${question.displayName}. ${status}`;
   });
 }
 
@@ -385,6 +396,30 @@ function participationLine(
 }
 
 /**
+ * The words a leader reads for one post. A voice-only post names the memo.
+ * A removed post names the removal instead of its old text.
+ *
+ * @param item - A public post or a private question.
+ * @returns The text to put in the sentence.
+ */
+function spokenText(item: {
+  readonly body: string;
+  readonly voice: boolean;
+  readonly deleted: boolean;
+  readonly kind?: "comment" | "question";
+}): string {
+  if (item.deleted) {
+    return item.kind === "comment"
+      ? FACILITATION_MESSAGES.deletedComment
+      : FACILITATION_MESSAGES.deletedQuestion;
+  }
+  if (item.body.trim().length === 0) {
+    return FACILITATION_MESSAGES.voiceOnly;
+  }
+  return item.body;
+}
+
+/**
  * Public comments and questions, in the summary's order.
  *
  * @param groups - Public items grouped by starting verse.
@@ -396,7 +431,7 @@ function publicLines(
   const lines = groups.flatMap((group) =>
     group.posts.map((post) => {
       const action = post.kind === "comment" ? "commented" : "asked";
-      return `${formatVerseCitation(group.verseRef)}. ${post.displayName} ${action}: ${post.body}`;
+      return `${formatVerseCitation(group.verseRef)}. ${post.displayName} ${action}: ${spokenText(post)}`;
     }),
   );
   if (lines.length === 0) {
@@ -573,7 +608,21 @@ function verseRefValue(value: unknown): number | null {
  * @returns A non-empty string, or null.
  */
 function requiredText(value: unknown): string | null {
-  if (typeof value !== "string" || value.trim().length === 0) {
+  const text = textValue(value);
+  if (text === null || text.trim().length === 0) {
+    return null;
+  }
+  return text;
+}
+
+/**
+ * A string, including an empty one. Voice-only and removed posts store no text.
+ *
+ * @param value - Unknown JSON.
+ * @returns The string, or null when the field is not text.
+ */
+function textValue(value: unknown): string | null {
+  if (typeof value !== "string") {
     return null;
   }
   return value;
@@ -736,11 +785,13 @@ function parsePost(value: unknown): FacilitationPost | null {
     return null;
   }
   const id = requiredText(value.id);
-  const body = requiredText(value.body);
+  const body = textValue(value.body);
   const displayName = requiredText(value.display_name);
   const userId = userIdValue(value.user_id);
   const startRef = verseRefValue(value.start_ref);
   const endRef = verseRefValue(value.end_ref);
+  const voice = value.voice === true;
+  const deleted = value.deleted === true;
   if (
     id === null ||
     body === null ||
@@ -756,6 +807,8 @@ function parsePost(value: unknown): FacilitationPost | null {
     id,
     kind: value.kind,
     body,
+    voice,
+    deleted,
     displayName,
     userId,
     startRef,
@@ -779,11 +832,13 @@ function parsePrivateQuestions(
       return null;
     }
     const id = requiredText(item.id);
-    const body = requiredText(item.body);
+    const body = textValue(item.body);
     const displayName = requiredText(item.display_name);
     const userId = userIdValue(item.user_id);
     const startRef = verseRefValue(item.start_ref);
     const endRef = verseRefValue(item.end_ref);
+    const voice = item.voice === true;
+    const deleted = item.deleted === true;
     if (
       id === null ||
       body === null ||
@@ -797,6 +852,8 @@ function parsePrivateQuestions(
     }
     questions.push({
       id,
+      voice,
+      deleted,
       body,
       displayName,
       userId,

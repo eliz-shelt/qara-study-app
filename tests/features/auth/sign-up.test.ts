@@ -316,7 +316,7 @@ describe("APP_SOCIAL_CONTRACT_TEXT", () => {
   it("states the spec's three rules", () => {
     expect(APP_SOCIAL_CONTRACT_TEXT).toContain("respect");
     expect(APP_SOCIAL_CONTRACT_TEXT).toContain("kindness");
-    expect(APP_SOCIAL_CONTRACT_TEXT).toContain("fair treatment");
+    expect(APP_SOCIAL_CONTRACT_TEXT).toContain("fairness");
   });
 });
 

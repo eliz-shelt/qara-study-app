@@ -1,7 +1,7 @@
 -- Facilitation summary: leaders only, no reaction identity.
 -- Decisions: docs/decisions/008-reaction-counts.md, docs/decisions/009-deletion-semantics.md.
 begin;
-select plan(11);
+select plan(12);
 
 -- Users: L (study admin), M (posts), N (reactions only), Q (silent),
 -- D (private question, then removed), and X (outsider) are adults.
@@ -123,6 +123,19 @@ values
   );
 
 insert into public.posts
+  (id, session_id, author_id, kind, body, audio_path, start_ref, start_offset, end_ref, end_offset)
+values (
+  'eeeeeeee-0000-4000-8000-000000000101',
+  current_setting('tests.session_id')::uuid,
+  'eeeeeeee-0000-4000-8000-0000000000c1',
+  'comment',
+  '',
+  current_setting('tests.study_id') || '/' || current_setting('tests.session_id')
+    || '/eeeeeeee-0000-4000-8000-000000000101.m4a',
+  43001001, 0, 43001001, 4
+);
+
+insert into public.posts
   (session_id, author_id, kind, is_public, body, start_ref, start_offset, end_ref, end_offset)
 values
   (
@@ -227,7 +240,7 @@ select is(
   $json$[
     {
       "verse_ref": 43001001,
-      "comment_count": 1,
+      "comment_count": 2,
       "question_count": 1,
       "reaction_count": 2,
       "reactions": [
@@ -303,10 +316,23 @@ select is(
     ) as item
   ),
   $json$[
-    {"verse_ref": 43001001, "bodies": ["In the beginning", "Who is the Word?"]},
+    {"verse_ref": 43001001, "bodies": ["", "In the beginning", "Who is the Word?"]},
     {"verse_ref": 43001002, "bodies": ["The light"]}
   ]$json$::jsonb,
   'public comments and questions are grouped by their starting verse'
+);
+
+select is(
+  (
+    select post -> 'voice'
+    from jsonb_array_elements(
+      current_setting('tests.summary')::jsonb -> 'public_items'
+    ) as item,
+      jsonb_array_elements(item -> 'posts') as post
+    where post ->> 'body' = ''
+  ),
+  'true'::jsonb,
+  'a voice-only comment is marked as voice and the summary still loads'
 );
 
 select is(
