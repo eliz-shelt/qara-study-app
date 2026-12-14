@@ -74,7 +74,8 @@ These values are chosen. They are no longer placeholders. Change them in `global
 | `brown` `#6f4e37` | Sign Out. The label uses the paper background |
 | `magenta` `#8e1a62` | Leaving, stepping down, or deleting a study. The label uses the paper background |
 | `muted` and `line` | The same value, `#78716c`. Components still use `text-muted` for quiet text and `border-line` for strokes |
-| Type | Open Sans for both roles until Elizabeth names a second family. 400 is Regular, for passage, body, and caption. 600 is SemiBold, for the word Qara and screen titles. Strong text uses SemiBold too. There is no italic file |
+| `danger` `#b42318` | A value past its limit, such as a note's character count over 4000. Text only, never a fill |
+| Type | Montserrat for both roles (Elizabeth, Dec 14, 2026). 400 is Regular, for passage, body, and caption. 600 is SemiBold, for the word Qara and screen titles. Strong text uses SemiBold too. There is no italic file |
 | `rounded-md` | Slightly soft corners on controls. Do not use pills |
 | Spacing | Open. Prefer `lg` and `xl` around content. Do not tighten the scale |
 
@@ -90,7 +91,7 @@ Reaction drawings live in `assets/reactions/`. Each reaction shows its drawing a
 
 ## What you do not add
 
-- A second type family, another weight file, or a link to a font host, until Elizabeth names them. Open Sans Regular and SemiBold already live in `assets/fonts/`.
+- A second type family, another weight file, or a link to a font host, until Elizabeth names them. Montserrat Regular and SemiBold already live in `assets/fonts/`.
 - A reading-mode toggle on a step that does not change the session screen.
 - Imagery in comments, questions, or resources. That stays out of scope in `spec.md`.
 - A restyle of screens this step does not touch.

@@ -26,7 +26,7 @@ describe("landingAudienceLayout", () => {
       "For Bible Study Leaders",
     ]);
     expect(layout.centered.title).toBe("For Everyone");
-    expect(layout.centered.body).toContain("Introducing Practices!");
+    expect(layout.centered.body.startsWith("With Practices,")).toBe(true);
     expect(layout.centered.body.toLowerCase()).not.toContain("coming soon");
     expect(layout.columns[0]?.body).toContain("studied in groups!");
     expect(layout.columns[1]?.body).toContain(

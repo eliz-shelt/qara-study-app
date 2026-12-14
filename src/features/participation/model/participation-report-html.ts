@@ -57,7 +57,7 @@ const CHART = {
 const STYLES = `
 @page{margin:0.6in}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font-family:"Open Sans",Helvetica,Arial,sans-serif;color:${REPORT_COLORS.foreground};font-size:10pt;line-height:1.4;margin:0}
+body{font-family:Montserrat,Helvetica,Arial,sans-serif;color:${REPORT_COLORS.foreground};font-size:10pt;line-height:1.4;margin:0}
 h1{font-size:18pt;margin:0 0 4pt}
 h2{font-size:13pt;margin:20pt 0 6pt;break-after:avoid}
 h3{font-size:11pt;margin:12pt 0 4pt;break-after:avoid}

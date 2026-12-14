@@ -11,7 +11,7 @@ import {
 } from "../src/components/qara-mark";
 import { SessionGate } from "../src/features/auth/session-gate";
 import { useHasSession } from "../src/features/auth/use-has-session";
-import { OPEN_SANS } from "../src/lib/open-sans";
+import { MONTSERRAT } from "../src/lib/montserrat";
 import { createQueryClient } from "../src/lib/query-client";
 import { supabaseEnvError } from "../src/lib/supabase-env";
 import { useVisibleAppHeight } from "../src/lib/use-visible-app-height";
@@ -69,11 +69,11 @@ function AppChrome({ children }: { readonly children: ReactNode }) {
 
 /**
  * Root navigator. Supplies TanStack Query and blocks startup without Supabase env
- * or the Open Sans faces.
+ * or the Montserrat faces.
  */
 export default function RootLayout() {
   const [queryClient] = useState(() => createQueryClient());
-  const [fontsLoaded, fontError] = useFonts(OPEN_SANS);
+  const [fontsLoaded, fontError] = useFonts(MONTSERRAT);
 
   if (!supabaseEnvError && !fontError && !fontsLoaded) {
     return <View className="flex-1 bg-background" />;

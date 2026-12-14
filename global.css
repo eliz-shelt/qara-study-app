@@ -42,7 +42,7 @@
   /* Strong text has no 700 file. It uses SemiBold. */
   --text-strong-weight: 600;
 
-  --font-family: "Open Sans";
+  --font-family: "Montserrat";
 
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
@@ -62,8 +62,8 @@
 }
 
 /*
- * Both type roles use Open Sans. The weight token selects the file:
- * 400 is Regular, 600 is SemiBold. Loaded in src/lib/open-sans.ts.
+ * Both type roles use Montserrat. The weight token selects the file:
+ * 400 is Regular, 600 is SemiBold. Loaded in src/lib/montserrat.ts.
  */
 .text-mark,
 .text-display,
