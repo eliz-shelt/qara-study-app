@@ -16,6 +16,7 @@ Change the look in `global.css`. Do not put hex, raw rgb, or one-off font sizes 
 - `bg-magenta` with `text-background` is leaving, stepping down, or deleting a study.
 - `text-mark` is the word Qara on arrival. Screen titles use `text-display`.
 - `border-line` is the field stroke. Do not reuse `muted` or `foreground` as a border color.
+- `text-danger` marks a value past its limit, such as a note character count over the maximum.
 - `bg-overlay` is the dim layer behind a popup. Do not use an opacity suffix on another color for that layer.
 - Arrange a screen when that screen is being built. Do not invent a layout for a screen that does not exist yet.
 - A palette change is an edit to `global.css`, not a rewrite of each screen.

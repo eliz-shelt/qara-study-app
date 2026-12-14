@@ -15,6 +15,7 @@ module.exports = {
         "accent-foreground": "var(--color-accent-foreground)",
         brown: "var(--color-brown)",
         magenta: "var(--color-magenta)",
+        danger: "var(--color-danger)",
         overlay: "var(--color-overlay)",
       },
       fontSize: {

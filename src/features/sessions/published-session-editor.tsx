@@ -7,6 +7,7 @@ import { MeetingMenus } from "./meeting-menus";
 import { parseSessionDetails } from "./model/draft-session";
 import { meetingFormValue } from "./model/meeting-choices";
 import { SESSION_READER_MESSAGES } from "./model/session-reader";
+import { NoteField } from "./note-field";
 import type { ReaderResource } from "./model/session-reader";
 import type { PublishedSessionEdits } from "./queries";
 
@@ -235,16 +236,11 @@ function ResourceEditor({
       });
   }
 
-  const label = resource.type === "text" ? "Note" : "Link";
   return (
     <View className="gap-sm">
-      <Text className="text-body text-foreground">{label}</Text>
       {resource.type === "text" ? (
-        <TextField
-          autoCapitalize="sentences"
-          autoCorrect
+        <NoteField
           label="Note"
-          multiline
           onChangeText={(value) => {
             setBody(value);
             setMessage(null);
@@ -352,11 +348,8 @@ function AddResourceForm({ edits }: { readonly edits: PublishedSessionEdits }) {
         />
       </View>
       {type === "text" ? (
-        <TextField
-          autoCapitalize="sentences"
-          autoCorrect
+        <NoteField
           label="Note"
-          multiline
           onChangeText={(value) => {
             setBody(value);
             setMessage(null);

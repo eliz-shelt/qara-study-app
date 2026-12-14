@@ -20,6 +20,7 @@ import {
   DRAFT_SESSION_MESSAGES,
   draftSaveFormMessage,
 } from "../../../../../src/features/sessions/model/draft-session";
+import { NoteField } from "../../../../../src/features/sessions/note-field";
 import {
   isPublishAfterSaveFailure,
   newSessionButtonLabels,
@@ -157,7 +158,8 @@ function NewSessionGate({ studyId }: { readonly studyId: string }) {
 }
 
 /**
- * Title, optional meeting time, passages, and at least one resource.
+ * Title, optional meeting time, passages, and optional resources.
+ * A resource row left blank is skipped on save.
  * Save as draft stores the session. Publish session stores it and lets the group read it.
  *
  * @param props - Study and the way back to it.
@@ -421,23 +423,19 @@ function DraftSessionForm({
             setResourceErrors((errors) => clearRowError(errors, row.id));
             clearStatus();
           }}
-          onRemove={
-            resources.length > 1
-              ? () => {
-                  setResources((rows) =>
-                    rows.filter((item) => item.id !== row.id),
-                  );
-                  setResourceErrors((errors) => clearRowError(errors, row.id));
-                  clearStatus();
-                }
-              : undefined
-          }
+          onRemove={() => {
+            setResources((rows) => rows.filter((item) => item.id !== row.id));
+            setResourceErrors((errors) => clearRowError(errors, row.id));
+            clearStatus();
+          }}
           row={row}
           total={resources.length}
         />
       ))}
       <AddRow
-        label="Add another resource"
+        label={
+          resources.length === 0 ? "Add a resource" : "Add another resource"
+        }
         onPress={() => {
           const id = allocateRowId();
           setResources((rows) => [
@@ -480,7 +478,7 @@ function DraftSessionForm({
  * @param props.total - How many resource rows are on the form.
  * @param props.error - Field message for this row.
  * @param props.onChange - Replaces this row.
- * @param props.onRemove - Removes this row when more than one exists.
+ * @param props.onRemove - Removes this row. Resources are optional, so any row can go.
  */
 function ResourceFields({
   row,
@@ -495,7 +493,7 @@ function ResourceFields({
   readonly total: number;
   readonly error: ResourceFieldError | undefined;
   readonly onChange: (row: ResourceRow) => void;
-  readonly onRemove: (() => void) | undefined;
+  readonly onRemove: () => void;
 }) {
   const name = rowLabel("Resource", index, total);
   return (
@@ -518,12 +516,9 @@ function ResourceFields({
         />
       </View>
       {row.type === "text" ? (
-        <TextField
-          autoCapitalize="sentences"
-          autoCorrect
+        <NoteField
           error={error?.field === "body" ? error.message : undefined}
           label={`${name} note`}
-          multiline
           onChangeText={(value) => {
             onChange({ ...row, body: value });
           }}
@@ -555,9 +550,7 @@ function ResourceFields({
           />
         </View>
       )}
-      {onRemove ? (
-        <RemoveRow label={`Remove ${name.toLowerCase()}`} onPress={onRemove} />
-      ) : null}
+      <RemoveRow label={`Remove ${name.toLowerCase()}`} onPress={onRemove} />
     </View>
   );
 }

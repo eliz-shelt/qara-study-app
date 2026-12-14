@@ -33,6 +33,8 @@ export type TextFieldProps = {
   readonly hint?: string;
   /** Draws `hint` under the field. Defaults to false, so existing hints stay quiet. */
   readonly hintVisible?: boolean;
+  /** Color of the visible hint. `danger` marks a value past its limit. Defaults to muted. */
+  readonly hintTone?: "muted" | "danger";
   /** iOS autofill content type. */
   readonly textContentType?:
     "emailAddress" | "password" | "newPassword" | "username" | "none";
@@ -62,6 +64,7 @@ export function TextField({
   placeholder,
   hint,
   hintVisible = false,
+  hintTone = "muted",
   textContentType,
   onSubmitEditing,
   returnKeyType,
@@ -92,7 +95,11 @@ export function TextField({
         value={value}
       />
       {hintVisible && hint ? (
-        <Text className="text-caption text-muted">{hint}</Text>
+        <Text
+          className={`text-caption ${hintTone === "danger" ? "text-danger" : "text-muted"}`}
+        >
+          {hint}
+        </Text>
       ) : null}
       {error ? (
         <Text

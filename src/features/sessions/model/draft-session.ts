@@ -21,6 +21,63 @@ export const RESOURCE_URL_MAX_LENGTH = 2000;
 
 const RESOURCE_TYPES = ["text", "link"] as const;
 
+/**
+ * Most characters a note field accepts while typing or pasting. Room past
+ * {@link RESOURCE_BODY_MAX_LENGTH} lets the counter show how far over a
+ * pasted note is, without letting a huge paste through.
+ */
+export const NOTE_INPUT_MAX_LENGTH = 5000;
+
+/**
+ * Counts characters the way Postgres `char_length` does, by code point, so an
+ * emoji counts as one and a form count never disagrees with the database.
+ *
+ * @param text - Text to count.
+ * @returns The number of characters.
+ */
+export function characterCount(text: string): number {
+  return Array.from(text).length;
+}
+
+/**
+ * Cuts note input at {@link NOTE_INPUT_MAX_LENGTH} characters, counted by
+ * code point so an emoji is never split in half.
+ *
+ * @param text - Text from the note field.
+ * @returns The text, cut to the input cap.
+ */
+export function limitNoteInput(text: string): string {
+  const characters = Array.from(text);
+  if (characters.length <= NOTE_INPUT_MAX_LENGTH) {
+    return text;
+  }
+  return characters.slice(0, NOTE_INPUT_MAX_LENGTH).join("");
+}
+
+/**
+ * Character counter shown under a note while the leader types.
+ */
+export type NoteLengthCounter = {
+  /** Count over the limit, such as "12/4000". */
+  readonly text: string;
+  /** True when the note is past the limit and cannot be saved. */
+  readonly overLimit: boolean;
+};
+
+/**
+ * The counter for a note. Counts the trimmed text, as validation does.
+ *
+ * @param body - Current note text.
+ * @returns The counter text and whether the note is over the limit.
+ */
+export function noteLengthCounter(body: string): NoteLengthCounter {
+  const count = characterCount(body.trim());
+  return {
+    text: `${count}/${RESOURCE_BODY_MAX_LENGTH}`,
+    overLimit: count > RESOURCE_BODY_MAX_LENGTH,
+  };
+}
+
 const VERSE_NOT_FOUND = "verse_not_found";
 const INVALID_INPUT = "invalid_input";
 const INVALID_INPUT_CODE = "22023";
@@ -41,7 +98,6 @@ export const DRAFT_SESSION_MESSAGES = {
   meetingTimeInvalid: "Enter a meeting time as HH:MM.",
   passageRequired: "Add a passage.",
   checkPassages: "Fix the passages above, then save again.",
-  resourceRequired: "Add a resource.",
   checkResources: "Fix the resource above, then save again.",
   noteRequired: "Enter a note.",
   noteTooLong: `Note must be ${RESOURCE_BODY_MAX_LENGTH} characters or fewer.`,
@@ -315,21 +371,22 @@ export function parseDraftSession(
     result.ok ? undefined : result.message,
   );
   const resourceResults = input.resources.map((resource) =>
-    parseResource(resource),
+    isBlankResource(resource) ? null : parseResource(resource),
   );
   const resourceErrors = resourceResults.map((result) =>
-    result.ok ? undefined : result.error,
+    result === null || result.ok ? undefined : result.error,
   );
 
   const formMessage = draftFormMessage({
     passageCount: input.passages.length,
     passagesInvalid: passageErrors.some((message) => message !== undefined),
-    resourceCount: input.resources.length,
     resourcesInvalid: resourceErrors.some((error) => error !== undefined),
   });
 
   const passagesOk = passageResults.every((result) => result.ok);
-  const resourcesOk = resourceResults.every((result) => result.ok);
+  const resourcesOk = resourceResults.every(
+    (result) => result === null || result.ok,
+  );
   if (!title.ok || !meeting.ok || !passagesOk || !resourcesOk || formMessage) {
     return {
       ok: false,
@@ -349,7 +406,7 @@ export function parseDraftSession(
         result.ok ? [result.value] : [],
       ),
       resources: resourceResults.flatMap((result) =>
-        result.ok ? [result.value] : [],
+        result?.ok ? [result.value] : [],
       ),
     },
   };
@@ -468,14 +525,12 @@ export function draftSaveFormMessage(
  * @param input - How many rows were entered, and whether any row failed.
  * @param input.passageCount - Number of passage rows.
  * @param input.passagesInvalid - True when a passage row has a message.
- * @param input.resourceCount - Number of resource rows.
  * @param input.resourcesInvalid - True when a resource row has a message.
  * @returns The form message, or undefined when the rows themselves are fine.
  */
 function draftFormMessage(input: {
   readonly passageCount: number;
   readonly passagesInvalid: boolean;
-  readonly resourceCount: number;
   readonly resourcesInvalid: boolean;
 }): string | undefined {
   if (input.passageCount === 0) {
@@ -483,9 +538,6 @@ function draftFormMessage(input: {
   }
   if (input.passagesInvalid) {
     return DRAFT_SESSION_MESSAGES.checkPassages;
-  }
-  if (input.resourceCount === 0) {
-    return DRAFT_SESSION_MESSAGES.resourceRequired;
   }
   if (input.resourcesInvalid) {
     return DRAFT_SESSION_MESSAGES.checkResources;
@@ -606,6 +658,21 @@ function parseClock(
 }
 
 /**
+ * True when a draft resource row was left empty, so the draft form can skip
+ * it. A note is empty without text. A link is empty without a label or URL.
+ *
+ * @param input - A resource row from the form.
+ * @returns Whether the row holds nothing to save.
+ */
+export function isBlankResource(input: ResourceFormInput): boolean {
+  const bodyBlank = input.body.trim().length === 0;
+  if (input.type === "text") {
+    return bodyBlank;
+  }
+  return bodyBlank && input.url.trim().length === 0;
+}
+
+/**
  * Validates one note or link.
  * The draft form and the published-session editor both use this.
  *
@@ -639,7 +706,7 @@ function parseNote(body: string): ParsedResource {
       error: { field: "body", message: DRAFT_SESSION_MESSAGES.noteRequired },
     };
   }
-  if (note.length > RESOURCE_BODY_MAX_LENGTH) {
+  if (characterCount(note) > RESOURCE_BODY_MAX_LENGTH) {
     return {
       ok: false,
       error: { field: "body", message: DRAFT_SESSION_MESSAGES.noteTooLong },
@@ -677,7 +744,7 @@ function withWebProtocol(url: string): string {
  */
 function parseLink(body: string, url: string): ParsedResource {
   const label = body.trim();
-  if (label.length > RESOURCE_BODY_MAX_LENGTH) {
+  if (characterCount(label) > RESOURCE_BODY_MAX_LENGTH) {
     return {
       ok: false,
       error: { field: "body", message: DRAFT_SESSION_MESSAGES.labelTooLong },

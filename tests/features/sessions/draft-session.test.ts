@@ -3,7 +3,12 @@ import {
   DRAFT_SESSION_MESSAGES,
   draftSaveFormMessage,
   knownPassageErrorMessage,
+  characterCount,
+  limitNoteInput,
+  NOTE_INPUT_MAX_LENGTH,
+  noteLengthCounter,
   parseDraftSession,
+  parseResource,
   parseSessionDetails,
   RESOURCE_BODY_MAX_LENGTH,
   SESSION_TITLE_MAX_LENGTH,
@@ -193,18 +198,52 @@ describe("parseDraftSession", () => {
     }
   });
 
-  it("requires a passage and a resource", () => {
+  it("requires a passage", () => {
     const noPassage = parseDraftSession(validInput({ passages: [] }));
-    const noResource = parseDraftSession(validInput({ resources: [] }));
     expect(noPassage.ok).toBe(false);
-    expect(noResource.ok).toBe(false);
-    if (!noPassage.ok && !noResource.ok) {
+    if (!noPassage.ok) {
       expect(noPassage.formMessage).toBe(
         DRAFT_SESSION_MESSAGES.passageRequired,
       );
-      expect(noResource.formMessage).toBe(
-        DRAFT_SESSION_MESSAGES.resourceRequired,
-      );
+    }
+  });
+
+  it("saves a draft with no resources", () => {
+    const parsed = parseDraftSession(validInput({ resources: [] }));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.value.resources).toEqual([]);
+    }
+  });
+
+  it("skips blank resource rows and keeps filled ones", () => {
+    const parsed = parseDraftSession(
+      validInput({
+        resources: [
+          { type: "text", body: "  ", url: "" },
+          { type: "link", body: "", url: " " },
+          { type: "text", body: "Read slowly.", url: "" },
+          { type: "text", body: "", url: "https://left.over/from-link" },
+        ],
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.value.resources).toEqual([
+        { type: "text", body: "Read slowly.", url: null },
+      ]);
+    }
+  });
+
+  it("still rejects a link with a label but no URL", () => {
+    const parsed = parseDraftSession(
+      validInput({
+        resources: [{ type: "link", body: "Commentary", url: "" }],
+      }),
+    );
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) {
+      expect(parsed.resourceErrors[0]).toBeDefined();
     }
   });
 
@@ -216,9 +255,7 @@ describe("parseDraftSession", () => {
         ],
       }),
     );
-    const note = parseDraftSession(
-      validInput({ resources: [{ type: "text", body: "  ", url: "" }] }),
-    );
+    const note = parseResource({ type: "text", body: "  ", url: "" });
     expect(link).toEqual({
       ok: true,
       value: {
@@ -230,12 +267,10 @@ describe("parseDraftSession", () => {
         ],
       },
     });
-    expect(note.ok).toBe(false);
-    if (!note.ok) {
-      expect(note.resourceErrors).toEqual([
-        { field: "body", message: DRAFT_SESSION_MESSAGES.noteRequired },
-      ]);
-    }
+    expect(note).toEqual({
+      ok: false,
+      error: { field: "body", message: DRAFT_SESSION_MESSAGES.noteRequired },
+    });
   });
 
   it("adds https when a link has no protocol", () => {
@@ -395,5 +430,96 @@ describe("draftSaveFormMessage", () => {
         formMessage: DRAFT_SESSION_MESSAGES.couldNotSave,
       }),
     ).toBe(DRAFT_SESSION_MESSAGES.couldNotSave);
+  });
+});
+
+describe("characterCount", () => {
+  it("counts an emoji as one character, like Postgres char_length", () => {
+    expect(characterCount("👍")).toBe(1);
+    expect(characterCount("Amen 🙏")).toBe(6);
+  });
+
+  it("counts an empty string as zero", () => {
+    expect(characterCount("")).toBe(0);
+  });
+});
+
+describe("limitNoteInput", () => {
+  it("keeps text at or under the input cap", () => {
+    const atCap = "a".repeat(NOTE_INPUT_MAX_LENGTH);
+    expect(limitNoteInput(atCap)).toBe(atCap);
+  });
+
+  it("cuts text past the input cap", () => {
+    expect(limitNoteInput("a".repeat(NOTE_INPUT_MAX_LENGTH + 10))).toBe(
+      "a".repeat(NOTE_INPUT_MAX_LENGTH),
+    );
+  });
+
+  it("counts emoji as one character and never splits one", () => {
+    const emoji = "🙏".repeat(NOTE_INPUT_MAX_LENGTH + 1);
+    const limited = limitNoteInput(emoji);
+    expect(characterCount(limited)).toBe(NOTE_INPUT_MAX_LENGTH);
+    expect(limited).toBe("🙏".repeat(NOTE_INPUT_MAX_LENGTH));
+  });
+});
+
+describe("noteLengthCounter", () => {
+  it("starts at zero for an empty note", () => {
+    expect(noteLengthCounter("")).toEqual({ text: "0/4000", overLimit: false });
+  });
+
+  it("counts up as the leader types", () => {
+    expect(noteLengthCounter("P").text).toBe("1/4000");
+    expect(noteLengthCounter("Pray first.").text).toBe("11/4000");
+  });
+
+  it("counts the trimmed text", () => {
+    expect(noteLengthCounter("  Pray first.  ").text).toBe("11/4000");
+    expect(noteLengthCounter("   ").text).toBe("0/4000");
+  });
+
+  it("counts an emoji as one and returns to zero when it is removed", () => {
+    expect(noteLengthCounter("🙏").text).toBe("1/4000");
+    expect(noteLengthCounter("").text).toBe("0/4000");
+  });
+
+  it("is not over the limit at exactly the limit", () => {
+    expect(noteLengthCounter("a".repeat(RESOURCE_BODY_MAX_LENGTH))).toEqual({
+      text: "4000/4000",
+      overLimit: false,
+    });
+  });
+
+  it("is over the limit one character past it", () => {
+    expect(noteLengthCounter("a".repeat(RESOURCE_BODY_MAX_LENGTH + 1))).toEqual(
+      {
+        text: "4001/4000",
+        overLimit: true,
+      },
+    );
+  });
+});
+
+describe("note length validation", () => {
+  it("accepts a note of the maximum length made of emoji", () => {
+    const parsed = parseResource({
+      type: "text",
+      body: "🙏".repeat(RESOURCE_BODY_MAX_LENGTH),
+      url: "",
+    });
+    expect(parsed.ok).toBe(true);
+  });
+
+  it("rejects a note one character over the limit", () => {
+    const parsed = parseResource({
+      type: "text",
+      body: "🙏".repeat(RESOURCE_BODY_MAX_LENGTH + 1),
+      url: "",
+    });
+    expect(parsed).toEqual({
+      ok: false,
+      error: { field: "body", message: DRAFT_SESSION_MESSAGES.noteTooLong },
+    });
   });
 });

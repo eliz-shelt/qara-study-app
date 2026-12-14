@@ -561,7 +561,7 @@ Use one local password for all three. Do not commit it.
 - Depends: 4.2. Human: no. Model: Grok 4.7.
 - Libraries: none.
 - Platforms to verify: web and Expo Go.
-- Requirements: leader creates a draft session, sets title and optional meeting time, adds one or more passages via `add_passage`, adds at least one member-visible resource. The session stays on `web`.
+- Requirements: leader creates a draft session, sets title and optional meeting time, adds one or more passages via `add_passage`, and may add member-visible resources (optional; a blank resource row is skipped). The session stays on `web`.
 - Do: author UI on the study. Save as `draft`.
 - Do not: publish yet. Do not build the member reader.
 - Verify:
